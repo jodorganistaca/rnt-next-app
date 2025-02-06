@@ -1,0 +1,22 @@
+/* Tailwind's base styles (general reset) */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Remove spinner buttons from number inputs */
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Hide the inner spin button for webkit browsers (Chrome, Safari, etc.) */
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Hide the outer spin button for webkit browsers */
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
