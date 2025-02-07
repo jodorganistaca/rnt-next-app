@@ -67,21 +67,27 @@ export default function Header() {
     <>
       {/* Header */}
       <div className='flex items-center'>
+
         {/* Icon Button to Open Modal */}
         <button onClick={() => setIsOpen(true)} className="mr-auto focus:outline-none">
           <InformationCircleIcon className="w-8 h-8 hover:text-gray-300" />
         </button>
-        <h2 className="text-2xl font-semibold absolute left-1/2 transform -translate-x-1/2">{pathname.toUpperCase().split('/').pop()}</h2>
+
+        {/* Title of the step */}
+        <h2 className="text-2xl font-semibold absolute left-1/2 transform -translate-x-1/2">
+          {pathname.toUpperCase().split('/').pop()}
+        </h2>
       </div>
 
       {/* Modal */}
       {isOpen && (
         <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
           <div className="bg-white rounded-lg shadow-lg max-w-md w-full p-6">
+
             {/* Modal Header */}
             <div className="flex justify-between items-center border-b pb-3">
               <h3 className="text-xl font-semibold">{pathname.toUpperCase().split('/').pop()}</h3>
-              <button onClick={() => setIsOpen(false)} className="text-gray-400 hover:text-gray-600">
+              <button onClick={() => setIsOpen(false)} className="text-gray-400 text-xl hover:text-gray-600">
                 ✖
               </button>
             </div>
@@ -89,18 +95,9 @@ export default function Header() {
             {/* Modal Body */}
             <div className="mt-4">
                 <div className="text-gray-700">
-                  {ModalContent ? <ModalContent /> : <p>Loading content...</p>} {/* Render the MDX content */}
+                  {/* Render the MDX content */}
+                  {ModalContent ? <ModalContent /> : <p>Chargement...</p>}
                 </div>
-            </div>
-
-            {/* Modal Footer */}
-            <div className="flex justify-end mt-4 border-t pt-3">
-              <button onClick={() => setIsOpen(false)} className="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 mr-2">
-                Decline
-              </button>
-              <button onClick={() => setIsOpen(false)} className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">
-                I Accept
-              </button>
             </div>
           </div>
         </div>
