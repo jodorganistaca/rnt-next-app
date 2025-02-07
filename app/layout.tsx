@@ -3,6 +3,7 @@ import '@/app/ui/global.css';
 import { oswald } from '@/app/ui/fonts';
 import Stepper from './ui/stepper';
 import Pagination from './ui/pagination';
+import Header from './ui/header';
 
 /**
  * RootLayout component that defines the general layout structure for the app.
@@ -19,6 +20,7 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+
   return (
     <html lang="en">
       <body className={`${oswald.className} antialiased`}>
@@ -31,7 +33,7 @@ export default function RootLayout({
 
           {/* Main content area */}
           <div className="flex-1 p-8 bg-white">
-            <h2 className="text-2xl font-semibold mb-4">Titre du Contenu</h2>
+            <Header />
             {children}
           </div>
 
@@ -40,7 +42,6 @@ export default function RootLayout({
             <Pagination totalPages={6} />
             <p>&copy; 2025 INRAE</p>
           </div>
-
         </main>
       </body>
 

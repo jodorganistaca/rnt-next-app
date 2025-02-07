@@ -1,0 +1,110 @@
+'use client';
+
+// Imports
+import { useState, useEffect } from 'react';
+import { InformationCircleIcon } from '@heroicons/react/24/solid';
+import { usePathname } from 'next/navigation';
+import AccueilInfo from '@/content/accueil.mdx'
+import StationInfo from '@/content/station.mdx'
+import CampagneInfo from '@/content/campagne.mdx'
+import ImportInfo from '@/content/import.mdx'
+import QualificationInfo from '@/content/qualification.mdx'
+import ValidationInfo from '@/content/validation.mdx'
+
+/**
+ * `Header` component renders a navigation header with a button that opens a modal displaying 
+ * MDX content based on the current pathname (slug). The modal allows users to view detailed
+ * information on various topics, like "accueil", "station", etc.
+ *
+ * @file header.tsx
+ * 
+ * @description
+ * - The component includes an icon button that triggers a modal.
+ * - The modal content is dynamically loaded based on the current pathname (`slug`), 
+ *   where each slug corresponds to a specific MDX file.
+ * - The modal displays the MDX content related to the current page, such as `accueil.mdx`, 
+ *   `station.mdx`, etc.
+ * - The modal has buttons for accepting or declining the action, which simply closes the modal.
+ * - The content to be displayed in the modal is mapped via a `mdxContentMap` object that maps 
+ *   slugs to specific MDX components.
+ *
+ */
+
+// Define a type for the valid slugs (pathnames)
+type Slug = 'accueil' | 'station' | 'campagne' | 'import' | 'qualification' | 'validation';
+
+// Map of slugs to their corresponding MDX content components
+const mdxContentMap: Record<Slug, React.ElementType> = {
+  accueil: AccueilInfo,
+  station: StationInfo,
+  campagne: CampagneInfo,
+  import: ImportInfo,
+  qualification: QualificationInfo,
+  validation: ValidationInfo,
+};
+
+export default function Header() {
+  const pathname = usePathname() || 'Title'; // Get the current pathname
+  const [isOpen, setIsOpen] = useState<boolean>(false); // Type the isOpen state as boolean
+  const [ModalContent, setModalContent] = useState<React.ElementType | null>(null); // Store the MDX component to render
+
+  useEffect(() => {
+    // When the modal opens, fetch the MDX content based on the pathname
+    const fetchContent = () => {
+      const slug = pathname.split('/').pop() as Slug; // Get pathname (slug part)
+
+      // Dynamically set the correct MDX component based on the slugs
+      const ContentComponent = mdxContentMap[slug] || mdxContentMap.accueil; // Fallback to 'accueil' if no match
+      setModalContent(() => ContentComponent);
+    };
+
+    if (isOpen) {
+      fetchContent(); // Fetch content only when the modal is open
+    }
+  }, [isOpen, pathname]);
+
+  return (
+    <>
+      {/* Header */}
+      <div className='flex items-center'>
+        {/* Icon Button to Open Modal */}
+        <button onClick={() => setIsOpen(true)} className="mr-auto focus:outline-none">
+          <InformationCircleIcon className="w-8 h-8 hover:text-gray-300" />
+        </button>
+        <h2 className="text-2xl font-semibold absolute left-1/2 transform -translate-x-1/2">{pathname.toUpperCase().split('/').pop()}</h2>
+      </div>
+
+      {/* Modal */}
+      {isOpen && (
+        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
+          <div className="bg-white rounded-lg shadow-lg max-w-md w-full p-6">
+            {/* Modal Header */}
+            <div className="flex justify-between items-center border-b pb-3">
+              <h3 className="text-xl font-semibold">{pathname.toUpperCase().split('/').pop()}</h3>
+              <button onClick={() => setIsOpen(false)} className="text-gray-400 hover:text-gray-600">
+                ✖
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="mt-4">
+                <div className="text-gray-700">
+                  {ModalContent ? <ModalContent /> : <p>Loading content...</p>} {/* Render the MDX content */}
+                </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="flex justify-end mt-4 border-t pt-3">
+              <button onClick={() => setIsOpen(false)} className="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 mr-2">
+                Decline
+              </button>
+              <button onClick={() => setIsOpen(false)} className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">
+                I Accept
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
