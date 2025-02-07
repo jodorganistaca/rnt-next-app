@@ -32,7 +32,7 @@ export default function RootLayout({
           </div>
 
           {/* Main content area */}
-          <div className="flex-1 p-8 bg-white">
+          <div className="flex-1 p-8 bg-white rounded-lg shadow-lg">
             <Header />
             {children}
           </div>
