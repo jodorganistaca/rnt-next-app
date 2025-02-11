@@ -156,7 +156,6 @@ function PaginationArrow({
         </>
     );
 
-
   return isDisabled ? (
     <div className={className}>{icon}</div>
   ) : (
