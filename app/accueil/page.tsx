@@ -1,25 +1,41 @@
 // Imports
 import Image from 'next/image';
-import { roboto } from '@/app/ui/fonts';
-import AccueilInfo from '@/content/tab1_welcomePage.mdx'
+import { EnvelopeIcon, PhoneIcon } from '@heroicons/react/24/solid';
+import { oswald } from '@/app/ui/fonts';
+import WelcomePage1 from '@/content/welcomePage1.mdx'
+import WelcomePage2 from '@/content/welcomePage2.mdx'
 
 /**
  * @file AccueilPage.tsx
- * @description This is the homepage of the application. 
- * It displays a centered welcome text and a footer that contains:
- * - Contact information (left side).
- * - Enterprise logos (right side).
+ * @description 
+ * This is the homepage of the application. It displays a welcome section with two main content areas:
+ * - "Présentation" (Presentation) which is fetched from the `WelcomePage1.mdx` file.
+ * - "Avant de démarrer" (Before you start) which is fetched from the `WelcomePage2.mdx` file.
  * 
- * @returns {JSX.Element} The homepage with a footer.
+ * The page also includes a footer that contains:
+ * - Contact information (left side) including email.
+ * - Logos of various partner organizations (right side).
+ * 
+ * The page is designed to be responsive and is structured with Tailwind CSS for styling.
+ * 
+ * @returns {JSX.Element} 
+ * The homepage component consisting of a welcome text section, a footer with contact information and partner logos.
  */
 export default function AccueilPage() {
   return (
-    <div className={`${roboto.className} antialiased flex flex-col min-h-screen pt-8`}>
-
-      {/* Main Content with Fixed Height & Justified Text */}
-      <div className="flex-1 h-[80vh] px-8 overflow-auto">
-        <div className="mx-auto text-gray-800 leading-relaxed text-justify">
-          <AccueilInfo />
+    <div className="flex flex-col pt-8">
+      <div className="flex w-full h-[50vh]">
+        <div className="flex-1 flex flex-col p-6">
+          <h2 className={`${oswald.className} antialiased text-2xl font-semibold text-center pb-8`}>Présentation</h2>
+          <div className='overflow-auto'>
+            <WelcomePage1 />
+          </div>
+        </div>
+        <div className="flex-1 flex flex-col p-6">
+          <h2 className={`${oswald.className} antialiased text-2xl font-semibold text-center pb-8`}>Avant de démarrer</h2>
+          <div className='overflow-auto'>
+            <WelcomePage2 />
+          </div>
         </div>
       </div>
 
@@ -27,13 +43,24 @@ export default function AccueilPage() {
       <footer className="bg-white p-6 border-t border-gray-300 flex justify-between items-center">
 
         {/* Left - Contact Information */}
-        <div className="text-gray-700">
-          <p className="font-medium">Contact :</p>
-          <p>Email: thermie-pe-aix@inrae.fr</p>
+        <div className="text-gray-700 flex space-x-3">
+          <EnvelopeIcon className="h-5 w-5 text-gray-700" /> {/* Email icon */}
+          <p className="font-medium">Email: thermie-pe-aix@inrae.fr</p>
+        </div>
+        <div className="text-gray-700 flex items-center space-x-3">
+          <PhoneIcon className="h-5 w-5 text-gray-700" /> {/* Phone icon */}
+          <p className="font-medium">Phone: +33 1 23 45 67 89</p>
         </div>
 
         {/* Right - Enterprise Logos */}
         <div className="flex space-x-6 justify-end items-center">
+          <Image
+            src="/logo_LAQ_texte.png"
+            alt="Logo LAQ"
+            width={150}
+            height={150}
+            className="float-right"
+          />
           <Image 
             src="/ecla.png" 
             alt="ECLA"
