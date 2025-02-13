@@ -1,59 +1,81 @@
+// Imports
 import { NextResponse } from 'next/server';
+import { getPool } from '@/app/lib/db';
 
-// export async function GET(req: Request) {
-//   try {
-//     // Récupérer le paramètre 'db' depuis l'URL de la requête
-//     const url = new URL(req.url);
-//     const db = url.searchParams.get('db') || 'plando';
+/**
+ * Handles the GET request to retrieve data based on the provided query parameters.
+ * The function queries a database based on the value of the 'db' and 'type' parameters in the request URL.
+ * If no specific 'db' or 'type' is provided, defaults are used.
+ * 
+ * The function supports two databases: "thermie" and "plando". The logic varies depending on the selected database and the type of request.
+ * - For the "thermie" database, it can retrieve either station data or the last data date for a specific station.
+ * - For the "plando" database, it retrieves lake-related data including geographical information.
+ * 
+ * @param {Request} req - The incoming request object.
+ * @returns {NextResponse} - Returns a JSON response with the queried data or an error message.
+ */
+export async function GET(req: Request): Promise<NextResponse> {
+  try {
+    // Extract the 'db' and 'type' parameters from the request URL   
+    const url = new URL(req.url);
+    const dbName = url.searchParams.get('db') || 'plando';
+    const reqType = url.searchParams.get('type') || '';
 
-//     // Vérification du paramètre 'db' et ajustement de la logique SQL en conséquence
-//     let query = '';
-//     let pool;
-//     if (db === 'thermie_station') {
-//       // Requête SQL spécifique pour 'thermie'
-//       query = `SELECT *
-//                 FROM thermie.t_station_sta`;
-//       pool = pool_thermie
-//     } else if (db === "thermie_pts") {
-//       // Requête par défaut ou gestion de la base de données "plando"
-//       query = `WITH q AS MATERIALIZED (
-//                 SELECT DISTINCT cd_point_eaux_surf, cd_station, cd_param_ana
-//                 FROM t_analyse_ana
-//                 WHERE cd_param_ana = '1301')
-//               SELECT q.cd_station, pp.cd_point_eaux_surf, pp.coord_x, pp.coord_y, pp.dt_mise_en_serv, pp.dt_mise_hs, q.cd_param_ana
-//               FROM thermie.t_point_prelev_pnt pp
-//               INNER JOIN q ON q.cd_point_eaux_surf = pp.cd_point_eaux_surf
-//               ORDER BY cd_station ASC`;
-//       pool = pool_thermie
-//     } else {
-//       // Requête par défaut ou gestion de la base de données "plando"
-//       query = `SELECT pe.code_lac,
-//                       pe.nom_lac,
-//                       pe.prof_max_pla,
-//                       pe.lat_pla,
-//                       pe.long_pla,
-//                       pe.cd_station,
-//                       pe.code_gene,
-//                       poly.geom
-//                 FROM plan_eau pe 
-//                 INNER JOIN geom.lac_topo_wgs84 poly ON poly.code_lac = pe.code_lac`;
-//       pool = pool_plando
-//     }
+    // Get the appropriate database pool based on the 'db' parameter
+    const pool = getPool("bd_"+dbName);
 
-//     // Effectuer la requête pour récupérer les options depuis la base de données
-//     const result = await pool.query(query);
+    // Define the query variable
+    let query = '';
+
+    // Adjust query based on the selected database ('dbName')
+    if (dbName === "thermie") {
+
+        // Request for the stations
+        if (reqType === 'station') {
+            query = `SELECT *
+                      FROM thermie.t_station_sta`;
+        
+        // Request for the last saved data's date
+        } else if (reqType === "date") {
+            query = `WITH q AS MATERIALIZED (
+                          SELECT DISTINCT cd_point_eaux_surf, cd_station
+                          FROM t_analyse_ana)
+                      SELECT s.cd_station, max(e.releve_dt_hr_v_mat_ana)
+                      FROM diffusion.vm_evm_pose_releve e
+                      INNER JOIN q ON q.cd_point_eaux_surf = e.pose_cd_point_eaux_surf 
+                      INNER JOIN thermie.t_station_sta s ON s.cd_station = q.cd_station 
+                      GROUP BY s.cd_station`;
+        }
+
+    // Request for the sites
+    } else if (dbName === "plando") {
+      query = `SELECT pe.code_lac,
+                      pe.nom_lac,
+                      pe.prof_max_pla,
+                      pe.lat_pla,
+                      pe.long_pla,
+                      pe.cd_station,
+                      pe.code_gene,
+                      poly.geom
+                FROM plan_eau pe 
+                INNER JOIN geom.lac_topo_wgs84 poly ON poly.code_lac = pe.code_lac
+                ORDER BY nom_lac ASC`;
+    }
+
+    // Execute the query and fetch the results
+    const result = await pool.query(query);
     
-//     // Vérification du résultat
-//     if (result && result.rows) {
-//       console.log("Données récupérées");
-//       return NextResponse.json(result.rows, { status: 200 });
-//     } else {
-//       console.error('Aucune donnée trouvée');
-//       return NextResponse.json({ error: 'Aucune station trouvée' }, { status: 404 });
-//     }
+    // Check the results
+    if (result && result.rows) {
+      console.log("Données récupérées");
+      return NextResponse.json(result.rows, { status: 200 });
+    } else {
+      console.error('Aucune donnée trouvée');
+      return NextResponse.json({ error: 'Aucune station trouvée' }, { status: 404 });
+    }
 
-//   } catch (error) {
-//     console.error('Erreur lors de la récupération des stations:', error);
-//     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
-//   }
-// }
+  } catch (error) {
+    console.error('Erreur lors de la récupération des stations:', error);
+    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
+  }
+}
