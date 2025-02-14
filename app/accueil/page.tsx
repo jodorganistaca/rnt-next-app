@@ -25,44 +25,44 @@ export default function AccueilPage() {
   return (
     <div className="flex flex-col pt-8">
       {/* Welcome text section */}
-      <div className="flex w-full h-[50vh]">
+      <div className="flex flex-col md:flex-row w-full h-auto md:h-[50vh]">
         {/* Welcome text Presentation 1st column */}
         <div className="flex-1 flex flex-col p-6">
           <h2 className={`${oswald.className} antialiased text-2xl font-semibold text-center pb-8`}>Présentation</h2>
-          <div className='overflow-auto'>
+          <div className="overflow-auto">
             <WelcomePage1 />
           </div>
         </div>
-        {/* Welcome text Before you start 2nd column */}
+        {/* Welcome text Instructions 2nd column */}
         <div className="flex-1 flex flex-col p-6">
           <h2 className={`${oswald.className} antialiased text-2xl font-semibold text-center pb-8`}>Avant de démarrer</h2>
-          <div className='overflow-auto'>
+          <div className="overflow-auto">
             <WelcomePage2 />
           </div>
         </div>
       </div>
 
       {/* Footer */}
-      <footer className="bg-white p-6 border-t border-gray-300 flex justify-between items-center">
+      <footer className="bg-white p-6 border-t border-gray-300 flex flex-col sm:flex-row justify-between items-center space-y-6 sm:space-y-0">
 
         {/* Left - Contact Information */}
-        <div className="text-gray-700 flex space-x-3">
+        <div className="text-gray-700 flex flex-col sm:flex-row space-x-0 sm:space-x-3 items-center sm:items-start">
           <EnvelopeIcon className="h-5 w-5 text-gray-700" /> {/* Email icon */}
           <p className="font-medium">Email: thermie-pe-aix@inrae.fr</p>
         </div>
-        <div className="text-gray-700 flex items-center space-x-3">
+        <div className="text-gray-700 flex flex-col sm:flex-row space-x-0 sm:space-x-3 items-center sm:items-start">
           <PhoneIcon className="h-5 w-5 text-gray-700" /> {/* Phone icon */}
           <p className="font-medium">Phone: +33 04 42 66 99 10</p>
         </div>
 
         {/* Right - Enterprise Logos */}
-        <div className="flex space-x-6 justify-end items-center">
+        <div className="flex flex-wrap sm:space-x-6 justify-center sm:justify-end items-center">
           <Image
             src="/logo_LAQ_texte.png"
             alt="Logo LAQ"
             width={150}
             height={150}
-            className="float-right"
+            className="mb-4 sm:mb-0"
           />
           <Image 
             src="/ecla.png" 
@@ -71,6 +71,7 @@ export default function AccueilPage() {
             width={Math.round((985 / 1024) * 60)} // Auto width based on aspect ratio
             style={{ objectFit: "contain" }}
             priority 
+            className="mb-4 sm:mb-0"
           />
           <Image 
             src="/ofb.png" 
@@ -79,6 +80,7 @@ export default function AccueilPage() {
             width={Math.round((800 / 600) * 60)}
             style={{ objectFit: "contain" }}
             priority 
+            className="mb-4 sm:mb-0"
           />
           <Image 
             src="/inrae.png" 
@@ -87,6 +89,7 @@ export default function AccueilPage() {
             width={Math.round((2560 / 677) * 60)}
             style={{ objectFit: "contain" }}
             priority 
+            className="mb-4 sm:mb-0"
           />
           <Image 
             src="/usmb.png" 
@@ -95,6 +98,7 @@ export default function AccueilPage() {
             width={Math.round((800 / 296) * 60)}
             style={{ objectFit: "contain" }}
             priority 
+            className="mb-4 sm:mb-0"
           />
         </div>
       </footer>
