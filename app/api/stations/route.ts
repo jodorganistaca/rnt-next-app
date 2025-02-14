@@ -36,7 +36,7 @@ export async function GET(req: Request): Promise<NextResponse> {
                       FROM thermie.t_station_sta`;
         
         // Request for the last saved data's date
-        } else if (reqType === "date") {
+        } else if (reqType === "lastDate") {
             query = `WITH q AS MATERIALIZED (
                           SELECT DISTINCT cd_point_eaux_surf, cd_station
                           FROM t_analyse_ana)

@@ -41,7 +41,7 @@ const fetchData = () => {
             setStations(stationsData);
 
             // Fetching last station date data
-            const datesResponse = await fetch('/api/stations?db=thermie&type=date');
+            const datesResponse = await fetch('/api/stations?db=thermie&type=lastDate');
             const datesData: LastStationDate[] = await datesResponse.json();
             setDates(datesData);
         } catch (error) {
