@@ -2,6 +2,7 @@
 // Imports
 import { CloudArrowDownIcon, TrashIcon } from '@heroicons/react/24/solid';
 import { useState } from 'react';
+import Papa from 'papaparse'; // Import papaparse library
 
 /**
  * @file import.tdx.tsx
@@ -27,27 +28,15 @@ export default function ImportPage() {
     setDragging(false);
   };
 
+  // CSV Parsing and File Handling
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setDragging(false);
 
     const files = Array.from(e.dataTransfer.files);
-    // Add the new files to the existing list without deleting the previous ones
-    setImportedItems(prevItems => [
-      ...prevItems, // Keep existing items
-      ...files.map(file => ({
-        name: file.name,
-        depth: 'unknown',
-        startDate: 'unknown',
-        endDate: 'unknown',
-        timezone: 'UTC',
-        parameter: 'unknown',
-        serialNumber: 'unknown',
-        model: 'unknown',
-        deviationTest: 'unknown',
-        errors: 'none',
-      })),
-    ]);
+    files.forEach(file => {
+      parseCSV(file);
+    });
   };
 
   // Handle manual import click (for example, when using a file input)
@@ -57,21 +46,65 @@ export default function ImportPage() {
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    setImportedItems(prevItems => [
-      ...prevItems, // Keep existing items
-      ...files.map(file => ({
-        name: file.name,
-        depth: 'unknown',
-        startDate: 'unknown',
-        endDate: 'unknown',
-        timezone: 'UTC',
-        parameter: 'unknown',
-        serialNumber: 'unknown',
-        model: 'unknown',
-        deviationTest: 'unknown',
-        errors: 'none',
-      })),
-    ]);
+    files.forEach(file => {
+      parseCSV(file);
+    });
+  };
+
+  // Function to parse the CSV file and add new rows for only one row per file
+  const parseCSV = (file: File) => {
+    // Ensure the file is not already in the table by checking the file name
+    const existingFile = importedItems.find(item => item.fileName === file.name);
+    if (existingFile) {
+      return; // If the file is already imported, don't add it again
+    }
+
+    Papa.parse(file, {
+      complete: (result) => {
+        const data = result.data;
+
+        // Initialize variables for min and max dates
+        let minDate: Date | null = null;
+        let maxDate: Date | null = null;
+
+        // Loop through each row to find the min and max dates
+        data.slice(2).forEach((row: any) => {
+          const currentDate = new Date(row[1]); // Assuming the second column contains the date
+
+          // Update minDate and maxDate
+          if (!minDate || currentDate < minDate) {
+            minDate = currentDate;
+          }
+          if (!maxDate || currentDate > maxDate) {
+            maxDate = currentDate;
+          }
+        });
+
+        // If we found valid dates, create a new row
+        if (minDate && maxDate) {
+          const parsedData = {
+            fileName: file.name,
+            profondeur: parseFloat(file.name.split('_')[1]) / 100, // Extract depth from the file name (in meters)
+            startDate:  new Date(minDate).toLocaleDateString(), // Convert minDate to readable format
+            endDate: new Date(maxDate).toLocaleDateString(),   // Convert maxDate to readable format
+            timezone: "UTC",               // Static value for Fuseau horaire
+            parametre: "Temperature",      // Static value for Paramètre
+            sensorSerialNumber: "12345",   // Static value for N de série du capteur
+            sensorModel: "LGR-Model",      // Static value for Modéle du capteur
+            testDeviation: "Passed",       // Static value for Test de déviance
+            detectedErrors: "None",        // Static value for Erreur(s) détectée(s)
+          };
+
+          // Save the parsed data to the state
+          setImportedItems(prevItems => [
+            ...prevItems,
+            parsedData,
+          ]);
+        }
+      },
+      header: false,
+      delimiter: ';', // CSV delimiter for your file
+    });
   };
 
   // Handle delete row
@@ -139,18 +172,18 @@ export default function ImportPage() {
                 <td colSpan={11} className="p-4 text-center">No files imported yet</td>
               </tr>
             ) : (
-              importedItems.map((file, index) => (
+              importedItems.map((item, index) => (
                 <tr key={index}>
-                  <td className="border-b p-4">{file.name}</td>
-                  <td className="border-b p-4">{file.depth}</td>
-                  <td className="border-b p-4">{file.startDate}</td>
-                  <td className="border-b p-4">{file.endDate}</td>
-                  <td className="border-b p-4">{file.timezone}</td>
-                  <td className="border-b p-4">{file.parameter}</td>
-                  <td className="border-b p-4">{file.serialNumber}</td>
-                  <td className="border-b p-4">{file.model}</td>
-                  <td className="border-b p-4">{file.deviationTest}</td>
-                  <td className="border-b p-4">{file.errors}</td>
+                  <td className="border-b p-4">{item.fileName}</td>
+                  <td className="border-b p-4">{item.profondeur}</td>
+                  <td className="border-b p-4">{item.startDate}</td>
+                  <td className="border-b p-4">{item.endDate}</td>
+                  <td className="border-b p-4">{item.timezone}</td>
+                  <td className="border-b p-4">{item.parametre}</td>
+                  <td className="border-b p-4">{item.sensorSerialNumber}</td>
+                  <td className="border-b p-4">{item.sensorModel}</td>
+                  <td className="border-b p-4">{item.testDeviation}</td>
+                  <td className="border-b p-4">{item.detectedErrors}</td>
                   <td className="border-b p-4 text-center">
                     <button
                       className="text-black hover:text-red-700"
