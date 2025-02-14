@@ -23,18 +23,21 @@ import WelcomePage2 from '@/content/welcomePage2.mdx'
  */
 export default function AccueilPage() {
   return (
-    <div className="flex flex-col pt-8">
+    <div className="flex flex-col">
+
       {/* Welcome text section */}
-      <div className="flex flex-col md:flex-row w-full h-auto md:h-[50vh]">
+      <div className="flex flex-col pb-4 space-x-8 md:flex-row w-full h-auto md:h-[50vh]">
+
         {/* Welcome text Presentation 1st column */}
-        <div className="flex-1 flex flex-col p-6">
+        <div className="flex-1 flex flex-col w-1/2">
           <h2 className={`${oswald.className} antialiased text-2xl font-semibold text-center pb-8`}>Présentation</h2>
           <div className="overflow-auto">
             <WelcomePage1 />
           </div>
         </div>
+
         {/* Welcome text Instructions 2nd column */}
-        <div className="flex-1 flex flex-col p-6">
+        <div className="flex-1 flex flex-col w-1/2">
           <h2 className={`${oswald.className} antialiased text-2xl font-semibold text-center pb-8`}>Avant de démarrer</h2>
           <div className="overflow-auto">
             <WelcomePage2 />
@@ -43,7 +46,7 @@ export default function AccueilPage() {
       </div>
 
       {/* Footer */}
-      <footer className="bg-white p-6 border-t border-gray-300 flex flex-col sm:flex-row justify-between items-center space-y-6 sm:space-y-0">
+      <footer className="bg-white pt-4 border-t border-gray-300 flex flex-col sm:flex-row justify-between items-center space-y-6 sm:space-y-0">
 
         {/* Left - Contact Information */}
         <div className="text-gray-700 flex flex-col sm:flex-row space-x-0 sm:space-x-3 items-center sm:items-start">
