@@ -24,13 +24,16 @@ import WelcomePage2 from '@/content/welcomePage2.mdx'
 export default function AccueilPage() {
   return (
     <div className="flex flex-col pt-8">
+      {/* Welcome text section */}
       <div className="flex w-full h-[50vh]">
+        {/* Welcome text Presentation 1st column */}
         <div className="flex-1 flex flex-col p-6">
           <h2 className={`${oswald.className} antialiased text-2xl font-semibold text-center pb-8`}>Présentation</h2>
           <div className='overflow-auto'>
             <WelcomePage1 />
           </div>
         </div>
+        {/* Welcome text Before you start 2nd column */}
         <div className="flex-1 flex flex-col p-6">
           <h2 className={`${oswald.className} antialiased text-2xl font-semibold text-center pb-8`}>Avant de démarrer</h2>
           <div className='overflow-auto'>
@@ -49,7 +52,7 @@ export default function AccueilPage() {
         </div>
         <div className="text-gray-700 flex items-center space-x-3">
           <PhoneIcon className="h-5 w-5 text-gray-700" /> {/* Phone icon */}
-          <p className="font-medium">Phone: +33 1 23 45 67 89</p>
+          <p className="font-medium">Phone: +33 04 42 66 99 10</p>
         </div>
 
         {/* Right - Enterprise Logos */}
@@ -95,7 +98,6 @@ export default function AccueilPage() {
           />
         </div>
       </footer>
-
     </div>
   );
 }
