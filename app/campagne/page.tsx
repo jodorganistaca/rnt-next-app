@@ -70,7 +70,7 @@ export default function CampagnePage() {
               <label className="block text-gray-700 font-medium">Un dispositif a-t-il été reposé ?</label>
               <select className="w-full p-2 border rounded-md">
                 <option value="yes">Oui</option>
-                <option selected value="no">Non</option>
+                <option value="no">Non</option>
               </select>
             </div>
 
