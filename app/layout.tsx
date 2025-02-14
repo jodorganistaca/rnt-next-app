@@ -1,6 +1,6 @@
 // Imports
 import '@/app/ui/global.css';
-import { oswald } from '@/app/ui/fonts';
+import { roboto } from '@/app/ui/fonts';
 import Stepper from './ui/stepper';
 import Pagination from './ui/pagination';
 import Header from './ui/header';
@@ -23,7 +23,7 @@ export default function RootLayout({
 
   return (
     <html lang="en">
-      <body className={`${oswald.className} antialiased`}>
+      <body className={`${roboto.className} antialiased`}>
         <main className="flex min-h-screen flex-col p-10 bg-gray-300">
           
           {/* Stepper navigation container */} 

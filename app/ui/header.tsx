@@ -4,6 +4,7 @@
 import { useState, useEffect } from 'react';
 import { InformationCircleIcon } from '@heroicons/react/24/solid';
 import { usePathname } from 'next/navigation';
+import { oswald } from '@/app/ui/fonts';
 import AccueilInfo from '@/content/accueil.mdx'
 import StationInfo from '@/content/station.mdx'
 import CampagneInfo from '@/content/campagne.mdx'
@@ -74,7 +75,7 @@ export default function Header() {
         </button>
 
         {/* Title of the step */}
-        <h2 className="text-2xl font-semibold absolute left-1/2 transform -translate-x-1/2">
+        <h2 className={`${oswald.className} antialiased text-2xl font-semibold absolute left-1/2 transform -translate-x-1/2`}>
           {pathname.toUpperCase().split('/').pop()}
         </h2>
       </div>
