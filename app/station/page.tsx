@@ -3,10 +3,10 @@
 // Imports
 import React, { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
-const MapComponent = dynamic(() => import('@/components/MapComponent'), { ssr: false });
+const MapComponent = dynamic(() => import('@/app/ui/station/mapComponent'), { ssr: false });
 import { LatLngExpression } from 'leaflet';
 import ReactDOMServer from 'react-dom/server';
-import fetchData from '@/hooks/fetchData';
+import fetchData from '@/app/lib/fetchData';
 
 /**
  * Page component that renders a user interface for selecting a site and station,
@@ -25,7 +25,7 @@ import fetchData from '@/hooks/fetchData';
  *
  * @returns JSX.Element - The rendered Page component containing the forms for selecting data and the map visualization.
  */
-export default function Page() {
+export default function StationPage() {
 
   // Fetch data using the custom hook
   const { sites, stations, dates } = fetchData();
