@@ -11,9 +11,9 @@
  * - Responsive design for better usability.
  * - Uses Tailwind CSS for styling.
  * 
- * @returns {JSX.Element} The campaign form page.
+ * @returns JSX.Element - The campaign form page.
  */
-export default function Page() {
+export default function CampagnePage() {
   return (
     <div className="flex items-center justify-center">
       <div className="flex w-full">
@@ -27,11 +27,11 @@ export default function Page() {
             {/* Period of Start & End */}
             <div className="flex space-x-4">
               <div className="w-1/2">
-                <label className="block text-gray-700 font-medium">Période de début</label>
+                <label className="block text-gray-700 font-medium">Début de la période d'acquisiton</label>
                 <input type="date" className="w-full p-2 border rounded-md" />
               </div>
               <div className="w-1/2">
-                <label className="block text-gray-700 font-medium">Période de fin</label>
+                <label className="block text-gray-700 font-medium">Fin de la période d'acquisiton</label>
                 <input type="date" className="w-full p-2 border rounded-md" />
               </div>
             </div>
@@ -50,29 +50,40 @@ export default function Page() {
 
             {/* Measure Parameter */}
             <div>
-              <label className="block text-gray-700 font-medium">Paramètre de mesure</label>
-              <input type="text" className="w-full p-2 border rounded-md" placeholder="Ex: Température, Humidité" />
+              <label className="block text-gray-700 font-medium">Paramètre(s) mesuré(s)</label>
+              <label className="text-sm text-gray-400">&#9888; Seules les données de température seront qualifiées.</label>
+              <select 
+                className="w-full p-2 border rounded-md"
+                multiple
+              >
+                <option value="temperature">Température</option>
+                <option value="pression">Pression</option>
+                <option value="oxygene">Oxygène dissous</option>
+                <option value="saturation">Taux de saturation en oxygène</option>
+                <option value="intensite">Intensité lumineuse</option>
+                <option value="conductivite">Conductivité</option>
+              </select>
             </div>
 
             {/* Dispositif Used */}
             <div>
-              <label className="block text-gray-700 font-medium">Dispositif utilisé</label>
+              <label className="block text-gray-700 font-medium">Un dispositif a-t-il été reposé ?</label>
               <select className="w-full p-2 border rounded-md">
                 <option value="yes">Oui</option>
-                <option value="no">Non</option>
+                <option selected value="no">Non</option>
               </select>
             </div>
 
           </form>
         </div>
 
-        {/* Second Column */}
+        {/* Second Column - Data production */}
         <div className="flex-1 flex flex-col p-6">
           <h2 className="text-2xl font-semibold text-center pb-8">Informations du producteur</h2>
 
           <form className="w-full space-y-4">
 
-            {/* Responsable */}
+            {/* Supervisor */}
             <div>
               <label className="block text-gray-700 font-medium">Responsable de l'intervention</label>
               <select className="w-full p-2 border rounded-md">
@@ -81,7 +92,7 @@ export default function Page() {
               </select>
             </div>
 
-            {/* Producteur */}
+            {/* Productor */}
             <div>
               <label className="block text-gray-700 font-medium">Producteur des données</label>
               <select className="w-full p-2 border rounded-md">
@@ -94,8 +105,8 @@ export default function Page() {
             <div>
               <label className="block text-gray-700 font-medium">Les données peuvent-elles être rendues accessibles ?</label>
               <select className="w-full p-2 border rounded-md">
-                <option value="yes">Oui</option>
-                <option value="no">Non</option>
+                <option value="yes">Oui, elles sont disponibles pour tous</option>
+                <option value="no">Non, il faut contacter le fournisseur pour les obtenir</option>
               </select>
             </div>
 
@@ -104,7 +115,7 @@ export default function Page() {
               <label className="block text-gray-700 font-medium">Commentaire (optionnel)</label>
               <textarea
                 className="w-full p-2 border rounded-md h-24 resize-none"
-                placeholder="Ajoutez un commentaire ici..."
+                placeholder="Saisissez vos éventuelles remarques ici..."
               ></textarea>
             </div>
 
