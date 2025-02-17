@@ -3,6 +3,7 @@
 import { CloudArrowDownIcon, TrashIcon } from '@heroicons/react/24/solid';
 import { useState } from 'react';
 import Papa from 'papaparse'; // Import papaparse library
+import { ImportTableRow } from '@/types/global';
 
 /**
  * @file import.tdx.tsx
@@ -14,7 +15,7 @@ import Papa from 'papaparse'; // Import papaparse library
  * The import page with a drag-and-drop area, an import button, and a table displaying imported items.
  */
 export default function ImportPage() {
-  const [importedItems, setImportedItems] = useState<any[]>([]);
+  const [importedItems, setImportedItems] = useState<ImportTableRow[]>([]);
   const [dragging, setDragging] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null); 
 
@@ -77,24 +78,33 @@ export default function ImportPage() {
 
     Papa.parse(file, {
       complete: (result) => {
-        const data = result.data;
+        const data = result.data as string[][]; // Type assertion
 
-        // Initialize variables for min and max dates
+        if (data.length < 3) {
+          console.error("Invalid CSV file format.");
+          return;
+        }
+
         let minDate: Date | null = null;
         let maxDate: Date | null = null;
 
-        // Loop through each row to find the min and max dates
-        data.slice(2).forEach((row: any) => {
-          const currentDate = new Date(row[1]); // Assuming the second column contains the date
+        // Iterate forward to find the first valid date
+        for (let i = 2; i < data.length; i++) {
+          const date = new Date(data[i][1]); // Assuming second column contains the date
+          if (!isNaN(date.getTime())) {
+            minDate = date;
+            break;
+          }
+        }
 
-          // Update minDate and maxDate
-          if (!minDate || currentDate < minDate) {
-            minDate = currentDate;
+        // Iterate backward to find the last valid date
+        for (let i = data.length - 1; i >= 2; i--) {
+          const date = new Date(data[i][1]); // Assuming second column contains the date
+          if (!isNaN(date.getTime())) {
+            maxDate = date;
+            break;
           }
-          if (!maxDate || currentDate > maxDate) {
-            maxDate = currentDate;
-          }
-        });
+        }
 
         // If we found valid dates, create a new row
         if (minDate && maxDate) {

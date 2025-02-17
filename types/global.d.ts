@@ -54,3 +54,31 @@ export interface MapComponentProps {
   position: LatLngExpression;
   popupContent: string;
 }
+
+/**
+ * Represents a row in the import table.
+ *
+ * @interface ImportTableRow
+ * @property {string} fileName - The name of the imported file.
+ * @property {number} profondeur - The depth extracted from the file name (in meters).
+ * @property {string} startDate - The start date of the data in the file.
+ * @property {string} endDate - The end date of the data in the file.
+ * @property {string} timezone - The timezone of the recorded data.
+ * @property {string} parametre - The parameter being recorded (e.g., Temperature).
+ * @property {string} sensorSerialNumber - The serial number of the sensor.
+ * @property {string} sensorModel - The model of the sensor.
+ * @property {string} testDeviation - The test deviation result.
+ * @property {string} detectedErrors - Any detected errors in the file.
+ */
+export interface ImportTableRow {
+    fileName: string;
+    profondeur: number;
+    startDate: string;
+    endDate: string;
+    timezone: string;
+    parametre: string;
+    sensorSerialNumber: string;
+    sensorModel: string;
+    testDeviation: string;
+    detectedErrors: string;
+}
