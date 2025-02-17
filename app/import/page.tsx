@@ -22,7 +22,6 @@ export default function ImportPage() {
     e.preventDefault();
     setDragging(true);
   };
-
   const handleDragOut = (e: React.DragEvent) => {
     e.preventDefault();
     setDragging(false);
@@ -39,11 +38,12 @@ export default function ImportPage() {
     });
   };
 
-  // Handle manual import click (for example, when using a file input)
+  // Handle manual import button
   const handleImportClick = () => {
     document.getElementById('fileInput')?.click();
   };
 
+  // Handle manuel import file
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     files.forEach(file => {
@@ -55,8 +55,10 @@ export default function ImportPage() {
   const parseCSV = (file: File) => {
     // Ensure the file is not already in the table by checking the file name
     const existingFile = importedItems.find(item => item.fileName === file.name);
+    
+    // If the file is already imported, don't add it again
     if (existingFile) {
-      return; // If the file is already imported, don't add it again
+      return;
     }
 
     Papa.parse(file, {
@@ -103,7 +105,7 @@ export default function ImportPage() {
         }
       },
       header: false,
-      delimiter: ';', // CSV delimiter for your file
+      delimiter: ';', // CSV delimiter
     });
   };
 
@@ -116,6 +118,7 @@ export default function ImportPage() {
 
   return (
     <div className="flex flex-col space-y-6 p-6">
+
       {/* First Row: Drag-and-Drop Area with button */}
       <div className={`w-full h-40 border-2 border-dashed rounded-lg ${
             dragging ? 'border-blue-500' : 'border-gray-400'
@@ -123,8 +126,9 @@ export default function ImportPage() {
           onDragOver={handleDragIn}
           onDragLeave={handleDragOut}
           onDrop={handleDrop}>
-        {/* Import Button */}
+
         <div className="flex justify-center items-center md:ml-6 mt-4 md:mt-0">
+          {/* Import Button */}
           <button
             className="flex items-center px-6 py-3 bg-black text-white rounded-lg hover:bg-gray-700"
             onClick={handleImportClick}
@@ -132,6 +136,7 @@ export default function ImportPage() {
             <CloudArrowDownIcon className="h-5 w-5 mr-2" />
             Importer
           </button>
+
           {/* Hidden file input for manual file selection */}
           <input
             type="file"
@@ -141,6 +146,7 @@ export default function ImportPage() {
             onChange={handleFileChange}
           />
         </div>
+
         {/* Drag-and-Drop Text */}
         <div className='w-full h-40 flex justify-center items-center'>
           <p className="text-gray-700">Veuillez charger un ou plusieurs fichiers.</p>
@@ -151,6 +157,8 @@ export default function ImportPage() {
       {/* Second Row: Table with Imported Items */}
       <div className="overflow-x-auto">
         <table className="min-w-full table-auto border-collapse">
+
+          {/* Header of the table */}
           <thead>
             <tr>
               <th className="border-b p-4 text-left">Fichier</th>
@@ -159,13 +167,15 @@ export default function ImportPage() {
               <th className="border-b p-4 text-left">Date de fin</th>
               <th className="border-b p-4 text-left">Fuseau horaire</th>
               <th className="border-b p-4 text-left">Paramètre</th>
-              <th className="border-b p-4 text-left">N de série du capteur</th>
-              <th className="border-b p-4 text-left">Modéle du capteur</th>
+              <th className="border-b p-4 text-left">N° de série du capteur</th>
+              <th className="border-b p-4 text-left">Modèle du capteur</th>
               <th className="border-b p-4 text-left">Test de déviance</th>
               <th className="border-b p-4 text-left">Erreur(s) détectée(s)</th>
               <th className="border-b p-4 text-left">Supprimer</th>
             </tr>
           </thead>
+
+          {/* Content of the table */}
           <tbody>
             {importedItems.length === 0 ? (
               <tr>
