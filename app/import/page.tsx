@@ -16,6 +16,7 @@ import Papa from 'papaparse'; // Import papaparse library
 export default function ImportPage() {
   const [importedItems, setImportedItems] = useState<any[]>([]);
   const [dragging, setDragging] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null); 
 
   // Handle drag events
   const handleDragIn = (e: React.DragEvent) => {
@@ -33,9 +34,7 @@ export default function ImportPage() {
     setDragging(false);
 
     const files = Array.from(e.dataTransfer.files);
-    files.forEach(file => {
-      parseCSV(file);
-    });
+    files.forEach(file => validateAndParseFile(file));
   };
 
   // Handle manual import button
@@ -46,9 +45,24 @@ export default function ImportPage() {
   // Handle manuel import file
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    files.forEach(file => {
-      parseCSV(file);
-    });
+    files.forEach(file => validateAndParseFile(file));
+  };
+
+  // Validate file type
+  const validateAndParseFile = (file: File) => {
+    if (!file.name.endsWith(".txt")) {
+      setErrorMessage("Seuls les fichiers .txt sont autorisés.");
+      return;
+    }
+
+    // File name regex validation: "string_number.txt" or "string_number_(anything).txt"
+    if (!/^[A-Za-z]+\d+_\d+(\(.*\))?\.txt$/.test(file.name)) {
+      setErrorMessage("Le nom du fichier doit être sous la forme 'string_number.txt' ou 'string_number_(anything).txt'.");
+      return;
+    }
+
+    setErrorMessage(null); // Clear error if valid
+    parseCSV(file);
   };
 
   // Function to parse the CSV file and add new rows for only one row per file
@@ -118,6 +132,8 @@ export default function ImportPage() {
 
   return (
     <div className="flex flex-col space-y-6 p-6">
+      {/* Error message */}
+      {errorMessage && <p className="text-red-500">{errorMessage}</p>}
 
       {/* First Row: Drag-and-Drop Area with button */}
       <div className={`w-full h-40 border-2 border-dashed rounded-lg ${
