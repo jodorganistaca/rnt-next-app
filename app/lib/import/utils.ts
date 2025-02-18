@@ -17,7 +17,7 @@ export const validateAndParseFile = (file: File, setErrorMessage: React.Dispatch
 
   // Ensure the file name matches the required format: "string_number.txt" or "string_number_(anything).txt"
   if (!/^[A-Za-z]+\d+_\d+(\(.*\))?\.txt$/.test(file.name)) {
-    setErrorMessage("Le nom du fichier doit être sous la forme 'string_number.txt' ou 'string_number_(anything).txt'.");
+    setErrorMessage("Le nom du fichier doit être sous la forme 'codelac_profondeur.txt' ou 'codelac_profondeur_(texte).txt'.");
     return;
   }
 
