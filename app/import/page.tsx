@@ -1,41 +1,58 @@
 'use client'
+
 // Imports
 import { CloudArrowDownIcon, TrashIcon } from '@heroicons/react/24/solid';
 import { useState } from 'react';
-import Papa from 'papaparse'; // Import papaparse library
+import { validateAndParseFile, parseCSV } from '../lib/import/utils';
 import { ImportTableRow } from '@/types/global';
 
 /**
- * @file import.tdx.tsx
- * @description 
- * This page allows users to import files using drag-and-drop. Once files are imported,
- * they are displayed in a table in the second row. The import button is also present for manual triggering.
+ * `ImportPage` is a component responsible for importing and processing text files (.txt) using drag-and-drop or manual file selection.
+ * The component validates the file format and name, parses CSV data from the file, and displays it in a table with options to delete rows.
  *
- * @returns {JSX.Element} 
- * The import page with a drag-and-drop area, an import button, and a table displaying imported items.
+ * - Drag-and-drop functionality is supported for file uploads.
+ * - Only `.txt` files with specific naming conventions are allowed.
+ * - CSV data is parsed and displayed in a table with relevant file metadata.
+ * - The component allows users to manually import files via an input button.
+ * 
+ * @returns JSX.Element - The rendered Page component containing the import and files visualization.
  */
 export default function ImportPage() {
+
+  // Dynamic variables for the import
   const [importedItems, setImportedItems] = useState<ImportTableRow[]>([]);
   const [dragging, setDragging] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null); 
 
-  // Handle drag events
+  /**
+   * Handles the drag event when a file enters the drop zone.
+   * @param {React.DragEvent} e - The drag event.
+   */
   const handleDragIn = (e: React.DragEvent) => {
     e.preventDefault();
     setDragging(true);
   };
+
+  /**
+   * Handles the drag event when a file leaves the drop zone.
+   * @param {React.DragEvent} e - The drag event.
+   */
   const handleDragOut = (e: React.DragEvent) => {
     e.preventDefault();
     setDragging(false);
   };
 
-  // CSV Parsing and File Handling
+  /**
+   * Handles the drop event for files.
+   * @param {React.DragEvent} e - The drop event.
+   */
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setDragging(false);
 
+    // Extract files from the event and process them
     const files = Array.from(e.dataTransfer.files);
-    files.forEach(file => validateAndParseFile(file));
+    files.forEach(file => validateAndParseFile(file, setErrorMessage, (file) => parseCSV(file, setImportedItems, importedItems)));
   };
 
   // Handle manual import button
@@ -43,97 +60,19 @@ export default function ImportPage() {
     document.getElementById('fileInput')?.click();
   };
 
-  // Handle manuel import file
+  /**
+   * Handles the change in the manual file input, triggering validation and parsing.
+   * @param {React.ChangeEvent<HTMLInputElement>} e - The change event for the file input.
+   */
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    files.forEach(file => validateAndParseFile(file));
+    files.forEach(file => validateAndParseFile(file, setErrorMessage, (file) => parseCSV(file, setImportedItems, importedItems)));
   };
 
-  // Validate file type
-  const validateAndParseFile = (file: File) => {
-    if (!file.name.endsWith(".txt")) {
-      setErrorMessage("Seuls les fichiers .txt sont autorisés.");
-      return;
-    }
-
-    // File name regex validation: "string_number.txt" or "string_number_(anything).txt"
-    if (!/^[A-Za-z]+\d+_\d+(\(.*\))?\.txt$/.test(file.name)) {
-      setErrorMessage("Le nom du fichier doit être sous la forme 'string_number.txt' ou 'string_number_(anything).txt'.");
-      return;
-    }
-
-    setErrorMessage(null); // Clear error if valid
-    parseCSV(file);
-  };
-
-  // Function to parse the CSV file and add new rows for only one row per file
-  const parseCSV = (file: File) => {
-    // Ensure the file is not already in the table by checking the file name
-    const existingFile = importedItems.find(item => item.fileName === file.name);
-    
-    // If the file is already imported, don't add it again
-    if (existingFile) {
-      return;
-    }
-
-    Papa.parse(file, {
-      complete: (result) => {
-        const data = result.data as string[][]; // Type assertion
-
-        if (data.length < 3) {
-          console.error("Invalid CSV file format.");
-          return;
-        }
-
-        let minDate: Date | null = null;
-        let maxDate: Date | null = null;
-
-        // Iterate forward to find the first valid date
-        for (let i = 2; i < data.length; i++) {
-          const date = new Date(data[i][1]); // Assuming second column contains the date
-          if (!isNaN(date.getTime())) {
-            minDate = date;
-            break;
-          }
-        }
-
-        // Iterate backward to find the last valid date
-        for (let i = data.length - 1; i >= 2; i--) {
-          const date = new Date(data[i][1]); // Assuming second column contains the date
-          if (!isNaN(date.getTime())) {
-            maxDate = date;
-            break;
-          }
-        }
-
-        // If we found valid dates, create a new row
-        if (minDate && maxDate) {
-          const parsedData = {
-            fileName: file.name,
-            profondeur: parseFloat(file.name.split('_')[1]) / 100, // Extract depth from the file name (in meters)
-            startDate:  new Date(minDate).toLocaleDateString(), // Convert minDate to readable format
-            endDate: new Date(maxDate).toLocaleDateString(),   // Convert maxDate to readable format
-            timezone: "UTC",               // Static value for Fuseau horaire
-            parametre: "Temperature",      // Static value for Paramètre
-            sensorSerialNumber: "12345",   // Static value for N de série du capteur
-            sensorModel: "LGR-Model",      // Static value for Modéle du capteur
-            testDeviation: "Passed",       // Static value for Test de déviance
-            detectedErrors: "None",        // Static value for Erreur(s) détectée(s)
-          };
-
-          // Save the parsed data to the state
-          setImportedItems(prevItems => [
-            ...prevItems,
-            parsedData,
-          ]);
-        }
-      },
-      header: false,
-      delimiter: ';', // CSV delimiter
-    });
-  };
-
-  // Handle delete row
+  /**
+   * Handles the deletion of a row from the imported items table.
+   * @param {number} index - The index of the row to delete.
+   */
   const handleDeleteRow = (index: number) => {
     const newItems = [...importedItems];
     newItems.splice(index, 1);
@@ -143,20 +82,20 @@ export default function ImportPage() {
   return (
     <div className="flex flex-col space-y-6 p-6">
       {/* Error message */}
-      {errorMessage && <p className="text-red-500">{errorMessage}</p>}
+      {errorMessage && <p className="text-red-500">Une erreur est survenue : "{errorMessage}"</p>}
 
       {/* First Row: Drag-and-Drop Area with button */}
       <div className={`w-full h-40 border-2 border-dashed rounded-lg ${
             dragging ? 'border-blue-500' : 'border-gray-400'
-          } flex justify-center items-center`}
+          } flex items-center`}
           onDragOver={handleDragIn}
           onDragLeave={handleDragOut}
           onDrop={handleDrop}>
 
-        <div className="flex justify-center items-center md:ml-6 mt-4 md:mt-0">
+        <div className="flex justify-center items-center md:ml-6 mt-4 md:mt-0 relative">
           {/* Import Button */}
           <button
-            className="flex items-center px-6 py-3 bg-black text-white rounded-lg hover:bg-gray-700"
+            className="flex items-center px-6 py-3 bg-black text-white rounded-lg hover:bg-gray-700 z-10"
             onClick={handleImportClick}
           >
             <CloudArrowDownIcon className="h-5 w-5 mr-2" />
@@ -174,7 +113,7 @@ export default function ImportPage() {
         </div>
 
         {/* Drag-and-Drop Text */}
-        <div className='w-full h-40 flex justify-center items-center'>
+        <div className='w-full h-40 flex justify-center items-center absolute left-1/2 transform -translate-x-1/2 z-0'>
           <p className="text-gray-700">Veuillez charger un ou plusieurs fichiers.</p>
         </div>
         
@@ -205,7 +144,7 @@ export default function ImportPage() {
           <tbody>
             {importedItems.length === 0 ? (
               <tr>
-                <td colSpan={11} className="p-4 text-center">No files imported yet</td>
+                <td colSpan={11} className="p-4 text-center italic">Aucun fichier importé</td>
               </tr>
             ) : (
               importedItems.map((item, index) => (
