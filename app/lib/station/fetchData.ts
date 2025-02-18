@@ -8,7 +8,7 @@ import { Site, Station, LastStationDate } from '@/types/global';
  * This hook handles the fetching of three different datasets:
  * - Sites: Retrieves information about sites from the `/api/stations` endpoint.
  * - Stations: Retrieves station data from the `/api/stations?db=thermie&type=station` endpoint.
- * - Dates: Retrieves the last station data date from the `/api/stations?db=thermie&type=date` endpoint.
+ * - Dates: Retrieves the last station data date from the `/api/stations?db=thermie&type=lastDate` endpoint.
  * 
  * The fetched data is stored in local state variables using the `useState` hook, 
  * and the data is fetched only once when the component mounts via the `useEffect` hook.
@@ -25,6 +25,7 @@ const fetchData = () => {
     const [sites, setSites] = useState<Site[]>([]);
     const [stations, setStations] = useState<Station[]>([]);
     const [dates, setDates] = useState<LastStationDate[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
         // Function to fetch data from the APIs
@@ -44,6 +45,9 @@ const fetchData = () => {
             const datesResponse = await fetch('/api/stations?db=thermie&type=lastDate');
             const datesData: LastStationDate[] = await datesResponse.json();
             setDates(datesData);
+
+            // Unset loading state
+            setIsLoading(false);
         } catch (error) {
             console.error("Error fetching data:", error);
         }
@@ -53,7 +57,7 @@ const fetchData = () => {
         fetchAPIs();
     }, []);
 
-    return { sites, stations, dates };
+    return { sites, stations, dates, isLoading };
 };
 
 export default fetchData;

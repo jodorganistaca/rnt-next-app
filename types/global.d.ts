@@ -42,6 +42,17 @@ export interface LastStationDate {
 }
 
 /**
+ * Represents a producer of data with its name and code.
+ *
+ * @interface Producer
+ * @property {string} name_and_code - The name and code identifying the producer.
+ */
+export interface Producer {
+    nom_int: string;
+    cd_int: string;
+}
+
+/**
  * Represents the properties expected by the MapComponent, which renders a Leaflet map.
  *
  * @interface MapComponentProps

@@ -1,19 +1,68 @@
+'use client'
+
+// Imports
+import fetchData from "@/app/lib/campagne/fetchData";
+import { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
+const Select = dynamic(() => import('react-select'), { ssr: false });
+import { customSelectStyles } from "../ui/customStyles";
+
 /**
- * @file CampagnePage.tsx
- * @description This page displays a structured form for entering campaign-related data.
- * It consists of two columns: 
- *  - The first column contains measurement-related inputs.
- *  - The second column contains producer-related inputs.
+ * CampagnePage Component
  * 
- * Features:
- * - Inputs for start/end period and time.
- * - Selection fields for measurement parameters and data accessibility.
- * - Responsive design for better usability.
- * - Uses Tailwind CSS for styling.
+ * This component renders a form with two main sections: one for measurement information 
+ * and one for data producer information. It allows users to input campaign-related data, 
+ * select measurement parameters, and choose data producers and supervisors from dynamic dropdowns.
  * 
- * @returns JSX.Element - The campaign form page.
+ * Key features:
+ * - Period and time inputs for start and end of the acquisition.
+ * - Selection of measured parameters (e.g., temperature, pressure).
+ * - Dropdowns for selecting a supervisor and producer from dynamically filtered lists based on user input.
+ * - Options for data accessibility and a comments section.
+ * 
+ * @returns JSX.Element - The rendered form page for campaign-related data entry.
  */
 export default function CampagnePage() {
+
+  // Fetch producers data using the custom hook
+  const { producers } = fetchData() || [];
+
+  // Initialize constants for the layout: number of visible producers, dropdown options for parameters and access
+  const numberProducers = 20;
+  const parameterOptions = [
+    { value: 'temperature', label: 'Température' },
+    { value: 'pression', label: 'Pression' },
+    { value: 'oxygene', label: 'Oxygène dissous' },
+    { value: 'saturation', label: 'Taux de saturation en oxygène' },
+    { value: 'intensite', label: 'Intensité lumineuse' },
+    { value: 'conductivite', label: 'Conductivité' }
+  ]
+  const accessOptions = [
+    { value: 'yes', label: 'Oui, elles sont disponibles pour tous' },
+    { value: 'no', label: 'Non, il faut contacter le fournisseur pour les obtenir' },
+  ]
+
+  // Dynamic state variables to manage selected values and filtered producers
+  const [selectedParameters, setSelectedParameters] = useState<any>(null);
+  const [selectedSupervisor, setSelectedSupervisor] = useState<any>(null);
+  const [selectedProducer, setSelectedProducer] = useState<any>(null);
+  const [availableProducers, setAvailableProducers] = useState<any[]>([]);
+  const [searchTerm, setSearchTerm] = useState<string>("");
+
+  // Update available producers based on the user's search input
+  useEffect(() => {
+    // Filter producers by the search term entered by the user
+    const filteredProducers = producers.filter((producer) =>
+      producer.nom_int.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    // Map filtered producers to options suitable for the Select component
+    setAvailableProducers(filteredProducers.map(producer => ({
+      value: producer.cd_int,
+      label: `${producer.nom_int} (${producer.cd_int})`
+    })));
+  }, [searchTerm]);
+
   return (
     <div className="flex items-center justify-center">
       <div className="flex w-full">
@@ -28,11 +77,11 @@ export default function CampagnePage() {
             <div className="flex space-x-4">
               <div className="w-1/2">
                 <label className="block text-gray-700 font-medium">Début de la période d'acquisiton</label>
-                <input type="date" className="w-full p-2 border rounded-md" />
+                <input type="date" className="mt-1 w-full p-2 border rounded-md" />
               </div>
               <div className="w-1/2">
                 <label className="block text-gray-700 font-medium">Fin de la période d'acquisiton</label>
-                <input type="date" className="w-full p-2 border rounded-md" />
+                <input type="date" className="mt-1 w-full p-2 border rounded-md" />
               </div>
             </div>
 
@@ -40,38 +89,45 @@ export default function CampagnePage() {
             <div className="flex space-x-4">
               <div className="w-1/2">
                 <label className="block text-gray-700 font-medium">Heure de début (UTC)</label>
-                <input type="time" className="w-full p-2 border rounded-md" />
+                <input type="time" className="mt-1 w-full p-2 border rounded-md" />
               </div>
               <div className="w-1/2">
                 <label className="block text-gray-700 font-medium">Heure de fin (UTC)</label>
-                <input type="time" className="w-full p-2 border rounded-md" />
+                <input type="time" className="mt-1 w-full p-2 border rounded-md" />
               </div>
             </div>
 
-            {/* Measure Parameter */}
+            {/* Measured Parameter(s) */}
             <div>
               <label className="block text-gray-700 font-medium">Paramètre(s) mesuré(s)</label>
               <label className="text-sm text-gray-400">&#9888; Seules les données de température seront qualifiées.</label>
-              <select 
-                className="w-full p-2 border rounded-md"
-                multiple
-              >
-                <option value="temperature">Température</option>
-                <option value="pression">Pression</option>
-                <option value="oxygene">Oxygène dissous</option>
-                <option value="saturation">Taux de saturation en oxygène</option>
-                <option value="intensite">Intensité lumineuse</option>
-                <option value="conductivite">Conductivité</option>
-              </select>
+              <Select 
+                inputId="select_parameter"
+                className="mt-1 block w-full"
+                isMulti
+                options={parameterOptions}
+                value={selectedParameters}
+                onChange={(e) => setSelectedParameters(e)}
+                placeholder="Sélectionner un ou plusieurs paramètre(s)..."
+                styles={customSelectStyles}
+                isClearable
+                isSearchable
+              />
             </div>
 
-            {/* Dispositif Used */}
+            {/* Device Used */}
             <div>
               <label className="block text-gray-700 font-medium">Un dispositif a-t-il été reposé ?</label>
-              <select className="w-full p-2 border rounded-md">
-                <option value="yes">Oui</option>
-                <option value="no">Non</option>
-              </select>
+              <Select 
+                inputId="select_use"
+                className="mt-1 block w-full"
+                defaultValue={{value: "no", label: "Non"}}
+                styles={customSelectStyles}
+                options={[
+                  {value: "yes", label: "Oui"},
+                  {value: "no", label: "Non"}
+                ]}
+              />
             </div>
 
           </form>
@@ -86,35 +142,66 @@ export default function CampagnePage() {
             {/* Supervisor */}
             <div>
               <label className="block text-gray-700 font-medium">Responsable de l'intervention</label>
-              <select className="w-full p-2 border rounded-md">
-                <option value="test1">Example1</option>
-                <option value="test2">Example2</option>
-              </select>
+              <Select
+                inputId="select_supervisor"
+                className="mt-1 block w-full"
+                value={selectedSupervisor}
+                onChange={(selected) => setSelectedSupervisor(selected)}
+                placeholder="Rechercher un responsable..."
+                styles={customSelectStyles}
+                isSearchable
+                isClearable
+                onInputChange={(value) => setSearchTerm(value)}
+                options={availableProducers.length === 0 ? 
+                  producers.map(producer => ({
+                    value: producer.cd_int,
+                    label: `${producer.nom_int} (${producer.cd_int})`
+                  })).slice(0, numberProducers): 
+                  availableProducers.slice(0, numberProducers)
+                }
+              />
             </div>
 
-            {/* Productor */}
+            {/* Producer*/}
             <div>
               <label className="block text-gray-700 font-medium">Producteur des données</label>
-              <select className="w-full p-2 border rounded-md">
-                <option value="test1">Example1</option>
-                <option value="test2">Example2</option>
-              </select>
+              <Select
+                inputId="select_producer"
+                className="mt-1 block w-full"
+                value={selectedProducer}
+                onChange={(selected) => setSelectedProducer(selected)}
+                placeholder="Rechercher un producteur..."
+                styles={customSelectStyles}
+                isSearchable
+                isClearable
+                onInputChange={(value) => setSearchTerm(value)}
+                options={availableProducers.length === 0 ? 
+                  producers.map(producer => ({
+                    value: producer.cd_int,
+                    label: `${producer.nom_int} (${producer.cd_int})`
+                  })).slice(0, numberProducers): 
+                  availableProducers.slice(0, numberProducers)
+                }
+              />
             </div>
 
             {/* Data Accessibility */}
             <div>
               <label className="block text-gray-700 font-medium">Les données peuvent-elles être rendues accessibles ?</label>
-              <select className="w-full p-2 border rounded-md">
-                <option value="yes">Oui, elles sont disponibles pour tous</option>
-                <option value="no">Non, il faut contacter le fournisseur pour les obtenir</option>
-              </select>
+              <Select 
+                inputId="select_access"
+                className="mt-1 block w-full"
+                defaultValue={accessOptions[0]}
+                options={accessOptions}
+                styles={customSelectStyles}
+              />
             </div>
 
             {/* Comment (optional) */}
             <div>
               <label className="block text-gray-700 font-medium">Commentaire (optionnel)</label>
               <textarea
-                className="w-full p-2 border rounded-md h-24 resize-none"
+                className="mt-1 block w-full p-2 border rounded-md h-24 resize-none"
                 placeholder="Saisissez vos éventuelles remarques ici..."
               ></textarea>
             </div>
