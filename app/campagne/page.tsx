@@ -77,11 +77,11 @@ export default function CampagnePage() {
             <div className="flex space-x-4">
               <div className="w-1/2">
                 <label className="block text-gray-700 font-medium">Début de la période d'acquisiton</label>
-                <input type="date" className="w-full p-2 border rounded-md" />
+                <input type="date" className="mt-1 w-full p-2 border rounded-md" />
               </div>
               <div className="w-1/2">
                 <label className="block text-gray-700 font-medium">Fin de la période d'acquisiton</label>
-                <input type="date" className="w-full p-2 border rounded-md" />
+                <input type="date" className="mt-1 w-full p-2 border rounded-md" />
               </div>
             </div>
 
@@ -89,11 +89,11 @@ export default function CampagnePage() {
             <div className="flex space-x-4">
               <div className="w-1/2">
                 <label className="block text-gray-700 font-medium">Heure de début (UTC)</label>
-                <input type="time" className="w-full p-2 border rounded-md" />
+                <input type="time" className="mt-1 w-full p-2 border rounded-md" />
               </div>
               <div className="w-1/2">
                 <label className="block text-gray-700 font-medium">Heure de fin (UTC)</label>
-                <input type="time" className="w-full p-2 border rounded-md" />
+                <input type="time" className="mt-1 w-full p-2 border rounded-md" />
               </div>
             </div>
 
@@ -103,7 +103,7 @@ export default function CampagnePage() {
               <label className="text-sm text-gray-400">&#9888; Seules les données de température seront qualifiées.</label>
               <Select 
                 inputId="select_parameter"
-                className="w-full"
+                className="mt-1 block w-full"
                 isMulti
                 options={parameterOptions}
                 value={selectedParameters}
@@ -120,15 +120,13 @@ export default function CampagnePage() {
               <label className="block text-gray-700 font-medium">Un dispositif a-t-il été reposé ?</label>
               <Select 
                 inputId="select_use"
-                className="w-full"
+                className="mt-1 block w-full"
                 defaultValue={{value: "no", label: "Non"}}
                 styles={customSelectStyles}
                 options={[
                   {value: "yes", label: "Oui"},
                   {value: "no", label: "Non"}
                 ]}
-                isClearable
-                isSearchable
               />
             </div>
 
@@ -192,12 +190,10 @@ export default function CampagnePage() {
               <label className="block text-gray-700 font-medium">Les données peuvent-elles être rendues accessibles ?</label>
               <Select 
                 inputId="select_access"
-                className="w-full"
+                className="mt-1 block w-full"
                 defaultValue={accessOptions[0]}
                 options={accessOptions}
                 styles={customSelectStyles}
-                isClearable
-                isSearchable
               />
             </div>
 
@@ -205,7 +201,7 @@ export default function CampagnePage() {
             <div>
               <label className="block text-gray-700 font-medium">Commentaire (optionnel)</label>
               <textarea
-                className="w-full p-2 border rounded-md h-24 resize-none"
+                className="mt-1 block w-full p-2 border rounded-md h-24 resize-none"
                 placeholder="Saisissez vos éventuelles remarques ici..."
               ></textarea>
             </div>

@@ -7,6 +7,8 @@ const MapComponent = dynamic(() => import('@/app/ui/station/mapComponent'), { ss
 import { LatLngExpression } from 'leaflet';
 import ReactDOMServer from 'react-dom/server';
 import fetchData from '@/app/lib/station/fetchData';
+const Select = dynamic(() => import('react-select'), { ssr: false });
+import { customSelectStyles } from '../ui/customStyles';
 
 /**
  * Page component that renders a user interface for selecting a site and station,
@@ -35,23 +37,29 @@ export default function StationPage() {
   const [inputLongitude, setInputLongitude] = useState<number | null>(null);
   const [inputDepth, setInputDepth] = useState<string>('');
   const [checkboxChecked, setCheckboxChecked] = useState<boolean>(false);
-  const [selectFunctionality, setSelectFunctionality] = useState<string>('');
-  const [selectedSite, setSelectedSite] = useState<string>('');
-  const [selectedStation, setSelectedStation] = useState<string>('');
+  const [selectedFunctionality, setSelectedFunctionality] = useState<any>(null);
+  const [selectedSite, setSelectedSite] = useState<any>(null);
+  const [selectedStation, setSelectedStation] = useState<any>(null);
   const [position, setPosition] = useState<LatLngExpression>([46.227638, 2.213749]);
   const [popupContent, setPopupContent] = useState<string>("")
 
   // Filter stations based on selected site
-  const filteredStations = stations.filter(station => station.cd_station === selectedSite);
-  const filteredDates = dates.filter(date => date.cd_station === selectedSite);
-  const lastDate = filteredDates.length > 0 ? new Date(filteredDates[0].max).toLocaleDateString("fr-FR") : "Aucune donnée";
+  const filteredStations = selectedSite 
+    ? stations.filter(station => station.cd_station === selectedSite.value) 
+    : [];
+  const filteredDates = selectedSite
+    ? dates.filter(date => date.cd_station === selectedSite.value)
+    : dates;
+  const lastDate = filteredDates.length > 0 
+    ? new Date(filteredDates[0].max).toLocaleDateString("fr-FR") 
+    : "Aucune donnée";
 
   // Update latitude and longitude when the selected site changes
   useEffect(() => {
     if (selectedSite) {
 
       // Find the selected site by its code_lac
-      const site = sites.find((site) => site.code_lac === selectedSite);
+      const site = sites.find((site) => site.code_lac === selectedSite.value);
 
       // Update the latitude and longitude values and position of the marker
       if (site) {
@@ -69,11 +77,11 @@ export default function StationPage() {
         <tbody>
           <tr>
             <td className="border px-4 py-2 font-bold">Nom du site</td>
-            <td className="border px-4 py-2 text-gray-600">{selectedSite || 'Non sélectionné'}</td>
+            <td className="border px-4 py-2 text-gray-600">{selectedSite ? selectedSite.value : 'Non sélectionné'}</td>
           </tr>
           <tr>
             <td className="border px-4 py-2 font-bold">Code de la station</td>
-            <td className="border px-4 py-2 text-gray-600">{selectedStation || 'Non sélectionné'}</td>
+            <td className="border px-4 py-2 text-gray-600">{selectedStation ? selectedStation.value : 'Non sélectionné'}</td>
           </tr>
           <tr>
             <td className="border px-4 py-2 font-bold">Date de la dernière donnée bancarisée</td>
@@ -97,61 +105,51 @@ export default function StationPage() {
 
           {/* Site Selection */}
           <div>
-            <label htmlFor="select_site" className="block text-md font-medium text-gray-700">Site</label>
-            <select
-                id="select_site"
-                className="mt-1 block w-full p-2 rounded-lg"
-                value={selectedSite}
-                onChange={(e) => {
-                  setSelectedSite(e.target.value);
-                  setSelectedStation("");
-                  setPosition(position)
-                }
+            <label htmlFor="select_site" className="block font-medium text-gray-700">Site</label>
+            <Select 
+              inputId="select_site"
+              className="mt-1 block w-full"
+              placeholder="Sélectionner un site..."
+              styles={customSelectStyles}
+              isClearable
+              isSearchable
+              value={selectedSite}
+              onChange={(selected) => {
+                setSelectedSite(selected);
+                setSelectedStation("");
+                setPosition(position)
+              }}
+              options={sites.map(site => ({
+                  value: site.code_lac,
+                  label: site.nom_lac
+                }))
               }
-            >
-              {/* Placeholder */}
-              <option value="" disabled hidden>
-                Sélectionner un site...
-              </option>
-
-              {/* Available sites */}
-              {sites.map((site) => {
-              return (
-                  <option key={site.code_lac} value={site.code_lac}>
-                      {site.nom_lac}
-                  </option>
-              );
-              })}
-            </select>
+            />
           </div>
 
           {/* Station Selection */}
           <div>
-            <label htmlFor="select_station" className="block text-md font-medium text-gray-700">Station théorique</label>
-            <select
-              id="select_station"
-              className="mt-1 block w-full p-2 rounded-lg"
+            <label htmlFor="select_station" className="block font-medium text-gray-700">Station théorique</label>
+            <Select 
+              inputId="select_station"
+              className="mt-1 block w-full"
+              placeholder="Sélectionner une station..."
+              styles={customSelectStyles}
+              isClearable
+              isSearchable
               value={selectedStation}
-              onChange={(e) => setSelectedStation(e.target.value)}
-            >
-              {/* Placeholder */}
-              <option value="" disabled hidden>
-                Sélectionner une station...
-              </option>
-
-              {/* Available stations */}
-              {filteredStations.length > 0 ? (
-                filteredStations.map((station) => (
-                  <option key={station.nom_station} value={station.nom_station}>
-                    {station.nom_station}
-                  </option>
-                ))
-              ) : (
-                <option value="none" disabled>
-                  Aucune station disponible
-                </option>
-              )}
-            </select>
+              onChange={(e) => setSelectedStation(e)}
+              options={filteredStations.length > 0 ? (
+                filteredStations.map((station) => ({
+                  value: station.nom_station,
+                  label: station.nom_station
+                }))
+              ) : ([{
+                value: "none",
+                label: "Aucune station disponible",
+                isDisabled: true
+              }])}
+            />
           </div>
         </div>
 
@@ -160,7 +158,7 @@ export default function StationPage() {
 
           {/* Latitude */}
           <div>
-            <label htmlFor="latitude_station" className="block text-sm font-medium text-gray-700">Latitude du point de relève</label>
+            <label htmlFor="latitude_station" className="block font-medium text-gray-700">Latitude du point de relève</label>
             <input
               type="number"
               id="latitude_station"
@@ -184,7 +182,7 @@ export default function StationPage() {
 
           {/* Longitude */}
           <div>
-            <label htmlFor="longitude_station" className="block text-sm font-medium text-gray-700">Longitude du point de relève</label>
+            <label htmlFor="longitude_station" className="block font-medium text-gray-700">Longitude du point de relève</label>
             <input
               type="number"
               id="longitude_station"
@@ -223,22 +221,24 @@ export default function StationPage() {
 
         {/* Functionality of the system */}
         <div className="mb-6">
-          <label htmlFor="select_functionality" className="block text-sm font-medium text-gray-700">Le matériel était-il fonctionnel au moment de la relève ?</label>
-          <select
-            id="select_functionality"
-            className="mt-1 block w-full p-2 rounded-lg"
-            value={selectFunctionality}
-            onChange={(e) => setSelectFunctionality(e.target.value)}
-          >
-            <option value="yes">Oui</option>
-            <option value="no">Non</option>
-          </select>
+          <label htmlFor="select_functionality" className="block font-medium text-gray-700">Le matériel était-il fonctionnel au moment de la relève ?</label>
+          <Select 
+            inputId="select_functionality"
+            className="mt-1 block w-full"
+            defaultValue={{value: "yes", label: "Oui"}}
+            styles={customSelectStyles}
+            onChange={(e) => setSelectedFunctionality(e)}
+            options={[
+              {value: "yes", label: "Oui"},
+              {value: "no", label: "Non"}
+            ]}
+          />
         </div>
 
         {/* Depth of the measures */}
         <div className="mb-6">
           <div>
-            <label htmlFor="depth_station" className="block text-sm font-medium text-gray-700">Côte/profondeur à la relève, en mètres (optionnel)</label>
+            <label htmlFor="depth_station" className="block font-medium text-gray-700">Côte/profondeur à la relève, en mètres (optionnel)</label>
             <input
               type="text"
               id="depth_station"
