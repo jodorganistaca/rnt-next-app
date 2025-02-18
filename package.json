@@ -14,15 +14,18 @@
     "@mdx-js/react": "^3.1.0",
     "@next/mdx": "^15.1.6",
     "@types/mdx": "^2.0.13",
+    "axios": "^1.7.9",
     "clsx": "^2.1.1",
     "leaflet": "^1.9.4",
     "next": "15.1.6",
     "next-mdx-remote": "^5.0.0",
+    "node-cache": "^5.1.2",
     "pg": "^8.13.1",
     "postgres": "^3.4.5",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-leaflet": "^5.0.0",
+    "react-select": "^5.10.0",
     "remark-typescript": "^0.6.1"
   },
   "devDependencies": {

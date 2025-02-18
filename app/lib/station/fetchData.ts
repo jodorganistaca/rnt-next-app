@@ -8,7 +8,7 @@ import { Site, Station, LastStationDate } from '@/types/global';
  * This hook handles the fetching of three different datasets:
  * - Sites: Retrieves information about sites from the `/api/stations` endpoint.
  * - Stations: Retrieves station data from the `/api/stations?db=thermie&type=station` endpoint.
- * - Dates: Retrieves the last station data date from the `/api/stations?db=thermie&type=date` endpoint.
+ * - Dates: Retrieves the last station data date from the `/api/stations?db=thermie&type=lastDate` endpoint.
  * 
  * The fetched data is stored in local state variables using the `useState` hook, 
  * and the data is fetched only once when the component mounts via the `useEffect` hook.

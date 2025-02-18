@@ -6,7 +6,7 @@ import dynamic from 'next/dynamic';
 const MapComponent = dynamic(() => import('@/app/ui/station/mapComponent'), { ssr: false });
 import { LatLngExpression } from 'leaflet';
 import ReactDOMServer from 'react-dom/server';
-import fetchData from '@/app/lib/fetchData';
+import fetchData from '@/app/lib/station/fetchData';
 
 /**
  * Page component that renders a user interface for selecting a site and station,
