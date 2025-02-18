@@ -30,7 +30,7 @@ import { customSelectStyles } from '../ui/customStyles';
 export default function StationPage() {
 
   // Fetch data using the custom hook
-  const { sites, stations, dates } = fetchData();
+  const { sites, stations, dates, isLoading } = fetchData();
 
   // Initialize the variables
   const [inputLatitude, setInputLatitude] = useState<number | null>(null);
@@ -41,7 +41,7 @@ export default function StationPage() {
   const [selectedSite, setSelectedSite] = useState<any>(null);
   const [selectedStation, setSelectedStation] = useState<any>(null);
   const [position, setPosition] = useState<LatLngExpression>([46.227638, 2.213749]);
-  const [popupContent, setPopupContent] = useState<string>("")
+  const [popupContent, setPopupContent] = useState<string>("");
 
   // Filter stations based on selected site
   const filteredStations = selectedSite 
@@ -67,6 +67,11 @@ export default function StationPage() {
         setInputLongitude(site.long_pla);
         setPosition([site.lat_pla, site.long_pla]);
       }
+    } else {
+      // Reset latitude and longitude
+      setInputLatitude(null);
+      setInputLongitude(null);
+      setPosition([46.227638, 2.213749]);
     }
   }, [selectedSite]);
 
@@ -85,7 +90,7 @@ export default function StationPage() {
           </tr>
           <tr>
             <td className="border px-4 py-2 font-bold">Date de la dernière donnée bancarisée</td>
-            <td className="border px-4 py-2 text-gray-600">{lastDate}</td>
+            <td className="border px-4 py-2 text-gray-600">{selectedStation ? lastDate: 'Aucune donnée'}</td>
           </tr>
         </tbody>
       </table>
@@ -114,6 +119,7 @@ export default function StationPage() {
               isClearable
               isSearchable
               value={selectedSite}
+              isLoading={isLoading}
               onChange={(selected) => {
                 setSelectedSite(selected);
                 setSelectedStation("");

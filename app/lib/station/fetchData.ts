@@ -25,6 +25,7 @@ const fetchData = () => {
     const [sites, setSites] = useState<Site[]>([]);
     const [stations, setStations] = useState<Station[]>([]);
     const [dates, setDates] = useState<LastStationDate[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
         // Function to fetch data from the APIs
@@ -44,6 +45,9 @@ const fetchData = () => {
             const datesResponse = await fetch('/api/stations?db=thermie&type=lastDate');
             const datesData: LastStationDate[] = await datesResponse.json();
             setDates(datesData);
+
+            // Unset loading state
+            setIsLoading(false);
         } catch (error) {
             console.error("Error fetching data:", error);
         }
@@ -53,7 +57,7 @@ const fetchData = () => {
         fetchAPIs();
     }, []);
 
-    return { sites, stations, dates };
+    return { sites, stations, dates, isLoading };
 };
 
 export default fetchData;

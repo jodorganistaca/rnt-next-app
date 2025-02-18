@@ -56,6 +56,12 @@ const MapComponent: React.FC<MapComponentProps> = ({ selectedSite, position, pop
                 // Set the zoom level to 10 when a site is selected.
                 map.setZoom(10);
             } else {
+                // Remove the marker if it exists
+                if (markerRef.current) {
+                    map.removeLayer(markerRef.current);
+                    markerRef.current = null;
+                }
+
                 // If no site is selected, set the zoom level to 5 (wide view).
                 map.setZoom(5);
             }
