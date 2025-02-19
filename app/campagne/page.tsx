@@ -68,7 +68,7 @@ export default function CampagnePage() {
       <div className="flex w-full">
 
         {/* First Column - Measurement Info */}
-        <div className="flex-1 flex flex-col items-center border-r border-gray-300 p-6">
+        <div className="flex-1 flex flex-col items-center p-6">
           <h2 className="text-2xl font-semibold text-center pb-8">Information de mesures</h2>
 
           <form className="w-full space-y-4">

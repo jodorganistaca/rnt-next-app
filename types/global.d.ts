@@ -93,3 +93,22 @@ export interface ImportTableRow {
     testDeviation: string;
     detectedErrors: string;
 }
+
+/**
+ * Interface representing the properties required for the PlotComponent.
+ *
+ * @interface PlotComponentProps
+ * @property {Object} data - The data to be displayed in the plot.
+ * @property {number[]} data.x - The x-axis values for the plot.
+ * @property {number[]} data.y - The y-axis values for the plot.
+ * @property {number} width - The width of the plot.
+ * @property {number} height - The height of the plot.
+ */
+export interface PlotComponentProps {
+    data: {
+        x: number[];
+        y: number[];
+    };
+    width: number;
+    height: number;
+}
