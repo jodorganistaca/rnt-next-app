@@ -16,7 +16,7 @@ import { usePathname } from 'next/navigation';
  * 
  * @returns JSX.Element - The pagination UI with page numbers and arrows
  */
-export default function Pagination({ totalPages }: { totalPages: number }) {
+export default function Pagination({ totalPages, isPageValid }: { totalPages: number, isPageValid: boolean }) {
   const pathname = usePathname();
 
   // A mapping of page numbers to URL paths
@@ -59,6 +59,10 @@ export default function Pagination({ totalPages }: { totalPages: number }) {
                 page={page}
                 position={position}
                 isActive={dictPage[currentPage] === dictPage[page.toString()]}
+                isDisabled={
+                  page > parseInt(currentPage) + 1 || 
+                  page === parseInt(currentPage) + 1 && !isPageValid
+                }
               />
             );
           })}
@@ -68,7 +72,7 @@ export default function Pagination({ totalPages }: { totalPages: number }) {
         <PaginationArrow
           direction="right"
           href={dictPage[(parseInt(currentPage) + 1).toString()]}
-          isDisabled={parseInt(currentPage) >= totalPages}
+          isDisabled={parseInt(currentPage) >= totalPages || !isPageValid}
         />
       </div>
     </>
@@ -83,6 +87,7 @@ export default function Pagination({ totalPages }: { totalPages: number }) {
  * @param {string} props.href - The link for the page
  * @param {boolean} props.isActive - If the page number is currently active
  * @param {('first' | 'last' | 'middle')} [props.position] - Position in the pagination (optional)
+ * @param {boolean} [props.isDisabled] - If true, disables the page number
  * 
  * @returns JSX.Element - The page number element
  */
@@ -91,17 +96,20 @@ function PaginationNumber({
   href,
   isActive,
   position,
+  isDisabled
 }: {
   page: number | string;
   href: string;
   position?: 'first' | 'last' | 'middle';
   isActive: boolean;
+  isDisabled: boolean;
 }) {
   const className = clsx(
     'flex h-10 w-10 items-center justify-center text-sm rounded-md text-black ',
     {
       'z-10 bg-black border-black text-white': isActive,
       'hover:bg-white hover:text-black': !isActive && position !== 'middle',
+      'pointer-events-none text-black': isDisabled,
     },
   );
 
@@ -120,7 +128,7 @@ function PaginationNumber({
  * @param {Object} props - The component props
  * @param {string} props.href - The link to navigate to
  * @param {('left' | 'right')} props.direction - The direction of the arrow (left or right)
- * @param {boolean} [props.isDisabled] - If true, disables the arrow (optional)
+ * @param {boolean} [props.isDisabled] - If true, disables the arrow
  * 
  * @returns JSX.Element - The arrow element
  */

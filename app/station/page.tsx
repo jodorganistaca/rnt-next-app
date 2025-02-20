@@ -9,6 +9,7 @@ import ReactDOMServer from 'react-dom/server';
 import fetchData from '@/app/lib/station/fetchData';
 const Select = dynamic(() => import('react-select'), { ssr: false });
 import { customSelectStyles } from '../ui/customStyles';
+import { useLayout } from '../layout';
 
 /**
  * Page component that renders a user interface for selecting a site and station,
@@ -28,6 +29,9 @@ import { customSelectStyles } from '../ui/customStyles';
  * @returns JSX.Element - The rendered Page component containing the forms for selecting data and the map visualization.
  */
 export default function StationPage() {
+
+  // Retrieve the validation state hook 
+  const { setPageValid } = useLayout();
 
   // Fetch data using the custom hook
   const { sites, stations, dates, isLoading } = fetchData();
@@ -97,6 +101,14 @@ export default function StationPage() {
     );
     setPopupContent(htmlContent);
   }, [selectedSite, selectedStation]);
+
+  // Update the validation boolean
+  useEffect(() => {
+    const isValid = selectedStation ? true : false;
+
+    // Transfer the validation to the main layout
+    setPageValid(isValid);
+  }, [selectedStation]);
 
   return (
     <div className="flex space-x-8">

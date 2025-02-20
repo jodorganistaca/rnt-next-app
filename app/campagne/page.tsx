@@ -6,6 +6,7 @@ import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 const Select = dynamic(() => import('react-select'), { ssr: false });
 import { customSelectStyles } from "../ui/customStyles";
+import { useLayout } from '../layout';
 
 /**
  * CampagnePage Component
@@ -23,6 +24,9 @@ import { customSelectStyles } from "../ui/customStyles";
  * @returns JSX.Element - The rendered form page for campaign-related data entry.
  */
 export default function CampagnePage() {
+
+  // Retrieve the validation state hook 
+  const { setPageValid } = useLayout();
 
   // Fetch producers data using the custom hook
   const { producers } = fetchData() || [];
@@ -43,7 +47,7 @@ export default function CampagnePage() {
   ]
 
   // Dynamic state variables to manage selected values and filtered producers
-  const [selectedParameters, setSelectedParameters] = useState<any>(null);
+  const [selectedParameters, setSelectedParameters] = useState<any>(parameterOptions[0]);
   const [selectedSupervisor, setSelectedSupervisor] = useState<any>(null);
   const [selectedProducer, setSelectedProducer] = useState<any>(null);
   const [availableProducers, setAvailableProducers] = useState<any[]>([]);
@@ -62,6 +66,14 @@ export default function CampagnePage() {
       label: `${producer.nom_int} (${producer.cd_int})`
     })));
   }, [searchTerm]);
+
+  // Update the validation boolean
+  useEffect(() => {
+    const isValid = selectedSupervisor && selectedProducer;
+
+    // Transfer the validation to the main layout
+    setPageValid(isValid);
+  }, [selectedSupervisor, selectedProducer]);
 
   return (
     <div className="flex items-center justify-center">
