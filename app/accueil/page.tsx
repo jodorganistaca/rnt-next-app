@@ -1,9 +1,13 @@
+'use client'
+
 // Imports
 import Image from 'next/image';
 import { EnvelopeIcon, PhoneIcon } from '@heroicons/react/24/solid';
 import { oswald } from '@/app/ui/fonts';
 import WelcomePage1 from '@/content/welcomePage1.mdx'
 import WelcomePage2 from '@/content/welcomePage2.mdx'
+import { useLayout } from '../layout';
+import { useEffect } from 'react';
 
 /**
  * @file AccueilPage.tsx
@@ -22,6 +26,18 @@ import WelcomePage2 from '@/content/welcomePage2.mdx'
  * The homepage component consisting of a welcome text section, a footer with contact information and partner logos.
  */
 export default function AccueilPage() {
+
+  // Retrieve the validation state hook and validate the page
+  const { setPageValid } = useLayout();
+  
+  // Update the validation boolean
+  useEffect(() => {
+    const isValid = true;
+
+    // Transfer the validation to the main layout
+    setPageValid(isValid);
+  }, []);
+
   return (
     <div className="flex flex-col">
 

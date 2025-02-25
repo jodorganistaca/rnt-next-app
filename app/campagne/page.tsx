@@ -7,6 +7,7 @@ import dynamic from 'next/dynamic';
 const Select = dynamic(() => import('react-select'), { ssr: false });
 import { customSelectStyles } from "../ui/customStyles";
 import { useLayout } from '../layout';
+import { useRouter } from 'next/navigation';
 
 /**
  * CampagnePage Component
@@ -28,6 +29,9 @@ export default function CampagnePage() {
   // Retrieve the validation state hook 
   const { setPageValid } = useLayout();
 
+  // Retrieve the current URL
+  const router = useRouter();
+
   // Fetch producers data using the custom hook
   const { producers } = fetchData() || [];
 
@@ -46,12 +50,27 @@ export default function CampagnePage() {
     { value: 'no', label: 'Non, il faut contacter le fournisseur pour les obtenir' },
   ]
 
+  // Get the site & station if existing in the session storage
+  const startDate = sessionStorage.getItem("jour_debut_mesure");
+  const endDate = sessionStorage.getItem("jour_fin_mesure");
+  const startHour = sessionStorage.getItem("heure_debut_mesure");
+  const endHour = sessionStorage.getItem("heure_fin_mesure");
+  const supervisor = sessionStorage.getItem("responsable_intervention");
+  const producer = sessionStorage.getItem("producteur_mesure");
+  const parameters = sessionStorage.getItem("parametre_mesure");
+  const comments = sessionStorage.getItem("commentaire_station");
+
   // Dynamic state variables to manage selected values and filtered producers
-  const [selectedParameters, setSelectedParameters] = useState<any>(parameterOptions[0]);
-  const [selectedSupervisor, setSelectedSupervisor] = useState<any>(null);
-  const [selectedProducer, setSelectedProducer] = useState<any>(null);
+  const [selectedStartDate, setSelectedStartDate] = useState<any>(startDate ? JSON.parse(startDate) : null);
+  const [selectedEndDate, setSelectedEndDate] = useState<any>(endDate ? JSON.parse(endDate) : null);
+  const [selectedStartHour, setSelectedStartHour] = useState<any>(startHour ? JSON.parse(startHour) : null);
+  const [selectedEndHour, setSelectedEndHour] = useState<any>(endHour ? JSON.parse(endHour) : null);
+  const [selectedParameters, setSelectedParameters] = useState<any>(parameters ? JSON.parse(parameters) : parameterOptions[0]);
+  const [selectedSupervisor, setSelectedSupervisor] = useState<any>(supervisor ? JSON.parse(supervisor) : null);
+  const [selectedProducer, setSelectedProducer] = useState<any>(producer ? JSON.parse(producer) : null);
   const [availableProducers, setAvailableProducers] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState<string>("");
+  const [inputComments, setInputComments] = useState<string>(comments ? JSON.parse(comments) : "");
 
   // Update available producers based on the user's search input
   useEffect(() => {
@@ -75,6 +94,17 @@ export default function CampagnePage() {
     setPageValid(isValid);
   }, [selectedSupervisor, selectedProducer]);
 
+  // Restrict the access of the page
+  useEffect(() => {
+    // Condition of access
+    const userIsNotAuthenticated = (sessionStorage.getItem("station") === null);
+
+    // Redirect the user to the current page
+    if (userIsNotAuthenticated) {
+      router.push('/station');
+    }
+  }, []);
+
   return (
     <div className="flex items-center justify-center">
       <div className="flex w-full">
@@ -89,11 +119,27 @@ export default function CampagnePage() {
             <div className="flex space-x-4">
               <div className="w-1/2">
                 <label className="block text-gray-700 font-medium">Début de la période d'acquisiton</label>
-                <input type="date" className="mt-1 w-full p-2 border rounded-md" />
+                <input 
+                  type="date" 
+                  className="mt-1 w-full p-2 border rounded-md" 
+                  value={selectedStartDate}
+                  onChange={(e) => {
+                    setSelectedStartDate(e.target.value);
+                    sessionStorage.setItem("jour_debut_mesure", JSON.stringify(e.target.value));
+                  }}
+                />
               </div>
               <div className="w-1/2">
                 <label className="block text-gray-700 font-medium">Fin de la période d'acquisiton</label>
-                <input type="date" className="mt-1 w-full p-2 border rounded-md" />
+                <input 
+                  type="date" 
+                  className="mt-1 w-full p-2 border rounded-md" 
+                  value={selectedEndDate}
+                  onChange={(e) => {
+                    setSelectedEndDate(e.target.value);
+                    sessionStorage.setItem("jour_fin_mesure", JSON.stringify(e.target.value));
+                  }}
+                />
               </div>
             </div>
 
@@ -101,11 +147,27 @@ export default function CampagnePage() {
             <div className="flex space-x-4">
               <div className="w-1/2">
                 <label className="block text-gray-700 font-medium">Heure de début (UTC)</label>
-                <input type="time" className="mt-1 w-full p-2 border rounded-md" />
+                <input 
+                  type="time" 
+                  className="mt-1 w-full p-2 border rounded-md" 
+                  value={selectedStartHour}
+                  onChange={(e) => {
+                    setSelectedStartHour(e.target.value);
+                    sessionStorage.setItem("heure_debut_mesure", JSON.stringify(e.target.value));
+                  }}
+                />
               </div>
               <div className="w-1/2">
                 <label className="block text-gray-700 font-medium">Heure de fin (UTC)</label>
-                <input type="time" className="mt-1 w-full p-2 border rounded-md" />
+                <input 
+                  type="time" 
+                  className="mt-1 w-full p-2 border rounded-md" 
+                  value={selectedEndHour}
+                  onChange={(e) => {
+                    setSelectedEndHour(e.target.value);
+                    sessionStorage.setItem("heure_fin_mesure", JSON.stringify(e.target.value));
+                  }}
+                />
               </div>
             </div>
 
@@ -119,7 +181,10 @@ export default function CampagnePage() {
                 isMulti
                 options={parameterOptions}
                 value={selectedParameters}
-                onChange={(e) => setSelectedParameters(e)}
+                onChange={(e) => {
+                  setSelectedParameters(e);
+                  sessionStorage.setItem("parametre_mesure", JSON.stringify(e));
+                }}
                 placeholder="Sélectionner un ou plusieurs paramètre(s)..."
                 styles={customSelectStyles}
                 isClearable
@@ -158,7 +223,10 @@ export default function CampagnePage() {
                 inputId="select_supervisor"
                 className="mt-1 block w-full"
                 value={selectedSupervisor}
-                onChange={(selected) => setSelectedSupervisor(selected)}
+                onChange={(selected) => {
+                  setSelectedSupervisor(selected);
+                  sessionStorage.setItem("responsable_intervention", JSON.stringify(selected));
+                }}
                 placeholder="Rechercher un responsable..."
                 styles={customSelectStyles}
                 isSearchable
@@ -181,7 +249,10 @@ export default function CampagnePage() {
                 inputId="select_producer"
                 className="mt-1 block w-full"
                 value={selectedProducer}
-                onChange={(selected) => setSelectedProducer(selected)}
+                onChange={(selected) => {
+                  setSelectedProducer(selected);
+                  sessionStorage.setItem("producteur_mesure", JSON.stringify(selected));
+                }}
                 placeholder="Rechercher un producteur..."
                 styles={customSelectStyles}
                 isSearchable
@@ -215,6 +286,11 @@ export default function CampagnePage() {
               <textarea
                 className="mt-1 block w-full p-2 border rounded-md h-24 resize-none"
                 placeholder="Saisissez vos éventuelles remarques ici..."
+                value={inputComments}
+                onChange={(e) => {
+                  setInputComments(e.target.value);
+                  sessionStorage.setItem("commentaire_station", JSON.stringify(e.target.value));
+                }}
               ></textarea>
             </div>
 

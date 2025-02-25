@@ -36,15 +36,21 @@ export default function StationPage() {
   // Fetch data using the custom hook
   const { sites, stations, dates, isLoading } = fetchData();
 
+  // Get the site & station if existing in the session storage
+  const site = sessionStorage.getItem("site");
+  const station = sessionStorage.getItem("station");
+  const latitudeStation = sessionStorage.getItem("latitude_station");
+  const longitudeStation = sessionStorage.getItem("longitude_station");
+
   // Initialize the variables
-  const [inputLatitude, setInputLatitude] = useState<number | null>(null);
-  const [inputLongitude, setInputLongitude] = useState<number | null>(null);
-  const [inputDepth, setInputDepth] = useState<string>('');
+  const [inputLatitude, setInputLatitude] = useState<number | null>(latitudeStation ? JSON.parse(latitudeStation) : null);
+  const [inputLongitude, setInputLongitude] = useState<number | null>(longitudeStation ? JSON.parse(longitudeStation) : null);
   const [checkboxChecked, setCheckboxChecked] = useState<boolean>(false);
-  const [selectedFunctionality, setSelectedFunctionality] = useState<any>(null);
-  const [selectedSite, setSelectedSite] = useState<any>(null);
-  const [selectedStation, setSelectedStation] = useState<any>(null);
-  const [position, setPosition] = useState<LatLngExpression>([46.227638, 2.213749]);
+  const [selectedSite, setSelectedSite] = useState<any>(site ? JSON.parse(site) : null);
+  const [selectedStation, setSelectedStation] = useState<any>(station ? JSON.parse(station) : null);
+  const [position, setPosition] = useState<LatLngExpression>(latitudeStation && longitudeStation 
+    ? [JSON.parse(latitudeStation), JSON.parse(longitudeStation)] 
+    : [46.227638, 2.213749]);
   const [popupContent, setPopupContent] = useState<string>("");
 
   // Filter stations based on selected site
@@ -70,12 +76,16 @@ export default function StationPage() {
         setInputLatitude(site.lat_pla);
         setInputLongitude(site.long_pla);
         setPosition([site.lat_pla, site.long_pla]);
+        sessionStorage.setItem("latitude_station", JSON.stringify(site.lat_pla));
+        sessionStorage.setItem("longitude_station", JSON.stringify(site.long_pla));
       }
     } else {
       // Reset latitude and longitude
       setInputLatitude(null);
       setInputLongitude(null);
       setPosition([46.227638, 2.213749]);
+      sessionStorage.removeItem("latitude_station");
+      sessionStorage.removeItem("longitude_station");
     }
   }, [selectedSite]);
 
@@ -94,13 +104,13 @@ export default function StationPage() {
           </tr>
           <tr>
             <td className="border px-4 py-2 font-bold">Date de la dernière donnée bancarisée</td>
-            <td className="border px-4 py-2 text-gray-600">{selectedStation ? lastDate: 'Aucune donnée'}</td>
+            <td className="border px-4 py-2 text-gray-600">{selectedStation ? lastDate : 'Aucune donnée'}</td>
           </tr>
         </tbody>
       </table>
     );
     setPopupContent(htmlContent);
-  }, [selectedSite, selectedStation]);
+  }, [selectedSite, selectedStation, lastDate]);
 
   // Update the validation boolean
   useEffect(() => {
@@ -135,7 +145,8 @@ export default function StationPage() {
               onChange={(selected) => {
                 setSelectedSite(selected);
                 setSelectedStation("");
-                setPosition(position)
+                setPosition(position);
+                sessionStorage.setItem("site", JSON.stringify(selected))
               }}
               options={sites.map(site => ({
                   value: site.code_lac,
@@ -156,7 +167,10 @@ export default function StationPage() {
               isClearable
               isSearchable
               value={selectedStation}
-              onChange={(e) => setSelectedStation(e)}
+              onChange={(e) => {
+                setSelectedStation(e);
+                sessionStorage.setItem("station", JSON.stringify(e))
+              }}
               options={filteredStations.length > 0 ? (
                 filteredStations.map((station) => ({
                   value: station.nom_station,
@@ -189,6 +203,7 @@ export default function StationPage() {
 
                 // Update the displayed latitude
                 setInputLatitude(newLatitude);
+                sessionStorage.setItem("latitude_station", JSON.stringify(newLatitude));
 
                 // Update the latitude position of the marker
                 if (Array.isArray(position)) {
@@ -213,6 +228,7 @@ export default function StationPage() {
 
                 // Update the displayed longitude
                 setInputLongitude(newLongitude);
+                sessionStorage.setItem("longitude_station", JSON.stringify(newLongitude));
 
                 // Update the longitude position of the marker
                 if (Array.isArray(position)) {
@@ -245,7 +261,6 @@ export default function StationPage() {
             className="mt-1 block w-full"
             defaultValue={{value: "yes", label: "Oui"}}
             styles={customSelectStyles}
-            onChange={(e) => setSelectedFunctionality(e)}
             options={[
               {value: "yes", label: "Oui"},
               {value: "no", label: "Non"}
@@ -261,8 +276,7 @@ export default function StationPage() {
               type="text"
               id="depth_station"
               className="mt-1 block w-full p-1 border-gray-300 border-2 rounded-md"
-              value={inputDepth}
-              onChange={(e) => setInputDepth(e.target.value)}
+              onChange={(e) => sessionStorage.setItem("z_station", JSON.stringify(e.target.value))}
             />
           </div>
         </div>

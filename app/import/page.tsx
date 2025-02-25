@@ -2,9 +2,10 @@
 
 // Imports
 import { CloudArrowDownIcon, TrashIcon } from '@heroicons/react/24/solid';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { validateAndParseFile, parseCSV } from '../lib/import/utils';
 import { ImportTableRow } from '@/types/global';
+import { useLayout } from '../layout';
 
 /**
  * `ImportPage` is a component responsible for importing and processing text files (.txt) using drag-and-drop or manual file selection.
@@ -23,6 +24,7 @@ export default function ImportPage() {
   const [importedItems, setImportedItems] = useState<ImportTableRow[]>([]);
   const [dragging, setDragging] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null); 
+  const { setPageValid } = useLayout();
 
   /**
    * Handles the drag event when a file enters the drop zone.
@@ -78,6 +80,14 @@ export default function ImportPage() {
     newItems.splice(index, 1);
     setImportedItems(newItems);
   };
+
+  // Update the validation boolean
+  useEffect(() => {
+    const isValid = importedItems.length !== 0 ? true : false;
+
+    // Transfer the validation to the main layout
+    setPageValid(isValid);
+  }, []);
 
   return (
     <div className="flex flex-col space-y-6 p-6">
