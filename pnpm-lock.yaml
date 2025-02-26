@@ -35,6 +35,15 @@ importers:
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
+      highcharts:
+        specifier: ^12.1.2
+        version: 12.1.2
+      highcharts-react-official:
+        specifier: ^3.2.1
+        version: 3.2.1(highcharts@12.1.2)(react@19.0.0)
+      highcharts-stock:
+        specifier: ^0.1.7
+        version: 0.1.7
       leaflet:
         specifier: ^1.9.4
         version: 1.9.4
@@ -2113,6 +2122,19 @@ packages:
 
   hast-util-whitespace@3.0.0:
     resolution: {integrity: sha512-88JUN06ipLwsnv+dVn+OIYOvAuvBMy/Qoi6O7mQHxdPXpjy+Cd6xRkWwux7DKO+4sYILtLBRIKgsdpS2gQc7qw==}
+
+  highcharts-react-official@3.2.1:
+    resolution: {integrity: sha512-hyQTX7ezCxl7JqumaWiGsroGWalzh24GedQIgO3vJbkGOZ6ySRAltIYjfxhrq4HszJOySZegotEF7v+haQ75UA==}
+    peerDependencies:
+      highcharts: '>=6.0.0'
+      react: '>=16.8.0'
+
+  highcharts-stock@0.1.7:
+    resolution: {integrity: sha512-CGZBiqM5aga96aBrJfrlZu3UcPRbA94h+dXOMul1b0DaKF7/XNVcx6mWJRJGLP2/sTSK8yKHEhhVDwPlrlc1pw==}
+    deprecated: this package has been deprecated, just import modules from the highcharts folder
+
+  highcharts@12.1.2:
+    resolution: {integrity: sha512-paZ72q1um0zZT1sS+O/3JfXVSOLPmZ0zlo8SgRc0rEplPFPQUPc4VpkgQS8IUTueeOBgIWwVpAWyC9tBYbQ0kg==}
 
   hoist-non-react-statics@3.3.2:
     resolution: {integrity: sha512-/gGivxi8JPKWNm/W0jSmzcMPpfpPLc3dY/6GxhX2hQ9iGj3aDfklV4ET7NjKpSinLpJ5vafa9iiGIEZg10SfBw==}
@@ -6253,6 +6275,15 @@ snapshots:
   hast-util-whitespace@3.0.0:
     dependencies:
       '@types/hast': 3.0.4
+
+  highcharts-react-official@3.2.1(highcharts@12.1.2)(react@19.0.0):
+    dependencies:
+      highcharts: 12.1.2
+      react: 19.0.0
+
+  highcharts-stock@0.1.7: {}
+
+  highcharts@12.1.2: {}
 
   hoist-non-react-statics@3.3.2:
     dependencies:

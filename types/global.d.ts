@@ -105,10 +105,7 @@ export interface ImportTableRow {
  * @property {number} height - The height of the plot.
  */
 export interface PlotComponentProps {
-    data: {
-        x: number[];
-        y: number[];
-    };
+    data: [number, number][];
     width: number;
     height: number;
 }
