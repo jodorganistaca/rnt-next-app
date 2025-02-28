@@ -1,6 +1,6 @@
 // Imports
 import Papa from 'papaparse';
-import { ImportTableRow } from '@/types/global';
+import { ImportTableRow, ReadTemperatureFileResponse } from '@/types/global';
 
 /**
  * Function to validate the file.
@@ -32,66 +32,75 @@ export const validateAndParseFile = (file: File, setErrorMessage: React.Dispatch
  * @param setImportedItems - Setter to update the imported items state.
  * @param importedItems - Current imported items.
  */
-export const parseCSV = (file: File, setImportedItems: React.Dispatch<React.SetStateAction<ImportTableRow[]>>, importedItems: ImportTableRow[]) => {
+export const parseCSV = async (file: File, setImportedItems: React.Dispatch<React.SetStateAction<ImportTableRow[]>>, importedItems: ImportTableRow[]) => {
   // Ensure the file is not already in the table by checking the file name
   const existingFile = importedItems.find(item => item.fileName === file.name);
   if (existingFile) {
     return;
   }
-  
-  // Parse CSV
-  Papa.parse(file, {
-    complete: (result) => {
-      const data = result.data as string[][];
+
+  try {
+    const formdata = new FormData();
+    formdata.append("file", file);
+
+    const requestOptions = {
+      method: "POST",
+      body: formdata 
+    };
+
+    const response = await fetch("http://127.0.0.1:21012/2/read_temperature_file", requestOptions);
+
+    if (!response.ok) {
+      throw new Error(`Error: ${response.status} - ${response.statusText}`);
+    }
+
+    const result = await response.json();
+
+    if ("error" in result) {
+      console.error("Error detected in file:", result.error);
+      console.table(result.details); 
+
+      console.log("result: ", result);
       
-      // Check CSV format
-      if (data.length < 3) {
-        console.error("Invalid CSV file format.");
-        return;
-      }
-      
-      // Initialize variables for start and end date
-      let minDate: Date | null = null;
-      let maxDate: Date | null = null;
-
-      // Find the first valid date
-      for (let i = 2; i < data.length; i++) {
-        const date = new Date(data[i][1]);
-        if (!isNaN(date.getTime())) {
-          minDate = date;
-          break;
-        }
-      }
-
-      // Find the last valid date
-      for (let i = data.length - 1; i >= 2; i--) {
-        const date = new Date(data[i][1]);
-        if (!isNaN(date.getTime())) {
-          maxDate = date;
-          break;
-        }
-      }
-
-      // If valid dates were found, create a row for the table
-      if (minDate && maxDate) {
-        const parsedData = {
-          fileName: file.name,
-          profondeur: parseFloat(file.name.split('_')[1]) / 100, // Extract depth from file name
-          startDate:  new Date(minDate).toLocaleDateString(), // Format start date
-          endDate: new Date(maxDate).toLocaleDateString(),   // Format end date
-          timezone: "UTC",               // Static value for timezone
-          parametre: "Temperature",      // Static value for parameter
-          sensorSerialNumber: "12345",   // Static value for sensor serial number
-          sensorModel: "LGR-Model",      // Static value for sensor model
-          testDeviation: "Passed",       // Static value for test deviation
-          detectedErrors: "None",        // Static value for detected errors
+      return; 
+    }else{
+        // Transform API response into ImportTableRow format
+        const parsedData: ImportTableRow = {
+          fileName: result.file_name,
+          profondeur: parseFloat(result.depth_m.toString()), // Ensure it's a number
+          startDate: new Date(result.start_date).toLocaleDateString(), // Format start date
+          endDate: new Date(result.end_date).toLocaleDateString(), // Format end date
+          timezone: "UTC", // Static value for timezone
+          parametre: result.param, // Parameter from response
+          sensorSerialNumber: result.SN, // Sensor serial number
+          sensorModel: "LGR-Model", // Static sensor model
+          testDeviation: result.TD, // Test deviation
+          detectedErrors: result.errors, // Detected errors
+          fileContent: result.file_content, // Detected errors
         };
-
-        // Save the parsed data to the state
+    
+        // Update state with the new data
         setImportedItems(prevItems => [...prevItems, parsedData]);
-      }
-    },
-    header: false,
-    delimiter: ';', // CSV delimiter
-  });
+    }
+
+  } catch (error) {
+    console.error("Upload failed:", error);
+  }
+  
+};
+
+
+// Function to decode the base64 content and create a downloadable link
+const decodeBase64ToBlob = (base64: string) => {
+  // Decode base64 string to binary string
+  const binaryString = atob(base64);
+  
+  // Create an array of bytes from the binary string
+  const byteArray = new Uint8Array(binaryString.length);
+  for (let i = 0; i < binaryString.length; i++) {
+    byteArray[i] = binaryString.charCodeAt(i);
+  }
+
+  // Create a Blob from the byte array
+  return new Blob([byteArray], { type: 'application/octet-stream' });
 };
