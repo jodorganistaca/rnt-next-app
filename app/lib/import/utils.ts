@@ -9,15 +9,15 @@ import { ImportTableRow } from '@/types/global';
  * @param parseCSV - The function that handles CSV parsing.
  */
 export const validateAndParseFile = (file: File, setErrorMessage: React.Dispatch<React.SetStateAction<string | null>>, parseCSV: (file: File) => void) => {
-  // Check that the file has a .txt extension
-  if (!file.name.endsWith(".txt")) {
-    setErrorMessage("Seuls les fichiers .txt sont autorisés.");
+  // Check that the file has a .txt or .csv extension
+  if (!file.name.endsWith(".txt") && !file.name.endsWith(".csv")) {
+    setErrorMessage("Seuls les fichiers .txt ou.csv sont autorisés.");
     return;
   }
 
-  // Ensure the file name matches the required format: "string_number.txt" or "string_number_(anything).txt"
-  if (!/^[A-Za-z]+\d+_\d+(\(.*\))?\.txt$/.test(file.name)) {
-    setErrorMessage("Le nom du fichier doit être sous la forme 'codelac_profondeur.txt' ou 'codelac_profondeur_(texte).txt'.");
+  // Ensure the file name matches the required format: "string_number" or "string_number_(anything)"
+  if (!/^[A-Za-z]+\d+_\d+(\(.*\))?\.(txt|csv)$/.test(file.name)) {
+    setErrorMessage("Le nom du fichier doit être sous la forme 'codelac_profondeur' ou 'codelac_profondeur_(texte)'.");
     return;
   }
 

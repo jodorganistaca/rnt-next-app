@@ -25,6 +25,7 @@ export default function ImportPage() {
   const [dragging, setDragging] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null); 
   const { setPageValid } = useLayout();
+  const [loading, setLoading] = useState(false);
 
   /**
    * Handles the drag event when a file enters the drop zone.
@@ -48,13 +49,25 @@ export default function ImportPage() {
    * Handles the drop event for files.
    * @param {React.DragEvent} e - The drop event.
    */
-  const handleDrop = (e: React.DragEvent) => {
+  const handleDrop = async (e: React.DragEvent) => {
     e.preventDefault();
+    setLoading(true);
     setDragging(false);
 
     // Extract files from the event and process them
     const files = Array.from(e.dataTransfer.files);
-    files.forEach(file => validateAndParseFile(file, setErrorMessage, (file) => parseCSV(file, setImportedItems, importedItems)));
+    const promises = files.map((file) =>
+      new Promise<void>((resolve) => {
+        validateAndParseFile(file, setErrorMessage, (file) => {
+          parseCSV(file, setImportedItems, importedItems);
+          resolve();
+        });
+      })
+    );
+
+    // Wait for the files uploading
+    await Promise.all(promises);
+    setLoading(false);
   };
 
   // Handle manual import button
@@ -124,7 +137,7 @@ export default function ImportPage() {
 
         {/* Drag-and-Drop Text */}
         <div className='w-full h-40 flex justify-center items-center absolute left-1/2 transform -translate-x-1/2 z-0'>
-          <p className="text-gray-700">Veuillez charger un ou plusieurs fichiers.</p>
+          <p className="text-gray-700">Veuillez charger un ou plusieurs fichiers (.txt ou .csv)</p>
         </div>
         
       </div>
@@ -151,36 +164,43 @@ export default function ImportPage() {
           </thead>
 
           {/* Content of the table */}
-          <tbody>
-            {importedItems.length === 0 ? (
+          {loading ? 
+            <tbody>
               <tr>
-                <td colSpan={11} className="p-4 text-center italic">Aucun fichier importé</td>
+                <td colSpan={11} className="p-4 text-center italic">Chargement...</td>
               </tr>
-            ) : (
-              importedItems.map((item, index) => (
-                <tr key={index}>
-                  <td className="border-b p-4">{item.fileName}</td>
-                  <td className="border-b p-4">{item.profondeur}</td>
-                  <td className="border-b p-4">{item.startDate}</td>
-                  <td className="border-b p-4">{item.endDate}</td>
-                  <td className="border-b p-4">{item.timezone}</td>
-                  <td className="border-b p-4">{item.parametre}</td>
-                  <td className="border-b p-4">{item.sensorSerialNumber}</td>
-                  <td className="border-b p-4">{item.sensorModel}</td>
-                  <td className="border-b p-4">{item.testDeviation}</td>
-                  <td className="border-b p-4">{item.detectedErrors}</td>
-                  <td className="border-b p-4 text-center">
-                    <button
-                      className="text-black hover:text-red-700"
-                      onClick={() => handleDeleteRow(index)}
-                    >
-                      <TrashIcon className="h-5 w-5" />
-                    </button>
-                  </td>
+            </tbody> : 
+            <tbody>
+              {importedItems.length === 0 ? (
+                <tr>
+                  <td colSpan={11} className="p-4 text-center italic">Aucun fichier importé</td>
                 </tr>
-              ))
-            )}
-          </tbody>
+              ) : (
+                importedItems.map((item, index) => (
+                  <tr key={index}>
+                    <td className="border-b p-4">{item.fileName}</td>
+                    <td className="border-b p-4">{item.profondeur}</td>
+                    <td className="border-b p-4">{item.startDate}</td>
+                    <td className="border-b p-4">{item.endDate}</td>
+                    <td className="border-b p-4">{item.timezone}</td>
+                    <td className="border-b p-4">{item.parametre}</td>
+                    <td className="border-b p-4">{item.sensorSerialNumber}</td>
+                    <td className="border-b p-4">{item.sensorModel}</td>
+                    <td className="border-b p-4">{item.testDeviation}</td>
+                    <td className="border-b p-4">{item.detectedErrors}</td>
+                    <td className="border-b p-4 text-center">
+                      <button
+                        className="text-black hover:text-red-700"
+                        onClick={() => handleDeleteRow(index)}
+                      >
+                        <TrashIcon className="h-5 w-5" />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          }
         </table>
       </div>
     </div>

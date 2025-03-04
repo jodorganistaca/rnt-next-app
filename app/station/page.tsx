@@ -10,6 +10,8 @@ import fetchData from '@/app/lib/station/fetchData';
 const Select = dynamic(() => import('react-select'), { ssr: false });
 import { customSelectStyles } from '../ui/customStyles';
 import { useLayout } from '../layout';
+import { AddSiteComponent } from '../ui/station/addSiteComponent';
+import { AddStationComponent } from '../ui/station/addStationComponent';
 
 /**
  * Page component that renders a user interface for selecting a site and station,
@@ -41,6 +43,8 @@ export default function StationPage() {
   const station = sessionStorage.getItem("station");
   const latitudeStation = sessionStorage.getItem("latitude_station");
   const longitudeStation = sessionStorage.getItem("longitude_station");
+  const new_point_date = sessionStorage.getItem("date_debut_point");
+  const old_point_date = sessionStorage.getItem("date_fin_point");
 
   // Initialize the variables
   const [inputLatitude, setInputLatitude] = useState<number | null>(latitudeStation ? JSON.parse(latitudeStation) : null);
@@ -48,10 +52,16 @@ export default function StationPage() {
   const [checkboxChecked, setCheckboxChecked] = useState<boolean>(false);
   const [selectedSite, setSelectedSite] = useState<any>(site ? JSON.parse(site) : null);
   const [selectedStation, setSelectedStation] = useState<any>(station ? JSON.parse(station) : null);
+  const [selectedStartDatePoint, setSelectedStartDatePoint] = useState<string>(new_point_date ? JSON.parse(new_point_date) : (new Date()).toISOString().split('T')[0]);
+  const [selectedEndDatePoint, setSelectedEndDatePoint] = useState<string>(old_point_date ? JSON.parse(old_point_date) : (new Date()).toISOString().split('T')[0]);
+  const [selectedDepth, setSelectedDepth] = useState<number | null>(null);
+  const [selectedTypeDepth, setSelectedTypeDepth] = useState<string>("profondeur");
   const [position, setPosition] = useState<LatLngExpression>(latitudeStation && longitudeStation 
     ? [JSON.parse(latitudeStation), JSON.parse(longitudeStation)] 
     : [46.227638, 2.213749]);
   const [popupContent, setPopupContent] = useState<string>("");
+  const [isModalSiteOpen, setIsModalSiteOpen] = useState<boolean>(false);
+  const [isModalStationOpen, setIsModalStationOpen] = useState<boolean>(false);
 
   // Filter stations based on selected site
   const filteredStations = selectedSite 
@@ -63,6 +73,35 @@ export default function StationPage() {
   const lastDate = filteredDates.length > 0 
     ? new Date(filteredDates[0].max).toLocaleDateString("fr-FR") 
     : "Aucune donnée";
+
+  // Update the site value or add a new site
+  const handleSiteChange = (selected: any) => {
+
+    // Set the constants values
+    setSelectedSite(selected);
+    setSelectedStation("");
+    sessionStorage.setItem("site", selected ? JSON.stringify(selected) : "");
+    sessionStorage.setItem("station", "");
+
+    if (selected && selected.value === "") {
+      setPosition([46.227638, 2.213749]);
+      setIsModalSiteOpen(true);
+    } else {
+      setPosition(position);
+    }
+  }
+
+  // Update the station value or add a new station
+  const handleStationChange = (selected: any) => {
+
+    // Set the constants values
+    setSelectedStation(selected);
+    sessionStorage.setItem("station", selected ? JSON.stringify(selected) : "");
+
+    if (selected && selected.value === "") {
+      setIsModalStationOpen(true);
+    }
+  }
 
   // Update latitude and longitude when the selected site changes
   useEffect(() => {
@@ -100,7 +139,7 @@ export default function StationPage() {
           </tr>
           <tr>
             <td className="border px-4 py-2 font-bold">Code de la station</td>
-            <td className="border px-4 py-2 text-gray-600">{selectedStation ? selectedStation.value : 'Non sélectionné'}</td>
+            <td className="border px-4 py-2 text-gray-600">{(selectedStation && selectedStation.value !== "") ? selectedStation.value : 'Non sélectionné'}</td>
           </tr>
           <tr>
             <td className="border px-4 py-2 font-bold">Date de la dernière donnée bancarisée</td>
@@ -114,7 +153,7 @@ export default function StationPage() {
 
   // Update the validation boolean
   useEffect(() => {
-    const isValid = selectedStation ? true : false;
+    const isValid = (selectedStation && selectedStation.value !== "") ? true : false;
 
     // Transfer the validation to the main layout
     setPageValid(isValid);
@@ -132,58 +171,77 @@ export default function StationPage() {
 
           {/* Site Selection */}
           <div>
-            <label htmlFor="select_site" className="block font-medium text-gray-700">Site</label>
+            <label htmlFor="select_site" className="block font-medium text-gray-700">
+              Site <span className="text-red-500">*</span>
+            </label>
             <Select 
-              inputId="select_site"
+              id="select_site"
               className="mt-1 block w-full"
               placeholder="Sélectionner un site..."
-              styles={customSelectStyles}
+              styles={(selectedSite && selectedSite.value !== "") ? customSelectStyles : {
+                ...customSelectStyles,
+                control: (provided) => ({
+                  ...provided,
+                  borderColor: 'red',
+                  borderWidth: 2
+                }),
+              }}
               isClearable
               isSearchable
-              value={selectedSite}
+              value={(selectedSite && selectedSite.value === '') ? null : selectedSite}
               isLoading={isLoading}
-              onChange={(selected) => {
-                setSelectedSite(selected);
-                setSelectedStation("");
-                setPosition(position);
-                sessionStorage.setItem("site", JSON.stringify(selected))
-              }}
-              options={sites.map(site => ({
+              onChange={handleSiteChange}
+              options={[
+                { value: '', label: 'Ajouter un site' },
+                ...sites.map(site => ({
                   value: site.code_lac,
                   label: site.nom_lac
                 }))
-              }
+              ]}
             />
           </div>
+          
+          {/* Site addition modal */}
+          {isModalSiteOpen && <AddSiteComponent setIsModalSiteOpen={setIsModalSiteOpen}/>}
 
           {/* Station Selection */}
           <div>
-            <label htmlFor="select_station" className="block font-medium text-gray-700">Station théorique</label>
+            <label htmlFor="select_station" className="block font-medium text-gray-700">
+              Station théorique <span className="text-red-500">*</span>
+            </label>
             <Select 
-              inputId="select_station"
+              id="select_station"
               className="mt-1 block w-full"
               placeholder="Sélectionner une station..."
-              styles={customSelectStyles}
+              styles={(selectedStation && selectedStation.value !== '') ? customSelectStyles : {
+                ...customSelectStyles,
+                control: (provided) => ({
+                  ...provided,
+                  borderColor: 'red',
+                  borderWidth: 2
+                }),
+              }}
               isClearable
               isSearchable
-              value={selectedStation}
-              onChange={(e) => {
-                setSelectedStation(e);
-                sessionStorage.setItem("station", JSON.stringify(e))
-              }}
+              value={(selectedStation && selectedStation.value !== '') ? selectedStation : null}
+              onChange={handleStationChange}
               options={filteredStations.length > 0 ? (
-                filteredStations.map((station) => ({
+                [{value: '', label: 'Ajouter une station'},
+                ...filteredStations.map((station) => ({
                   value: station.nom_station,
                   label: station.nom_station
-                }))
-              ) : ([{
-                value: "none",
-                label: "Aucune station disponible",
-                isDisabled: true
-              }])}
+                }))]
+              ) : (selectedSite && selectedSite.value !== "") ? ([
+                {value: '', label: 'Ajouter une station'}
+              ]) : ([
+                {value: "none", label: "Aucune station disponible", isDisabled: true}
+              ])}
             />
           </div>
         </div>
+
+        {/* Station addition modal */}
+        {isModalStationOpen && <AddStationComponent setIsModalStationOpen={setIsModalStationOpen}/>}
 
         {/* Geographical coordinates of the station */}
         <div className="grid grid-cols-2 gap-4 mb-2">
@@ -194,9 +252,12 @@ export default function StationPage() {
             <input
               type="number"
               id="latitude_station"
-              className="mt-1 block w-full p-1 border-gray-300 border-2 rounded-md"
+              className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
               value={inputLatitude !== null ? inputLatitude : ''}
-              disabled={!checkboxChecked || !selectedStation}
+              step={0.00001}
+              min={-90}
+              max={90}
+              disabled={!(checkboxChecked && selectedStation)}
               onChange={(e) => {
                 // Retrieve the new latitude value if updated
                 const newLatitude = e.target.value ? Number(e.target.value) : null;
@@ -219,9 +280,12 @@ export default function StationPage() {
             <input
               type="number"
               id="longitude_station"
-              className="mt-1 block w-full p-1 border-gray-300 border-2 rounded-md"
+              className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
               value={inputLongitude !== null ? inputLongitude : ''}
-              disabled={!checkboxChecked || !selectedStation}
+              step={0.00001}
+              min={-180}
+              max={180}
+              disabled={!(checkboxChecked && selectedStation)}
               onChange={(e) => {
                 // Retrieve the new longitude value if updated
                 const newLongitude = e.target.value ? Number(e.target.value) : null;
@@ -253,11 +317,55 @@ export default function StationPage() {
           <label className="text-sm text-gray-400">Cochez cette case puis saisissez les nouvelles coordonnées.</label>
         </div>
 
+        {/* Start and end dates respectively of the new and old points */}
+        {(checkboxChecked && selectedStation) && <div className="flex space-x-4 mb-6">
+          <div className="w-1/2">
+            <label htmlFor='start_new_point' className="block text-gray-700 font-medium">Date de mise en service du nouveau point</label>
+            <input 
+              id="start_new_point"
+              type="date" 
+              className="mt-1 w-full p-2 border rounded-md" 
+              value={selectedStartDatePoint}
+              onChange={(e) => {
+                setSelectedStartDatePoint(e.target.value);
+                sessionStorage.setItem("date_debut_point", JSON.stringify(e.target.value));
+              }}
+            />
+          </div>
+          <div className="w-1/2">
+            <label htmlFor='end_old_point' className="block text-gray-700 font-medium">Date de mise hors service du point précédent</label>
+            <input 
+              id="end_old_point"
+              type="date" 
+              className="mt-1 w-full p-2 border rounded-md" 
+              value={selectedEndDatePoint}
+              onChange={(e) => {
+                setSelectedEndDatePoint(e.target.value);
+                sessionStorage.setItem("date_fin_point", JSON.stringify(e.target.value));
+              }}
+            />
+          </div>
+        </div>}
+
+        {/* Comments on the new point */}
+        {(checkboxChecked && selectedStation) && <div className="mb-6">
+          <div>
+            <label htmlFor="comments_new_point" className="block font-medium text-gray-700">Commentaire sur le nouveau point (optionnel)</label>
+            <input
+              type="text"
+              id="comments_new_point"
+              className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
+              hidden={!checkboxChecked || !selectedStation}
+              onChange={(e) => sessionStorage.setItem("comments_new_point", JSON.stringify(e.target.value))}
+            />
+          </div>
+        </div>}
+
         {/* Functionality of the system */}
         <div className="mb-6">
           <label htmlFor="select_functionality" className="block font-medium text-gray-700">Le matériel était-il fonctionnel au moment de la relève ?</label>
           <Select 
-            inputId="select_functionality"
+            id="select_functionality"
             className="mt-1 block w-full"
             defaultValue={{value: "yes", label: "Oui"}}
             styles={customSelectStyles}
@@ -273,13 +381,47 @@ export default function StationPage() {
           <div>
             <label htmlFor="depth_station" className="block font-medium text-gray-700">Côte/profondeur à la relève, en mètres (optionnel)</label>
             <input
-              type="text"
+              type="number"
               id="depth_station"
-              className="mt-1 block w-full p-1 border-gray-300 border-2 rounded-md"
-              onChange={(e) => sessionStorage.setItem("z_station", JSON.stringify(e.target.value))}
+              className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
+              value={selectedDepth === null ? "" : selectedDepth}
+              onChange={(e) => {
+                setSelectedDepth(e.target.value ? Number(e.target.value) : null);
+                sessionStorage.setItem("z_station", JSON.stringify(e.target.value))
+              }}
             />
           </div>
         </div>
+
+        {/* Type of depth */}
+        {(selectedDepth !== null && selectedDepth !== 0) && <div className="mb-6">
+          <div>
+            <label htmlFor="cote_measure_type" className="block mb-1 font-medium text-gray-700">S'agit-il d'une côte ou d'une profondeur ?</label>
+            <div className="flex">
+              <label className="flex mr-5">
+                <input
+                  type="radio"
+                  value="cote"
+                  checked={selectedTypeDepth === 'cote'}
+                  onChange={(e) => setSelectedTypeDepth(e.target.value)}
+                  className="mr-2"
+                />
+                Côte
+              </label>
+
+              <label>
+                <input
+                  type="radio"
+                  value="profondeur"
+                  checked={selectedTypeDepth === 'profondeur'}
+                  onChange={(e) => setSelectedTypeDepth(e.target.value)}
+                  className="mr-2"
+                />
+                Profondeur
+              </label>
+            </div>
+          </div>
+        </div>}
       </div>
 
       {/* Station visualization */}

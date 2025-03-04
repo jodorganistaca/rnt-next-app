@@ -37,7 +37,7 @@ const MapComponent: React.FC<MapComponentProps> = ({ selectedSite, position, pop
         if (map) {
 
             // If a site is selected
-            if (selectedSite) {
+            if (selectedSite && selectedSite.value !== "") {
 
                 // Create a new marker at the specified position if not existing.
                 if (!markerRef.current) {
@@ -54,7 +54,7 @@ const MapComponent: React.FC<MapComponentProps> = ({ selectedSite, position, pop
                 }
 
                 // Set the zoom level to 10 when a site is selected.
-                map.setZoom(10);
+                map.setZoom(15);
             } else {
                 // Remove the marker if it exists
                 if (markerRef.current) {
@@ -86,7 +86,7 @@ const MapComponent: React.FC<MapComponentProps> = ({ selectedSite, position, pop
         />
 
         {/* Marker with popup */}
-        {selectedSite && (
+        {(selectedSite && selectedSite.value !== "") && (
             <Marker position={position} icon={gpsPinIcon}>
                 <Popup>
                     <div dangerouslySetInnerHTML={{ __html: popupContent }}/>

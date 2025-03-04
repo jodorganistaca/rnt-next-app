@@ -61,11 +61,16 @@ export default function CampagnePage() {
   const comments = sessionStorage.getItem("commentaire_station");
 
   // Dynamic state variables to manage selected values and filtered producers
-  const [selectedStartDate, setSelectedStartDate] = useState<any>(startDate ? JSON.parse(startDate) : null);
-  const [selectedEndDate, setSelectedEndDate] = useState<any>(endDate ? JSON.parse(endDate) : null);
-  const [selectedStartHour, setSelectedStartHour] = useState<any>(startHour ? JSON.parse(startHour) : null);
-  const [selectedEndHour, setSelectedEndHour] = useState<any>(endHour ? JSON.parse(endHour) : null);
+  const [selectedStartDate, setSelectedStartDate] = useState<string>(startDate ? JSON.parse(startDate) : "2000-01-01");
+  const [selectedEndDate, setSelectedEndDate] = useState<string>(endDate ? JSON.parse(endDate) : "2040-12-31");
+  const [selectedStartHour, setSelectedStartHour] = useState<string>(startHour ? JSON.parse(startHour) : "00:00");
+  const [selectedEndHour, setSelectedEndHour] = useState<string>(endHour ? JSON.parse(endHour) : "00:00");
   const [selectedParameters, setSelectedParameters] = useState<any>(parameters ? JSON.parse(parameters) : parameterOptions[0]);
+  const [newDevice, setNewDevice] = useState<any>({value: "no", label: "Non"});
+  const [newDeviceCoordinates, setNewDeviceCoordinates] = useState<any>({value: "yes", label: "Oui"});
+  const [newDeviceLatitude, setNewDeviceLatitude] = useState<number | null>(null);
+  const [newDeviceLongitude, setNewDeviceLongitude] = useState<number | null>(null);
+  const [newDeviceDepth, setNewDeviceDepth] = useState<number | null>(null);
   const [selectedSupervisor, setSelectedSupervisor] = useState<any>(supervisor ? JSON.parse(supervisor) : null);
   const [selectedProducer, setSelectedProducer] = useState<any>(producer ? JSON.parse(producer) : null);
   const [availableProducers, setAvailableProducers] = useState<any[]>([]);
@@ -118,8 +123,9 @@ export default function CampagnePage() {
             {/* Period of Start & End */}
             <div className="flex space-x-4">
               <div className="w-1/2">
-                <label className="block text-gray-700 font-medium">Début de la période d'acquisiton</label>
+                <label htmlFor="start_date" className="block text-gray-700 font-medium">Début de la période d'acquisiton</label>
                 <input 
+                  id="start_date"
                   type="date" 
                   className="mt-1 w-full p-2 border rounded-md" 
                   value={selectedStartDate}
@@ -130,8 +136,9 @@ export default function CampagnePage() {
                 />
               </div>
               <div className="w-1/2">
-                <label className="block text-gray-700 font-medium">Fin de la période d'acquisiton</label>
+                <label htmlFor="end_date" className="block text-gray-700 font-medium">Fin de la période d'acquisiton</label>
                 <input 
+                  id="end_date"
                   type="date" 
                   className="mt-1 w-full p-2 border rounded-md" 
                   value={selectedEndDate}
@@ -146,8 +153,9 @@ export default function CampagnePage() {
             {/* Start Hour & End Hour */}
             <div className="flex space-x-4">
               <div className="w-1/2">
-                <label className="block text-gray-700 font-medium">Heure de début (UTC)</label>
+                <label htmlFor="start_hour" className="block text-gray-700 font-medium">Heure de début (UTC)</label>
                 <input 
+                  id="start_hour"
                   type="time" 
                   className="mt-1 w-full p-2 border rounded-md" 
                   value={selectedStartHour}
@@ -158,8 +166,9 @@ export default function CampagnePage() {
                 />
               </div>
               <div className="w-1/2">
-                <label className="block text-gray-700 font-medium">Heure de fin (UTC)</label>
+                <label htmlFor="end_hour" className="block text-gray-700 font-medium">Heure de fin (UTC)</label>
                 <input 
+                  id="end_hour"
                   type="time" 
                   className="mt-1 w-full p-2 border rounded-md" 
                   value={selectedEndHour}
@@ -173,10 +182,10 @@ export default function CampagnePage() {
 
             {/* Measured Parameter(s) */}
             <div>
-              <label className="block text-gray-700 font-medium">Paramètre(s) mesuré(s)</label>
-              <label className="text-sm text-gray-400">&#9888; Seules les données de température seront qualifiées.</label>
+              <label htmlFor="select_parameter" className="block text-gray-700 font-medium">Paramètre(s) mesuré(s)</label>
+              <label htmlFor="select_parameter" className="text-sm text-gray-400">&#9888; Seules les données de température seront qualifiées.</label>
               <Select 
-                inputId="select_parameter"
+                id="select_parameter"
                 className="mt-1 block w-full"
                 isMulti
                 options={parameterOptions}
@@ -192,20 +201,83 @@ export default function CampagnePage() {
               />
             </div>
 
-            {/* Device Used */}
+            {/* New device used */}
             <div>
-              <label className="block text-gray-700 font-medium">Un dispositif a-t-il été reposé ?</label>
+              <label htmlFor="select_new_device" className="block text-gray-700 font-medium">Un dispositif a-t-il été reposé ?</label>
               <Select 
-                inputId="select_use"
+                id="select_new_device"
                 className="mt-1 block w-full"
-                defaultValue={{value: "no", label: "Non"}}
+                value={newDevice}
                 styles={customSelectStyles}
                 options={[
                   {value: "yes", label: "Oui"},
                   {value: "no", label: "Non"}
                 ]}
+                onChange={(e) => setNewDevice(e)}
               />
             </div>
+
+            {/* New device used coordinates */}
+            {newDevice.value === "yes" && <div>
+              <label htmlFor="new_device_coordinates" className="block text-gray-700 font-medium">Le dispositif a-t-il été reposé au même endroit ?</label>
+              <Select 
+                id="new_device_coordinates"
+                className="mt-1 block w-full"
+                value={newDeviceCoordinates}
+                styles={customSelectStyles}
+                options={[
+                  {value: "yes", label: "Oui"},
+                  {value: "no", label: "Non"}
+                ]}
+                onChange={(e) => setNewDeviceCoordinates(e)}
+              />
+            </div>}
+
+            {/* Device Used Coordinates */}
+            {(newDevice.value === "yes" && newDeviceCoordinates.value === "no") && <div className="grid grid-cols-3 gap-4">
+              
+              {/* Latitude of the new device */}
+              <div>
+                <label htmlFor="new_device_latitude" className="block font-medium text-gray-700">Latitude du point de repose</label>
+                <input
+                  type="number"
+                  id="new_device_latitude"
+                  className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
+                  value={newDeviceLatitude !== null ? newDeviceLatitude : ''}
+                  step={0.00001}
+                  min={-90}
+                  max={90}
+                  onChange={(e) => setNewDeviceLatitude(e.target.value ? Number(e.target.value) : null)}
+                />
+              </div>
+
+              {/* Longitude of the new device */}
+              <div>
+                <label htmlFor="new_device_longitude" className="block font-medium text-gray-700">Longitude du point de repose</label>
+                <input
+                  type="number"
+                  id="new_device_longitude"
+                  className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
+                  value={newDeviceLongitude !== null ? newDeviceLongitude : ''}
+                  step={0.00001}
+                  min={-180}
+                  max={180}
+                  onChange={(e) => setNewDeviceLongitude(e.target.value ? Number(e.target.value) : null)}
+                />
+              </div>
+
+              {/* Depth of the new device */}
+              <div>
+                <label htmlFor="new_device_depth" className="block font-medium text-gray-700">Profondeur du point de repose</label>
+                <input
+                  type="number"
+                  id="new_device_depth"
+                  className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
+                  value={newDeviceDepth !== null ? newDeviceDepth : ''}
+                  onChange={(e) => setNewDeviceDepth(e.target.value ? Number(e.target.value) : null)}
+                />
+              </div>
+            </div>}
 
           </form>
         </div>
@@ -218,9 +290,9 @@ export default function CampagnePage() {
 
             {/* Supervisor */}
             <div>
-              <label className="block text-gray-700 font-medium">Responsable de l'intervention</label>
+              <label htmlFor="select_supervisor" className="block text-gray-700 font-medium">Responsable de l'intervention</label>
               <Select
-                inputId="select_supervisor"
+                id="select_supervisor"
                 className="mt-1 block w-full"
                 value={selectedSupervisor}
                 onChange={(selected) => {
@@ -244,9 +316,9 @@ export default function CampagnePage() {
 
             {/* Producer*/}
             <div>
-              <label className="block text-gray-700 font-medium">Producteur des données</label>
+              <label htmlFor="select_producer" className="block text-gray-700 font-medium">Producteur des données</label>
               <Select
-                inputId="select_producer"
+                id="select_producer"
                 className="mt-1 block w-full"
                 value={selectedProducer}
                 onChange={(selected) => {
@@ -270,9 +342,9 @@ export default function CampagnePage() {
 
             {/* Data Accessibility */}
             <div>
-              <label className="block text-gray-700 font-medium">Les données peuvent-elles être rendues accessibles ?</label>
+              <label htmlFor="select_access" className="block text-gray-700 font-medium">Les données peuvent-elles être rendues accessibles ?</label>
               <Select 
-                inputId="select_access"
+                id="select_access"
                 className="mt-1 block w-full"
                 defaultValue={accessOptions[0]}
                 options={accessOptions}
@@ -282,8 +354,9 @@ export default function CampagnePage() {
 
             {/* Comment (optional) */}
             <div>
-              <label className="block text-gray-700 font-medium">Commentaire (optionnel)</label>
+              <label htmlFor="comments_station" className="block text-gray-700 font-medium">Commentaire (optionnel)</label>
               <textarea
+                id="comments_station"
                 className="mt-1 block w-full p-2 border rounded-md h-24 resize-none"
                 placeholder="Saisissez vos éventuelles remarques ici..."
                 value={inputComments}

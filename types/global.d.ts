@@ -61,7 +61,7 @@ export interface Producer {
  * @property {string} popupContent - The HTML content to display inside the popup on the marker.
  */
 export interface MapComponentProps {
-  selectedSite: string;
+  selectedSite: {value: string, label: string};
   position: LatLngExpression;
   popupContent: string;
 }
@@ -92,4 +92,26 @@ export interface ImportTableRow {
     sensorModel: string;
     testDeviation: string;
     detectedErrors: string;
+}
+
+/**
+ * Props for the AddSiteComponent.
+ * 
+ * @interface AddSiteComponentProps
+ * @property {Function} setIsModalSiteOpen - A function that sets the visibility of the modal. 
+ * It takes a boolean value indicating whether the modal should be open (true) or closed (false).
+ */
+export interface AddSiteComponentProps {
+    setIsModalSiteOpen: (value: boolean) => void;
+}
+
+/**
+ * Props for the AddStationComponent.
+ * 
+ * @interface AddStationComponentProps
+ * @property {Function} setIsModalStationOpen - A function that sets the visibility of the modal. 
+ * It takes a boolean value indicating whether the modal should be open (true) or closed (false).
+ */
+export interface AddStationComponentProps {
+    setIsModalStationOpen: (value: boolean) => void;
 }

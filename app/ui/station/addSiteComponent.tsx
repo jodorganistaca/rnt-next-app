@@ -1,0 +1,214 @@
+// Imports
+import React, { useState } from "react";
+import { AddSiteComponentProps } from "@/types/global";
+import { sendEmail } from "@/app/lib/mail";
+
+/**
+ * `AddSiteComponent` is a React functional component that provides a form to add a new site with several details.
+ * The component includes a modal interface where users can fill out information such as site name, code, latitude, longitude, etc.
+ * Once all required fields are filled in, the form sends an email with the site details.
+ * 
+ * @param {object} props - Component properties
+ * @param {function} props.setIsModalSiteOpen - A function to control the visibility of the modal
+ * 
+ * @returns JSX.Element - The rendered component with a modal to add a new site.
+ */
+export const AddSiteComponent: React.FC<AddSiteComponentProps> = ({ setIsModalSiteOpen }) => {
+
+    // State hooks for storing the input values
+    const [showError, setShowError] = useState<boolean>(false);
+    const [newSiteName, setNewSiteName] = useState<string>();
+    const [newSiteCode, setNewSiteCode] = useState<string>();
+    const [newSiteSandre, setNewSiteSandre] = useState<string>();
+    const [newSiteLatitude, setNewSiteLatitude] = useState<number>();
+    const [newSiteLongitude, setNewSiteLongitude] = useState<number>();
+    const [newSiteDate, setNewSiteDate] = useState<Date>();
+
+    /**
+     * Email template function to create the content of the email to be sent when the form is submitted.
+     * 
+     * @param {string} [newSiteName] - The name of the site
+     * @param {string} [newSiteCode] - The code of the site
+     * @param {string} [newSiteSandre] - The Sandre code of the site
+     * @param {number} [newSiteLatitude] - The latitude of the site
+     * @param {number} [newSiteLongitude] - The longitude of the site
+     * @param {Date} [newSiteDate] - The date of the first measurement
+     * 
+     * @returns {string} The formatted email content
+     */
+    const emailTemplate = (
+        newSiteName?: string,
+        newSiteCode?: string,
+        newSiteSandre?: string,
+        newSiteLatitude?: number,
+        newSiteLongitude?: number,
+        newSiteDate?: Date
+      ): string => {
+        return `
+            Bonjour,
+
+            <p>Voici les informations concernant le site que vous avez ajouté :
+
+            <ul>
+                <li><b>Nom du plan d'eau (selon Carthage 2017)</b> : ${newSiteName ?? 'Non renseigné'}</li>
+                <li><b>Code du site</b> : ${newSiteCode ?? 'Non renseigné'}</li>
+                <li><b>Code Sandre du plan d'eau</b> : ${newSiteSandre ?? 'Non renseigné'}</li>
+                <li><b>Latitude du centroïde du site (en degré décimal)</b> : ${newSiteLatitude ?? 'Non renseigné'}</li>
+                <li><b>Longitude du centroïde du site (en degré décimal)</b> : ${newSiteLongitude ?? 'Non renseigné'}</li>
+                <li><b>Longitude du centroïde du site (en degré décimal)</b> : ${newSiteLongitude ?? 'Non renseigné'}</li>
+                <li><b>Date de la première mesure sur le site</b> : ${newSiteDate ?? 'Non renseigné'}</li>
+            </ul>
+
+            <p>N'hésitez pas à nous contacter si vous avez besoin de plus d'informations.
+
+            <p>Cordialement,
+            <p>INRAE
+        `;
+    };
+    console.log(newSiteName);
+
+    return (
+        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
+            <div className="bg-white rounded-lg shadow-lg max-w-lg w-full p-6">
+
+                {/* Modal Header */}
+                <div className="flex justify-between items-center border-b pb-3">
+                    <h3 className="text-xl font-semibold">Ajouter un nouveau site</h3>
+                    <button 
+                        onClick={() => {
+                            setShowError(false);
+                            setIsModalSiteOpen(false)
+                        }}
+                        className="text-gray-400 text-xl hover:text-gray-600"
+                    >
+                        ✖
+                    </button>
+                </div>
+
+                {/* Modal Body */}
+                <div className="mt-4">
+
+                    {/* Error message if a field is missing */}
+                    {showError && <div className="mb-6">
+                        <span className="text-red-500">Veuillez remplir tous les champs obligatoires (*)</span>
+                    </div>}
+
+                    {/* Name of the site */}
+                    <div className='mb-6'>
+                        <label htmlFor="name_new_site" className="block font-medium text-gray-700">
+                            Nom du plan d'eau (selon Carthage 2017) <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="name_new_site"
+                            value={newSiteName}
+                            placeholder='Ex: Bimont (lac du )'
+                            className={`mt-1 block w-full p-2 border-2 rounded-md ${newSiteName ? `border-gray-300` : `border-red-500`}`}
+                            onChange={(e) => setNewSiteName(e.target.value)}
+                        />
+                    </div>
+
+                    {/* Code of the site */}
+                    <div className='mb-6'>
+                        <label htmlFor="code_new_site" className="block font-medium text-gray-700">
+                            Code du site tel qu'il apparaît dans les noms de fichiers <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="code_new_site"
+                            placeholder='Ex: BIM13'
+                            className={`mt-1 block w-full p-2 border-2 rounded-md ${newSiteCode ? `border-gray-300` : `border-red-500`}`}
+                            value={newSiteCode}
+                            onChange={(e) => setNewSiteCode(e.target.value)}
+                        />
+                    </div>
+
+                    {/* SANDRE code of the site */}
+                    <div className='mb-6'>
+                        <label htmlFor="sandre_new_site" className="block font-medium text-gray-700">
+                            Code Sandre du plan d'eau <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="sandre_new_site"
+                            placeholder="En l'absence de code Sandre, saisissez -1"
+                            className={`mt-1 block w-full p-2 border-2 rounded-md ${newSiteSandre ? `border-gray-300` : `border-red-500`}`}
+                            value={newSiteSandre}
+                            onChange={(e) => setNewSiteSandre(e.target.value)}
+                        />
+                    </div>
+
+                    {/* Latitude of the site */}
+                    <div className='mb-6'>
+                        <label htmlFor="latitude_new_site" className="block font-medium text-gray-700">
+                            Latitude du centroïde du site en degré décimal <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="number"
+                            id="latitude_new_site"
+                            min={-90}
+                            max={90}
+                            step={0.00001}
+                            className={`mt-1 block w-full p-2 border-2 rounded-md ${newSiteLatitude ? `border-gray-300` : `border-red-500`}`}
+                            value={newSiteLatitude ?? ''}
+                            onChange={(e) => setNewSiteLatitude(parseFloat(e.target.value))}
+                        />
+                    </div>
+
+                    {/* Longitude of the site */}
+                    <div className='mb-6'>
+                        <label htmlFor="longitude_new_site" className="block font-medium text-gray-700">
+                            Longitude du centroïde du site en degré décimal <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="number"
+                            id="longitude_new_site"
+                            min={-180}
+                            max={180}
+                            step={0.00001}
+                            className={`mt-1 block w-full p-2 border-2 rounded-md ${newSiteLongitude ? `border-gray-300` : `border-red-500`}`}
+                            value={newSiteLongitude ?? ''}
+                            onChange={(e) => setNewSiteLongitude(parseFloat(e.target.value))}
+                        />
+                    </div>
+
+                    {/* Date of the first measure */}
+                    <div className='mb-6'>
+                        <label htmlFor="date_new_site" className="block font-medium text-gray-700">
+                            Date de la première mesure sur le site <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="date"
+                            id="date_new_site"
+                            className={`mt-1 block w-full p-2 border-2 rounded-md ${newSiteDate ? `border-gray-300` : `border-red-500`}`}
+                            value={newSiteDate ? newSiteDate.toISOString() : ''}
+                            onChange={(e) => setNewSiteDate(new Date(e.target.value))}
+                        />
+                    </div>
+                </div>
+
+                {/* Modal Footer */}
+                <div className="flex justify-center items-center border-t pt-5">
+                    <button 
+                        onClick={() => {
+                            if (newSiteName && newSiteCode && newSiteSandre && newSiteLatitude && newSiteLongitude && newSiteDate){
+                                setShowError(false);
+                                setIsModalSiteOpen(false);
+                                sendEmail({
+                                    email: "alexandre.vergnaud@inrae.fr",
+                                    sendTo: "alexandre.vergnaud@inrae.fr",
+                                    subject: "Demande d'ajout d'un site",
+                                    text: emailTemplate(newSiteName, newSiteCode, newSiteSandre, newSiteLatitude, newSiteLongitude, newSiteDate)
+                                })
+                            } else {
+                                setShowError(true);
+                            }
+                        }} 
+                        className="bg-gray-300 text-black text-xl hover:text-white py-3 px-5 rounded-md font-semibold"
+                    >
+                        Valider
+                    </button>
+                </div>
+            </div>
+        </div>);
+    }
