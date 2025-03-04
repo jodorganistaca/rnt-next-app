@@ -39,7 +39,7 @@ export default function RootLayout({
 
           {/* Footer with pagination and copyright */}
           <div className="p-4 text-white text-center h-20">
-            <Pagination totalPages={6} />
+            <Pagination totalPages={7} />
             <p>&copy; 2025 INRAE</p>
           </div>
         </main>
