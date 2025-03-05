@@ -16,7 +16,7 @@ export const validateAndParseFile = (file: File, setErrorMessage: React.Dispatch
   }
 
   // Ensure the file name matches the required format: "string_number.txt" or "string_number_(anything).txt"
-  if (!/^[A-Za-z]+\d+_\d+(\(.*\))?\.txt$/.test(file.name)) {
+  if (!/^[A-Za-z]+\d+_\d+(_[A-Za-z0-9_]+)?\.txt$/.test(file.name)) {
     setErrorMessage("Le nom du fichier doit être sous la forme 'codelac_profondeur.txt' ou 'codelac_profondeur_(texte).txt'.");
     return;
   }
@@ -45,7 +45,7 @@ export const parseCSV = async (file: File, setImportedItems: React.Dispatch<Reac
 
     const requestOptions = {
       method: "POST",
-      body: formdata 
+      body: formdata
     };
 
     const response = await fetch("http://127.0.0.1:21012/2/read_temperature_file", requestOptions);
@@ -56,51 +56,91 @@ export const parseCSV = async (file: File, setImportedItems: React.Dispatch<Reac
 
     const result = await response.json();
 
-    if ("error" in result) {
-      console.error("Error detected in file:", result.error);
-      console.table(result.details); 
+    if ("error" in result && Array.isArray(result.error) && result.error.includes("Date errors detected")) {
+      console.warn("Date errors detected in file:", result.error);
+      console.table(result.details);
 
       console.log("result: ", result);
-      
-      return; 
-    }else{
-        // Transform API response into ImportTableRow format
-        const parsedData: ImportTableRow = {
-          fileName: result.file_name,
-          profondeur: parseFloat(result.depth_m.toString()), // Ensure it's a number
-          startDate: new Date(result.start_date).toLocaleDateString(), // Format start date
-          endDate: new Date(result.end_date).toLocaleDateString(), // Format end date
-          timezone: "UTC", // Static value for timezone
-          parametre: result.param, // Parameter from response
-          sensorSerialNumber: result.SN, // Sensor serial number
-          sensorModel: "LGR-Model", // Static sensor model
-          testDeviation: result.TD, // Test deviation
-          detectedErrors: result.errors, // Detected errors
-          fileContent: result.file_content, // Detected errors
-        };
-    
-        // Update state with the new data
-        setImportedItems(prevItems => [...prevItems, parsedData]);
+      Papa.parse(file, {
+        complete: (filecsvResult) => {
+          const data = filecsvResult.data as string[][];
+
+          // Check CSV format
+          if (data.length < 3) {
+            console.error("Invalid CSV file format.");
+            return;
+          }
+
+          // Initialize variables for start and end date
+          let minDate: Date | null = null;
+          let maxDate: Date | null = null;
+
+          // Find the first valid date
+          for (let i = 2; i < data.length; i++) {
+            const date = new Date(data[i][1]);
+            if (!isNaN(date.getTime())) {
+              minDate = date;
+              break;
+            }
+          }
+
+          // Find the last valid date
+          for (let i = data.length - 1; i >= 2; i--) {
+            const date = new Date(data[i][1]);
+            if (!isNaN(date.getTime())) {
+              maxDate = date;
+              break;
+            }
+          }
+
+          // If valid dates were found, create a row for the table
+          if (minDate && maxDate) {
+            const parsedData = {
+              fileName: file.name,
+              profondeur: parseFloat(file.name.split('_')[1]) / 100, // Extract depth from file name
+              startDate: new Date(minDate).toLocaleDateString(), // Format start date
+              endDate: new Date(maxDate).toLocaleDateString(),   // Format end date
+              timezone: "UTC",               // Static value for timezone
+              parametre: "",      // Static value for parameter
+              sensorSerialNumber: "",   // Static value for sensor serial number
+              sensorModel: "LGR-Model",      // Static value for sensor model
+              testDeviation: "",       // Static value for test deviation
+              detectedErrors: "Yes",        // Static value for detected errors
+              fileContent: result.file_content, // Detected errors
+              fileErrors: result.details,
+            };
+
+            // Save the parsed data to the state
+            setImportedItems(prevItems => [...prevItems, parsedData]);
+          }
+        },
+        header: false,
+        delimiter: ';', // CSV delimiter
+      });
+
+    } else {
+      // Transform API response into ImportTableRow format
+      const parsedData: ImportTableRow = {
+        fileName: result.file_name,
+        profondeur: parseFloat(result.depth_m.toString()), // Ensure it's a number
+        startDate: new Date(result.start_date).toLocaleDateString(), // Format start date
+        endDate: new Date(result.end_date).toLocaleDateString(), // Format end date
+        timezone: "UTC", // Static value for timezone
+        parametre: result.param, // Parameter from response
+        sensorSerialNumber: result.SN, // Sensor serial number
+        sensorModel: "LGR-Model", // Static sensor model
+        testDeviation: result.TD, // Test deviation
+        detectedErrors: result.errors, // Detected errors
+        fileContent: result.file_content, // Detected errors
+        fileErrors: []
+      };
+
+      // Update state with the new data
+      setImportedItems(prevItems => [...prevItems, parsedData]);
     }
 
   } catch (error) {
     console.error("Upload failed:", error);
   }
-  
-};
 
-
-// Function to decode the base64 content and create a downloadable link
-const decodeBase64ToBlob = (base64: string) => {
-  // Decode base64 string to binary string
-  const binaryString = atob(base64);
-  
-  // Create an array of bytes from the binary string
-  const byteArray = new Uint8Array(binaryString.length);
-  for (let i = 0; i < binaryString.length; i++) {
-    byteArray[i] = binaryString.charCodeAt(i);
-  }
-
-  // Create a Blob from the byte array
-  return new Blob([byteArray], { type: 'application/octet-stream' });
 };

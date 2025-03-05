@@ -4,7 +4,7 @@
 import { CloudArrowDownIcon, TrashIcon, PencilIcon, CheckIcon } from '@heroicons/react/24/solid';
 import { useState } from 'react';
 import { validateAndParseFile, parseCSV } from '../lib/import/utils';
-import { ImportTableRow } from '@/types/global';
+import { DateErrorDetail, ImportTableRow } from '@/types/global';
 import { ViewFileContentModal } from '@/app/ui/import/fileContentModal' 
 
 /**
@@ -31,9 +31,7 @@ export default function ImportPage() {
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [fileContent, setFileContent] = useState<string>("");  // Base64 file content
   const [fileName, setFileName] = useState<string>("");
-
-  // State for managing file upload
-  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [fileErrors, setFileErrors] = useState<DateErrorDetail[]>([]);
 
   /**
    * Handles the drag event when a file enters the drop zone.
@@ -123,9 +121,10 @@ export default function ImportPage() {
   };
   
   // Handle opening the modal with the decoded file content
-  const openFileModal = (filename: string, content: string) => {
+  const openFileModal = (filename: string, content: string, fileErrors: DateErrorDetail[]) => {
     setFileName(filename);
     setFileContent(content);
+    setFileErrors(fileErrors);
     setIsModalOpen(true);
   };
 
@@ -198,8 +197,8 @@ export default function ImportPage() {
               </tr>
             ) : (
               importedItems.map((item, index) => (
-                <tr key={index}>
-                  <td className="border-b p-4 text-blue-600 cursor-pointer underline" onClick={() => openFileModal(item.fileName, item.fileContent)}>
+                <tr key={index} className={item.detectedErrors==='Yes' ? "bg-red-200" : ""}>
+                  <td className="border-b p-4 text-blue-600 cursor-pointer underline" onClick={() => openFileModal(item.fileName, item.fileContent, item.fileErrors)}>
                     {item.fileName}
                   </td>
                   <td className="border-b p-4">{item.profondeur}</td>
@@ -284,6 +283,7 @@ export default function ImportPage() {
           setIsModalOpen={setIsModalOpen}
           fileContent={fileContent}
           fileName={fileName}
+          fileErrors={fileErrors}
         />
       )}
     </div>

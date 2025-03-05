@@ -93,6 +93,7 @@ export interface ImportTableRow {
   testDeviation: string;
   detectedErrors: string;
   fileContent: string;
+  fileErrors: DateErrorDetail[];
 }
 
 /**
@@ -163,4 +164,5 @@ export interface ViewFileContentModalProps {
   setIsModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
   fileContent: string;
   fileName: string;
+  fileErrors: DateErrorDetail[];
 }

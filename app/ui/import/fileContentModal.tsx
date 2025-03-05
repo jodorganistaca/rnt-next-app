@@ -1,7 +1,7 @@
 import { ViewFileContentModalProps } from "@/types/global";
 import React, { useState } from "react";
 
-export const ViewFileContentModal: React.FC<ViewFileContentModalProps> = ({ setIsModalOpen, fileContent, fileName }) => {
+export const ViewFileContentModal: React.FC<ViewFileContentModalProps> = ({ setIsModalOpen, fileContent, fileName, fileErrors }) => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Decode the Base64 string to get UTF-8 text
@@ -45,25 +45,44 @@ export const ViewFileContentModal: React.FC<ViewFileContentModalProps> = ({ setI
 
           {/* Render the file content */}
           <div className="mb-6 overflow-auto" style={{ maxHeight: '400px', maxWidth: '100%' }}>
-            <table className="min-w-full table-auto border-collapse">
-              <thead>
-                <tr>
-                  {csvData[0]?.map((header, index) => (
-                    <th key={index} className="border-b p-4 text-left">{header}</th>
+            {/* If there are errors, show the error section */}
+            {fileErrors.length > 0 ? (
+              <div className="mt-6">
+                <h4 className="font-semibold text-lg mb-4">Erreurs de date détectées:</h4>
+                <ul className="list-disc pl-6">
+                  {fileErrors.map((error, index) => (
+                    <li key={index} className="text-red-500">
+                      <strong>Date:</strong> {error.date} <br />
+                      <strong>Erreur:</strong> {error.date_error} <br />
+                      <strong>Différence d'heure:</strong> {error.diff_hour} <br />
+                      <strong>Row Index:</strong> {error.row_index} <br />
+                    </li>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
-                {csvData.slice(1).map((row, rowIndex) => (
-                  <tr key={rowIndex}>
-                    {row.map((column, colIndex) => (
-                      <td key={colIndex} className="border-b p-4">{column}</td>
+                </ul>
+              </div>
+            ) : (
+              // If no errors, show the CSV content
+              <table className="min-w-full table-auto border-collapse">
+                <thead>
+                  <tr>
+                    {csvData[0]?.map((header, index) => (
+                      <th key={index} className="border-b p-4 text-left">{header}</th>
                     ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {csvData.slice(1).map((row, rowIndex) => (
+                    <tr key={rowIndex}>
+                      {row.map((column, colIndex) => (
+                        <td key={colIndex} className="border-b p-4">{column}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
+
         </div>
       </div>
     </div>
