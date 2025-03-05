@@ -40,10 +40,10 @@ export default function RootLayout({
     <LayoutContext.Provider value={{ setPageValid }}>
       <html lang="en">
         <body className={`${roboto.className} antialiased`}>
-          <main className="flex min-h-screen flex-col p-10 bg-gray-300">
+          <main className="flex min-h-screen flex-col px-10 py-6 bg-gray-300">
             
             {/* Stepper navigation container */} 
-            <div className='flex justify-center items-center p-4'>
+            <div className='flex justify-center items-center p-4 h-[calc(12vh)]'>
               <Stepper/>
             </div>
 
@@ -54,9 +54,12 @@ export default function RootLayout({
             </div>
 
             {/* Footer with pagination and copyright */}
-            <div className="p-4 text-white text-center h-20">
+            <div className="flex justify-center align-center w-full p-6 text-white text-center h-[calc(10vh)]">
               <Pagination totalPages={6} isPageValid={isPageValid} />
-              <p>&copy; 2025 INRAE</p>
+            </div>
+
+            <div className='flex justify-center text-white'>
+              &copy; 2025 INRAE
             </div>
           </main>
         </body>

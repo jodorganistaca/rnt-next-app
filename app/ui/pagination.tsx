@@ -2,7 +2,7 @@
 'use client';
 
 // Imports
-import { ArrowLeftIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
+import { BsArrowLeftCircleFill, BsArrowRightCircleFill } from "react-icons/bs";
 import clsx from 'clsx';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -105,7 +105,7 @@ function PaginationNumber({
   isDisabled: boolean;
 }) {
   const className = clsx(
-    'flex h-10 w-10 items-center justify-center text-sm rounded-md text-black ',
+    'flex h-[calc(6vh)] w-[calc(3vw)] items-center justify-center text-sm rounded-md text-black ',
     {
       'z-10 bg-black border-black text-white': isActive,
       'hover:bg-white hover:text-black': !isActive && position !== 'middle',
@@ -142,7 +142,7 @@ function PaginationArrow({
   isDisabled?: boolean;
 }) {
   const className = clsx(
-    'flex h-10 w-[calc(5vw)] items-center justify-center rounded-md text-black',
+    'flex h-[calc(6vh)] w-[calc(10vw)] text-xl font-bold items-center justify-center rounded-md text-black',
     {
       'pointer-events-none text-black': isDisabled,
       'hover:bg-white hover:text-black': !isDisabled,
@@ -154,13 +154,13 @@ function PaginationArrow({
   const icon =
     direction === 'left' ? (
         <>
-            <ArrowLeftIcon className="w-5 mr-2" />
-            <p>Previous</p>        
+            <BsArrowLeftCircleFill className="mr-3" size={'calc(2vw)'} />
+            <p>Précédent</p>        
         </>
     ) : (
         <>
-            <p>Next</p>
-            <ArrowRightIcon className="w-5 ml-2" />
+            <p>Suivant</p>
+            <BsArrowRightCircleFill className="ml-3" size={'calc(2vw)'} />
         </>
     );
 
