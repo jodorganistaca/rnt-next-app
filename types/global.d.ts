@@ -66,21 +66,7 @@ export interface MapComponentProps {
   popupContent: string;
 }
 
-/**
- * Represents a row in the import table.
- *
- * @interface ImportTableRow
- * @property {string} fileName - The name of the imported file.
- * @property {number} profondeur - The depth extracted from the file name (in meters).
- * @property {string} startDate - The start date of the data in the file.
- * @property {string} endDate - The end date of the data in the file.
- * @property {string} timezone - The timezone of the recorded data.
- * @property {string} parametre - The parameter being recorded (e.g., Temperature).
- * @property {string} sensorSerialNumber - The serial number of the sensor.
- * @property {string} sensorModel - The model of the sensor.
- * @property {string} testDeviation - The test deviation result.
- * @property {string} detectedErrors - Any detected errors in the file.
- */
+
 export interface ImportTableRow {
   fileName: string;
   profondeur: number;
@@ -100,19 +86,22 @@ export interface ImportTableRow {
  * Represents the response from the API when reading a temperature file.
  *
  * @interface ReadTemperatureFileResponse
- * @property {string} name - The name of the uploaded file.
- * @property {string} param - The parameter recorded (e.g., Temperature).
+ * @property {string} input_filename - The original name of the uploaded file.
+ * @property {string} file_content - The Base64-encoded content of the uploaded file.
  * @property {number} depth_m - The depth (in meters) extracted from the file.
- * @property {string} start_date - The start date of the data in ISO format (YYYY-MM-DD).
- * @property {string} end_date - The end date of the data in ISO format (YYYY-MM-DD).
+ * @property {string} start_date - The start date of the recorded data in ISO format (YYYY-MM-DD).
+ * @property {string} end_date - The end date of the recorded data in ISO format (YYYY-MM-DD).
+ * @property {string} param - The measured parameter (e.g., Temperature).
  * @property {string} SN - The sensor's serial number.
- * @property {string} TD - The test deviation result.
- * @property {string} errors - Any detected errors in the file.
- * @property {string} file_name - The name of the processed file.
- * @property {string} file_content - The Base64-encoded content of the processed file.
+ * @property {string} TD - The test deviation result (e.g., "Yes" or "No").
+ * @property {string} errors - A list of detected errors in the file.
+ * @property {string} output_filename - The name of the processed file.
+ * @property {string} content_formated - The Base64-encoded content of the formatted file.
+ * @property {DateErrorDetail[]} df_date_errors - Detailed information about detected date errors.
  */
 export interface ReadTemperatureFileResponse {
-  name: string;
+  input_filename: string;
+  file_content: string;
   depth_m: number;
   start_date: string;
   end_date: string;
@@ -120,20 +109,9 @@ export interface ReadTemperatureFileResponse {
   SN: string;
   TD: string;
   errors: string;
-  file_name: string;
-  file_content: string;
-}
-
-/**
- * Represents the response from the API when an error occurs while reading a temperature file.
- *
- * @interface ReadTemperatureFileErrorResponse
- * @property {string[]} error - List of error messages encountered during file processing.
- * @property {DateErrorDetail[]} details - Detailed information about the errors, including affected rows.
- */
-interface ReadTemperatureFileErrorResponse {
-  error: string[];
-  details: DateErrorDetail[];
+  output_filename: string;
+  content_formated: string;
+  df_date_errors: DateErrorDetail[];
 }
 
 /**

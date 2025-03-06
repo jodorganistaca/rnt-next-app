@@ -5,7 +5,7 @@ import { CloudArrowDownIcon, TrashIcon, PencilIcon, CheckIcon } from '@heroicons
 import { useState } from 'react';
 import { validateAndParseFile, parseCSV } from '../lib/import/utils';
 import { DateErrorDetail, ImportTableRow } from '@/types/global';
-import { ViewFileContentModal } from '@/app/ui/import/fileContentModal' 
+import { ViewFileContentModal } from '@/app/ui/import/fileContentModal'
 
 /**
  * `ImportPage` is a component responsible for importing and processing text files (.txt) using drag-and-drop or manual file selection.
@@ -26,7 +26,7 @@ export default function ImportPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editedRow, setEditedRow] = useState<Partial<ImportTableRow>>({});
-  
+
   // State for managing the modal visibility and file content
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [fileContent, setFileContent] = useState<string>("");  // Base64 file content
@@ -101,12 +101,12 @@ export default function ImportPage() {
   };
 
   /**
-   * Handles input changes for editable rows and updates the state.
-   *
-   * @param {React.ChangeEvent<HTMLInputElement>} e - The input change event.
-   * @param {keyof ImportTableRow} key - The field being updated.
-   */
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>, key: keyof ImportTableRow) => {
+ * Handles input changes for editable rows and updates the state.
+ *
+ * @param {React.ChangeEvent<HTMLInputElement | HTMLSelectElement>} e - The input change event.
+ * @param {keyof ImportTableRow} key - The field being updated.
+ */
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>, key: keyof ImportTableRow) => {
     setEditedRow({ ...editedRow, [key]: e.target.value });
   };
 
@@ -119,7 +119,7 @@ export default function ImportPage() {
     newItems.splice(index, 1);
     setImportedItems(newItems);
   };
-  
+
   // Handle opening the modal with the decoded file content
   const openFileModal = (filename: string, content: string, fileErrors: DateErrorDetail[]) => {
     setFileName(filename);
@@ -197,52 +197,44 @@ export default function ImportPage() {
               </tr>
             ) : (
               importedItems.map((item, index) => (
-                <tr key={index} className={item.detectedErrors==='Yes' ? "bg-red-200" : ""}>
+                <tr key={index} className={item.detectedErrors === 'Yes' ? "bg-red-200" : ""}>
                   <td className="border-b p-4 text-blue-600 cursor-pointer underline" onClick={() => openFileModal(item.fileName, item.fileContent, item.fileErrors)}>
                     {item.fileName}
                   </td>
                   <td className="border-b p-4">{item.profondeur}</td>
-                  {/* Editable startDate */}
-                  <td className="border-b p-4">
-                    {editingIndex === index ? (
-                      <input
-                        type="date"
-                        value={editedRow.startDate}
-                        onChange={(e) => handleInputChange(e, 'startDate')}
-                        className="border rounded px-2 py-1"
-                      />
-                    ) : (
-                      item.startDate
-                    )}
-                  </td>
-
-                  {/* Editable endDate */}
-                  <td className="border-b p-4">
-                    {editingIndex === index ? (
-                      <input
-                        type="date"
-                        value={editedRow.endDate}
-                        onChange={(e) => handleInputChange(e, 'endDate')}
-                        className="border rounded px-2 py-1"
-                      />
-                    ) : (
-                      item.endDate
-                    )}
-                  </td>
-
+                  <td className="border-b p-4">{item.startDate}</td>
+                  <td className="border-b p-4">{item.endDate}</td>
                   <td className="border-b p-4">{item.timezone}</td>
                   <td className="border-b p-4">{item.parametre}</td>
-                  <td className="border-b p-4">{item.sensorSerialNumber}</td>
-
-                  {/* Editable sensorModel */}
+                  {/* Editable sensorSerialNumber */}
                   <td className="border-b p-4">
                     {editingIndex === index ? (
                       <input
                         type="text"
-                        value={editedRow.sensorModel}
-                        onChange={(e) => handleInputChange(e, 'sensorModel')}
+                        value={editedRow.sensorSerialNumber}
+                        onChange={(e) => handleInputChange(e, 'sensorSerialNumber')}
                         className="border rounded px-2 py-1"
                       />
+                    ) : (
+                      item.sensorSerialNumber
+                    )}
+                  </td>
+
+                  {/* Editable sensorModel */}
+                  <td className="border-b p-4">
+                    {editingIndex === index ? (
+                      <select
+                        value={editedRow.sensorModel || ''}
+                        onChange={(e) => handleInputChange(e, 'sensorModel')}
+                        className="border rounded px-2 py-1"
+                      >
+                        {/* Dropdown options for sensor models */}
+                        <option value="" disabled>Select a model</option>
+                        <option value="LGR-Model">LGR-Model</option>
+                        <option value="Sensor-Model-A">Sensor-Model-A</option>
+                        <option value="Sensor-Model-B">Sensor-Model-B</option>
+                        {/* Add more options as needed */}
+                      </select>
                     ) : (
                       item.sensorModel
                     )}

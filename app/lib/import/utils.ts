@@ -54,90 +54,24 @@ export const parseCSV = async (file: File, setImportedItems: React.Dispatch<Reac
       throw new Error(`Error: ${response.status} - ${response.statusText}`);
     }
 
-    const result = await response.json();
+    const result: ReadTemperatureFileResponse = await response.json();
 
-    if ("error" in result && Array.isArray(result.error) && result.error.includes("Date errors detected")) {
-      console.warn("Date errors detected in file:", result.error);
-      console.table(result.details);
+    const parsedData: ImportTableRow = {
+      fileName: result.input_filename, // Use input_filename from API
+      profondeur: parseFloat(result.depth_m.toString()),
+      startDate: new Date(result.start_date).toLocaleDateString(),
+      endDate: new Date(result.end_date).toLocaleDateString(),
+      timezone: "UTC",
+      parametre: result.param,
+      sensorSerialNumber: result.SN,
+      sensorModel: "LGR-Model",
+      testDeviation: result.TD,
+      detectedErrors: result.errors,
+      fileContent: result.file_content,
+      fileErrors: result.df_date_errors || [],
+    };
 
-      console.log("result: ", result);
-      Papa.parse(file, {
-        complete: (filecsvResult) => {
-          const data = filecsvResult.data as string[][];
-
-          // Check CSV format
-          if (data.length < 3) {
-            console.error("Invalid CSV file format.");
-            return;
-          }
-
-          // Initialize variables for start and end date
-          let minDate: Date | null = null;
-          let maxDate: Date | null = null;
-
-          // Find the first valid date
-          for (let i = 2; i < data.length; i++) {
-            const date = new Date(data[i][1]);
-            if (!isNaN(date.getTime())) {
-              minDate = date;
-              break;
-            }
-          }
-
-          // Find the last valid date
-          for (let i = data.length - 1; i >= 2; i--) {
-            const date = new Date(data[i][1]);
-            if (!isNaN(date.getTime())) {
-              maxDate = date;
-              break;
-            }
-          }
-
-          // If valid dates were found, create a row for the table
-          if (minDate && maxDate) {
-            const parsedData = {
-              fileName: file.name,
-              profondeur: parseFloat(file.name.split('_')[1]) / 100, // Extract depth from file name
-              startDate: new Date(minDate).toLocaleDateString(), // Format start date
-              endDate: new Date(maxDate).toLocaleDateString(),   // Format end date
-              timezone: "UTC",               // Static value for timezone
-              parametre: "",      // Static value for parameter
-              sensorSerialNumber: "",   // Static value for sensor serial number
-              sensorModel: "LGR-Model",      // Static value for sensor model
-              testDeviation: "",       // Static value for test deviation
-              detectedErrors: "Yes",        // Static value for detected errors
-              fileContent: result.file_content, // Detected errors
-              fileErrors: result.details,
-            };
-
-            // Save the parsed data to the state
-            setImportedItems(prevItems => [...prevItems, parsedData]);
-          }
-        },
-        header: false,
-        delimiter: ';', // CSV delimiter
-      });
-
-    } else {
-      // Transform API response into ImportTableRow format
-      const parsedData: ImportTableRow = {
-        fileName: result.file_name,
-        profondeur: parseFloat(result.depth_m.toString()), // Ensure it's a number
-        startDate: new Date(result.start_date).toLocaleDateString(), // Format start date
-        endDate: new Date(result.end_date).toLocaleDateString(), // Format end date
-        timezone: "UTC", // Static value for timezone
-        parametre: result.param, // Parameter from response
-        sensorSerialNumber: result.SN, // Sensor serial number
-        sensorModel: "LGR-Model", // Static sensor model
-        testDeviation: result.TD, // Test deviation
-        detectedErrors: result.errors, // Detected errors
-        fileContent: result.file_content, // Detected errors
-        fileErrors: []
-      };
-
-      // Update state with the new data
-      setImportedItems(prevItems => [...prevItems, parsedData]);
-    }
+    setImportedItems(prevItems => [...prevItems, parsedData]);
 
   } catch (error) {
     console.error("Upload failed:", error);
