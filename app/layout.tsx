@@ -1,7 +1,7 @@
 'use client'
 
 // Imports
-import '@/app/ui/global.css';
+import '@/app/ui/globals.css';
 import { useState } from 'react';
 import { roboto } from '@/app/ui/fonts';
 import Stepper from './ui/stepper';
