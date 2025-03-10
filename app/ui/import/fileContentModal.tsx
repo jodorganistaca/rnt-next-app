@@ -1,86 +1,100 @@
+// Imports
 import { ViewFileContentModalProps } from "@/types/global";
-import React, { useState } from "react";
+import React from "react";
+import { DataGrid, GridColDef } from '@mui/x-data-grid';
+import { parseFileContent, decodeBase64ToUTF8 } from "@/app/lib/import/utils";
 
-export const ViewFileContentModal: React.FC<ViewFileContentModalProps> = ({ setIsModalOpen, fileContent, fileName, fileErrors }) => {
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+/**
+ * A modal component that displays the content of a file, particularly its decoded CSV data, in a table format. 
+ * It decodes the Base64 file content, parses it into rows and columns, and presents the data in a `DataGrid`.
+ * The modal shows the file name and allows the user to close the modal.
+ * 
+ * @component ViewFileContentModal
+ * 
+ * @param {Object} props - The props passed to the modal component.
+ * @param {Function} props.setIsModalOpen - A function to control the visibility of the modal. 
+ * It is used to close the modal when the user clicks the close button.
+ * @param {string} props.fileContent - The Base64 encoded string of the file content to be decoded and displayed.
+ * @param {string} props.fileName - The name of the file being displayed in the modal.
+ * 
+ * @returns {JSX.Element} The rendered modal component, including a header with the file name, 
+ * a data grid displaying the file content, and a close button.
+ */
+export const ViewFileContentModal: React.FC<ViewFileContentModalProps> = ({ setIsModalOpen, fileContent, fileName }) => {
 
-  // Decode the Base64 string to get UTF-8 text
-  const decodeBase64ToUTF8 = (base64: string) => {
-    const binaryString = atob(base64); // Decode base64 to binary string
-    const byteArray = new Uint8Array(binaryString.length);  // Create an array for the byte values
-    for (let i = 0; i < binaryString.length; i++) {
-      byteArray[i] = binaryString.charCodeAt(i);  // Convert the string into byte values
-    }
-    const decoder = new TextDecoder('utf-8');  // Text decoder to convert bytes to text
-    return decoder.decode(byteArray);  // Decode the bytes to a UTF-8 string
-  };
-
-  // Parse the decoded CSV string into a 2D array (rows and columns)
-  const parseCSV = (csvString: string) => {
-    const rows = csvString.split('\n');  // Split by line breaks to get rows
-    return rows.map(row => row.split(';'));  // Split each row by the ';' delimiter to get columns
-  };
-
+  // Parse the file content
   const decodedContent = decodeBase64ToUTF8(fileContent);
-  const csvData = parseCSV(decodedContent);
+  const csvData = parseFileContent(decodedContent);
+
+  // Create the columns for the Data Grid Component
+  const columns: GridColDef<(typeof csvData)[number]>[] = [
+    {
+      type: 'date', 
+      flex: 1, 
+      field: 'date', 
+      headerClassName: 'MuiDataGrid-columnHeaders', 
+      headerName: 'Date et Heure (UTC)', 
+      align: 'left', 
+      headerAlign: 'left', 
+      valueFormatter: (value: Date) => {return `${value.toLocaleString()}`}
+    },
+    {
+      type: 'number', 
+      flex: 1, 
+      field: 'value', 
+      headerClassName: 'MuiDataGrid-columnHeaders', 
+      headerName: 'Valeur', 
+      align: 'left', 
+      headerAlign: 'left'
+    }
+  ];
 
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
-      <div className="bg-white rounded-lg shadow-lg max-w-lg w-full p-6">
+      <div className="w-[calc(40vw)] bg-white rounded-lg shadow-lg p-6">
+        
         {/* Modal Header */}
         <div className="flex justify-between items-center border-b pb-3">
-          <h3 className="text-xl font-semibold">Contenu de: {fileName}</h3>
-          <button
-            onClick={() => setIsModalOpen(false)}
-            className="text-gray-400 text-xl hover:text-gray-600"
-          >
-            ✖
-          </button>
+          <div className="text-center w-full mr-5">
+            <h3 className="text-xl font-semibold">Température du fichier :</h3>
+            <h4 className="text-lg italic">{fileName}</h4>
+          </div>
+          <div className="p-5">
+            <button
+              onClick={() => setIsModalOpen(false)}
+              className="text-gray-400 text-xl hover:text-gray-600"
+            >
+              ✖
+            </button>
+          </div>
         </div>
 
         {/* Modal Body */}
         <div className="mt-4">
-          {/* Error message if the file could not be loaded */}
-          {errorMessage && <div className="mb-6 text-red-500">{errorMessage}</div>}
 
           {/* Render the file content */}
-          <div className="mb-6 overflow-auto" style={{ maxHeight: '400px', maxWidth: '100%' }}>
-            {/* If there are errors, show the error section */}
-            {fileErrors.length > 0 ? (
-              <div className="mt-6">
-                <h4 className="font-semibold text-lg mb-4">Erreurs de date détectées:</h4>
-                <ul className="list-disc pl-6">
-                  {fileErrors.map((error, index) => (
-                    <li key={index} className="text-red-500">
-                      <strong>Date:</strong> {error.date} <br />
-                      <strong>Erreur:</strong> {error.date_error} <br />
-                      <strong>Différence d'heure:</strong> {error.diff_hour} <br />
-                      <strong>Row Index:</strong> {error.row_index} <br />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : (
-              // If no errors, show the CSV content
-              <table className="min-w-full table-auto border-collapse">
-                <thead>
-                  <tr>
-                    {csvData[0]?.map((header, index) => (
-                      <th key={index} className="border-b p-4 text-left">{header}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {csvData.slice(1).map((row, rowIndex) => (
-                    <tr key={rowIndex}>
-                      {row.map((column, colIndex) => (
-                        <td key={colIndex} className="border-b p-4">{column}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+          <div className="mb-6 overflow-auto" style={{ maxHeight: '50vh' }}>
+            <DataGrid
+              rows={csvData}
+              columns={columns}
+              initialState={{
+                pagination: {
+                  paginationModel: {
+                    pageSize: 20,
+                  },
+                },
+              }}
+              sx={{
+                '& .MuiDataGrid-columnHeaders': {
+                  backgroundColor: '#E0E0E0',
+                },
+                '& .MuiDataGrid-cell': {
+                  borderLeft: '1px solid #E0E0E0'
+                }
+              }}
+              pageSizeOptions={[20]}
+              rowSelection={false}
+            />
           </div>
 
         </div>

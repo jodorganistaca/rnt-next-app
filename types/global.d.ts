@@ -45,7 +45,8 @@ export interface LastStationDate {
  * Represents a producer of data with its name and code.
  *
  * @interface Producer
- * @property {string} name_and_code - The name and code identifying the producer.
+ * @property {string} nom_int - The name identifying the producer.
+ * @property {string} cd_int - The code identifying the producer.
  */
 export interface Producer {
   nom_int: string;
@@ -66,7 +67,24 @@ export interface MapComponentProps {
   popupContent: string;
 }
 
-
+/**
+ * Represents a row in an import table containing metadata about a file and its associated data.
+ * 
+ * @interface ImportTableRow
+ * 
+ * @property {string} fileName - The name of the file being imported.
+ * @property {number} profondeur - The depth level of the data (e.g., measurement depth or hierarchy level).
+ * @property {string} startDate - The start date of the data or file processing in ISO 8601 format.
+ * @property {string} endDate - The end date of the data or file processing in ISO 8601 format.
+ * @property {string} timezone - The timezone in which the data or file was generated or processed.
+ * @property {string} parametre - The parameter associated with the data in the file.
+ * @property {string} sensorSerialNumber - The serial number of the sensor used to collect the data.
+ * @property {string} sensorModel - The model of the sensor used to collect the data.
+ * @property {string} testDeviation - Any deviation found during the testing phase of the data.
+ * @property {string} detectedErrors - Errors detected during the import or processing of the file.
+ * @property {string} fileContent - A string representation of the content of the file.
+ * @property {DateErrorDetail[]} fileErrors - A list of detailed errors related to the file's data, represented by DateErrorDetail objects.
+ */
 export interface ImportTableRow {
   fileName: string;
   profondeur: number;
@@ -142,5 +160,27 @@ export interface ViewFileContentModalProps {
   setIsModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
   fileContent: string;
   fileName: string;
+}
+
+/**
+ * Props for the modal component that displays the errors of the file.
+ *
+ * @interface ViewFileErrorModalProps
+ * @property {React.Dispatch<React.SetStateAction<boolean>>} setIsModalOpen - Function to set the modal's open/closed state.
+ * @property {string} fileErrors - The errors detected in the file.
+ */
+export interface ViewFileErrorModalProps {
+  setIsModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
   fileErrors: DateErrorDetail[];
+}
+
+/**
+ * Props for the AddSensorModal.
+ * 
+ * @interface AddSensorModal
+ * @property {Function} setIsModalSensorOpen - A function that sets the visibility of the modal. 
+ * It takes a boolean value indicating whether the modal should be open (true) or closed (false).
+ */
+export interface AddSensorModalProps {
+  setIsModalSensorOpen: (value: boolean) => void;
 }
