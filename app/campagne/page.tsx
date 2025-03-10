@@ -38,12 +38,12 @@ export default function CampagnePage() {
   // Initialize constants for the layout: number of visible producers, dropdown options for parameters and access
   const numberProducers = 20;
   const parameterOptions = [
-    { value: 'temperature', label: 'Température' },
-    { value: 'pression', label: 'Pression' },
-    { value: 'oxygene', label: 'Oxygène dissous' },
-    { value: 'saturation', label: 'Taux de saturation en oxygène' },
-    { value: 'intensite', label: 'Intensité lumineuse' },
-    { value: 'conductivite', label: 'Conductivité' }
+    { value: '1301', label: 'Température' },
+    { value: '7520', label: 'Pression' },
+    { value: '1311', label: 'Oxygène dissous' },
+    { value: '1312', label: 'Taux de saturation en oxygène' },
+    { value: '9079', label: 'Intensité lumineuse' },
+    { value: '0000', label: 'Conductivité' }
   ]
   const accessOptions = [
     { value: 'yes', label: 'Oui, elles sont disponibles pour tous' },

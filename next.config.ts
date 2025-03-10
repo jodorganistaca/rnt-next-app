@@ -30,6 +30,11 @@ const nextConfig: NextConfig = {
   // Configure `pageExtensions` to include markdown and MDX files
   pageExtensions: ['js', 'jsx', 'md', 'mdx', 'ts', 'tsx'],
 
+  // Define environment variables that are available both on server and client side
+  env: {
+    RAPI_HOST: process.env.RAPI_HOST,  // Exposes RAPI_HOST to your app
+  },
+
   /**
    * Defines a permanent redirect from the root ('/') to '/accueil'.
    * This will perform a 301 redirect for the root route.

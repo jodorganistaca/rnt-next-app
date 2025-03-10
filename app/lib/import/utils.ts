@@ -37,7 +37,17 @@ export const validateAndParseFile = (file: File, setErrorMessage: React.Dispatch
  * 
  * @throws {Error} Throws an error if the file upload or parsing process fails.
  */
-export const parseCSV = async (file: File, setImportedItems: React.Dispatch<React.SetStateAction<ImportTableRow[]>>, importedItems: ImportTableRow[]) => {
+export const parseCSV = async (
+  file: File, setImportedItems: React.Dispatch<React.SetStateAction<ImportTableRow[]>>,
+  importedItems: ImportTableRow[],
+  site: string,
+  siteMaxDepth: number,
+  startDate: string,
+  endDate: string,
+  startHour: string,
+  endHour: string,
+  paramCodes: string
+) => {
   // Ensure the file is not already in the table by checking the file name
   const existingFile = importedItems.find(item => item.fileName === file.name);
   if (existingFile) {
@@ -48,15 +58,34 @@ export const parseCSV = async (file: File, setImportedItems: React.Dispatch<Reac
     // Create a FormData object to prepare the file for uploading
     const formdata = new FormData();
     formdata.append("file", file);
-    
+
     // Define the request options to include the POST method and the file body
     const requestOptions = {
       method: "POST",
       body: formdata
     };
 
+    console.log(site,
+      siteMaxDepth,
+      startDate,
+      endDate,
+      startHour,
+      endHour,
+      paramCodes);
+
     // Send a POST request to the server to process the file and get the parsed data
-    const response = await fetch("http://127.0.0.1:9555/2/read_temperature_file?site_name=BIM13&site_max_depth=55&start_date=2016-06-14&end_date=2024-03-22&start_hour=06:00&end_hour=18:00&param_codes=1301", requestOptions);
+    const response = await fetch(
+      `${process.env.RAPI_HOST}/2/read_temperature_file?` +
+      `site_name=${site}&` +
+      `site_max_depth=${siteMaxDepth}&` +
+      `start_date=${startDate}&` +
+      `end_date=${endDate}&` +
+      `start_hour=${startHour}&` +
+      `end_hour=${endHour}&` +
+      `param_codes=${paramCodes}`, requestOptions);
+        
+        
+    console.log("response: ", response);
 
     // Check if the server response is successful (status 200-299)
     if (!response.ok) {

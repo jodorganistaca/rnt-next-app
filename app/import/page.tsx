@@ -26,6 +26,15 @@ import { customSelectStyles } from "../ui/customStyles";
  */
 export default function ImportPage() {
 
+  // Get the site & station if existing in the session storage
+  const site = sessionStorage.getItem("site");
+  const startDate = sessionStorage.getItem("jour_debut_mesure");
+  const endDate = sessionStorage.getItem("jour_fin_mesure");
+  const startHour = sessionStorage.getItem("heure_debut_mesure");
+  const endHour = sessionStorage.getItem("heure_fin_mesure");
+  const siteMaxDepth = sessionStorage.getItem("z_station");
+  const paramCodes = sessionStorage.getItem("parametre_mesure");
+
   // Dynamic variables for the import
   const [importedItems, setImportedItems] = useState<ImportTableRow[]>([]);
   const [dragging, setDragging] = useState(false);
@@ -84,8 +93,16 @@ export default function ImportPage() {
     const files = Array.from(e.dataTransfer.files);
     const promises = files.map((file) =>
       new Promise<void>((resolve) => {
+        console.log(process.env.RAPI_HOST);
         validateAndParseFile(file, setErrorMessage, (file) => {
-          parseCSV(file, setImportedItems, importedItems);
+          parseCSV(file, setImportedItems, importedItems,
+            site ? JSON.parse(site).value : '',
+            siteMaxDepth ? JSON.parse(siteMaxDepth) : 55,
+            startDate ? JSON.parse(startDate) : '2000-01-01',
+            endDate ? JSON.parse(endDate) : '2040-12-31',
+            startHour ? JSON.parse(startHour) : '00:00',
+            endHour ? JSON.parse(endHour) : '18:00',
+            paramCodes ? JSON.parse(paramCodes) : '1301');
           resolve();
         });
       })
@@ -107,7 +124,17 @@ export default function ImportPage() {
    */
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    files.forEach(file => validateAndParseFile(file, setErrorMessage, (file) => parseCSV(file, setImportedItems, importedItems)));
+    files.forEach(file => validateAndParseFile(file, setErrorMessage, (file) =>
+      parseCSV(file, setImportedItems, importedItems,
+        site ? JSON.parse(site).value : '',
+        siteMaxDepth ? JSON.parse(siteMaxDepth) : 55,
+        startDate ? JSON.parse(startDate) : '2000-01-01',
+        endDate ? JSON.parse(endDate) : '2040-12-31',
+        startHour ? JSON.parse(startHour) : '00:00',
+        endHour ? JSON.parse(endHour) : '18:00',
+        paramCodes ? JSON.parse(paramCodes) : '1301')
+    )
+    );
   };
 
   /**
