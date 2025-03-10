@@ -22,7 +22,7 @@ export const AddSiteComponent: React.FC<AddSiteComponentProps> = ({ setIsModalSi
     const [newSiteSandre, setNewSiteSandre] = useState<string>();
     const [newSiteLatitude, setNewSiteLatitude] = useState<number>();
     const [newSiteLongitude, setNewSiteLongitude] = useState<number>();
-    const [newSiteDate, setNewSiteDate] = useState<Date>();
+    const [newSiteDate, setNewSiteDate] = useState<string>();
 
     /**
      * Email template function to create the content of the email to be sent when the form is submitted.
@@ -32,7 +32,7 @@ export const AddSiteComponent: React.FC<AddSiteComponentProps> = ({ setIsModalSi
      * @param {string} [newSiteSandre] - The Sandre code of the site
      * @param {number} [newSiteLatitude] - The latitude of the site
      * @param {number} [newSiteLongitude] - The longitude of the site
-     * @param {Date} [newSiteDate] - The date of the first measurement
+     * @param {string} [newSiteDate] - The date of the first measurement
      * 
      * @returns {string} The formatted email content
      */
@@ -42,7 +42,7 @@ export const AddSiteComponent: React.FC<AddSiteComponentProps> = ({ setIsModalSi
         newSiteSandre?: string,
         newSiteLatitude?: number,
         newSiteLongitude?: number,
-        newSiteDate?: Date
+        newSiteDate?: string
       ): string => {
         return `
             Bonjour,
@@ -181,8 +181,8 @@ export const AddSiteComponent: React.FC<AddSiteComponentProps> = ({ setIsModalSi
                             type="date"
                             id="date_new_site"
                             className={`mt-1 block w-full p-2 border-2 rounded-md ${newSiteDate ? `border-gray-300` : `border-red-500`}`}
-                            value={newSiteDate ? newSiteDate.toISOString() : ''}
-                            onChange={(e) => setNewSiteDate(new Date(e.target.value))}
+                            value={newSiteDate ? newSiteDate : ''}
+                            onChange={(e) => setNewSiteDate(e.target.value)}
                         />
                     </div>
                 </div>
