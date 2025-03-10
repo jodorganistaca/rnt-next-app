@@ -20,9 +20,9 @@ export const AddStationComponent: React.FC<AddStationComponentProps> = ({ setIsM
     const [showError, setShowError] = useState<boolean>(false);
     const [newStationLatitude, setNewStationLatitude] = useState<number>();
     const [newStationLongitude, setNewStationLongitude] = useState<number>();
-    const [newStationDate, setNewStationDate] = useState<Date>();
+    const [newStationDate, setNewStationDate] = useState<string>();
     const [newStationActivity, setNewStationActivity] = useState<any>({value: "yes", label: "Oui"});
-    const [oldStationDate, setOldStationDate] = useState<Date>();
+    const [oldStationDate, setOldStationDate] = useState<string>();
     const [newStationComments, setNewStationComments] = useState<string>();
 
     /**
@@ -30,18 +30,18 @@ export const AddStationComponent: React.FC<AddStationComponentProps> = ({ setIsM
      * 
      * @param {number} newStationLatitude - The latitude of the station.
      * @param {number} newStationLongitude - The longitude of the station.
-     * @param {Date} newStationDate - The date of the first measurement.
+     * @param {string} newStationDate - The date of the first measurement.
      * @param {string} newStationActivity - The activity status of the station.
-     * @param {Date} oldStationDate - The date when the station stopped being active (if applicable).
+     * @param {string} oldStationDate - The date when the station stopped being active (if applicable).
      * @param {string} newStationComments - Comments provided by the user.
      * @returns {string} - The email template as a string.
      */
     const emailTemplate = (
         newStationLatitude?: number,
         newStationLongitude?: number,
-        newStationDate?: Date,
+        newStationDate?: string,
         newStationActivity?: string,
-        oldStationDate?: Date,
+        oldStationDate?: string,
         newStationComments?: string
       ): string => {
         return `
@@ -134,8 +134,8 @@ export const AddStationComponent: React.FC<AddStationComponentProps> = ({ setIsM
                   type="date"
                   id="date_new_station"
                   className={`mt-1 block w-full p-2 border-2 rounded-md ${newStationDate ? `border-gray-300` : `border-red-500`}`}
-                  value={newStationDate ? newStationDate.toISOString() : ''}
-                  onChange={(e) => setNewStationDate(new Date(e.target.value))}
+                  value={newStationDate ? newStationDate : ''}
+                  onChange={(e) => setNewStationDate(e.target.value)}
                 />
               </div>
 
@@ -164,8 +164,8 @@ export const AddStationComponent: React.FC<AddStationComponentProps> = ({ setIsM
                   type="date"
                   id="new_station_end"
                   className={`mt-1 block w-full p-2 border-2 rounded-md ${oldStationDate ? `border-gray-300` : `border-red-500`}`}
-                  value={oldStationDate ? oldStationDate.toISOString() : ''}
-                  onChange={(e) => setOldStationDate(new Date(e.target.value))}
+                  value={oldStationDate ? oldStationDate : ''}
+                  onChange={(e) => setOldStationDate(e.target.value)}
                 />
               </div>}
               
@@ -186,7 +186,7 @@ export const AddStationComponent: React.FC<AddStationComponentProps> = ({ setIsM
             <div className="flex justify-center items-center border-t pt-5">
                 <button 
                     onClick={() => {
-                        if (newStationLatitude && newStationLongitude && newStationDate && newStationActivity && oldStationDate && newStationComments) {
+                        if (newStationLatitude && newStationLongitude && newStationDate && (newStationActivity.value === "yes" || (newStationActivity.value === "no" && oldStationDate))) {
                           setIsModalStationOpen(false);
                           sendEmail({
                               email: "alexandre.vergnaud@inrae.fr",
