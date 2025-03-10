@@ -1,11 +1,17 @@
 'use client'
 
 // Imports
-import { CloudArrowDownIcon, TrashIcon } from '@heroicons/react/24/solid';
+import { CloudArrowDownIcon, TrashIcon, PencilIcon, CheckIcon } from '@heroicons/react/24/solid';
 import { useState, useEffect } from 'react';
 import { validateAndParseFile, parseCSV } from '../lib/import/utils';
-import { ImportTableRow } from '@/types/global';
+import { DateErrorDetail, ImportTableRow } from '@/types/global';
+import { ViewFileContentModal } from '@/app/ui/import/fileContentModal';
+import { ViewFileErrorModal } from '../ui/import/fileErrorModal';
+import { AddSensorModal } from '../ui/import/addSensorModal';
 import { useLayout } from '../layout';
+import dynamic from 'next/dynamic';
+const Select = dynamic(() => import('react-select'), { ssr: false });
+import { customSelectStyles } from "../ui/customStyles";
 
 /**
  * `ImportPage` is a component responsible for importing and processing text files (.txt) using drag-and-drop or manual file selection.
@@ -23,9 +29,29 @@ export default function ImportPage() {
   // Dynamic variables for the import
   const [importedItems, setImportedItems] = useState<ImportTableRow[]>([]);
   const [dragging, setDragging] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null); 
-  const { setPageValid } = useLayout();
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [editedRow, setEditedRow] = useState<Partial<ImportTableRow>>({});
   const [loading, setLoading] = useState(false);
+
+  // Verification of the workflow
+  const { setPageValid } = useLayout();
+
+  // State for managing the modal visibility and file content
+  const [isModalFileOpen, setIsModalFileOpen] = useState<boolean>(false);
+  const [isModalErrorOpen, setIsModalErrorOpen] = useState<boolean>(false);
+  const [isModalSensorOpen, setIsModalSensorOpen] = useState<boolean>(false);
+  const [fileContent, setFileContent] = useState<string>("");
+  const [fileName, setFileName] = useState<string>("");
+  const [fileErrors, setFileErrors] = useState<DateErrorDetail[]>([]);
+
+  // Options for the sensor model select
+  const sensorModelOptions = [
+    { value: '', label: 'Ajouter un capteur' },
+    { value: "LGR-Model", label: "LGR-Model" },
+    { value: "Sensor-Model-A", label: "Sensor-Model-A" },
+    { value: "Sensor-Model-B", label: "Sensor-Model-B" }
+  ];
 
   /**
    * Handles the drag event when a file enters the drop zone.
@@ -85,6 +111,44 @@ export default function ImportPage() {
   };
 
   /**
+   * Handles the click event when the "Éditer" button is pressed.
+   * It sets the selected row into an editable mode and stores its data in state.
+   *
+   * @param {number} index - The index of the row being edited.
+   */
+  const handleEditClick = (index: number) => {
+    setEditingIndex(index);
+    setEditedRow(importedItems[index]);
+  };
+
+  /**
+   * Handles the click event for saving the edited row.
+   * It updates the corresponding row with the modified data and exits edit mode.
+   */
+  const handleSaveClick = (index: number) => {
+    const updatedItems = [...importedItems];
+    updatedItems[index] = {
+      ...updatedItems[index],
+      ...editedRow
+    };
+    setImportedItems(updatedItems);
+    setEditingIndex(null); // Exit edit mode
+  };
+
+  /**
+ * Handles input changes for editable rows and updates the state.
+ *
+ * @param {React.ChangeEvent<HTMLInputElement | HTMLSelectElement>} e - The input change event.
+ * @param {keyof ImportTableRow} key - The field being updated.
+ */
+  const handleInputChange = (e: any, key: keyof ImportTableRow) => {
+    setEditedRow({ ...editedRow, [key]: e ? e.target ? e.target.value : e.value : "" });
+    if (key === 'sensorModel' && e && e.value === "") {
+      setIsModalSensorOpen(true);
+    }
+  };
+
+  /**
    * Handles the deletion of a row from the imported items table.
    * @param {number} index - The index of the row to delete.
    */
@@ -102,18 +166,30 @@ export default function ImportPage() {
     setPageValid(isValid);
   }, []);
 
+  // Handle opening the modal with the decoded file content
+  const openFileContentModal = (filename: string, content: string) => {
+    setFileName(filename);
+    setFileContent(content);
+    setIsModalFileOpen(true);
+  };
+
+  // Handle opening the modal with the decoded file content
+  const openFileErrorModal = (fileErrors: DateErrorDetail[]) => {
+    setFileErrors(fileErrors);
+    setIsModalErrorOpen(true);
+  };
+
   return (
     <div className="flex flex-col space-y-6 p-6">
       {/* Error message */}
       {errorMessage && <p className="text-red-500">Une erreur est survenue : "{errorMessage}"</p>}
 
       {/* First Row: Drag-and-Drop Area with button */}
-      <div className={`w-full h-40 border-2 border-dashed rounded-lg ${
-            dragging ? 'border-blue-500' : 'border-gray-400'
-          } flex items-center`}
-          onDragOver={handleDragIn}
-          onDragLeave={handleDragOut}
-          onDrop={handleDrop}>
+      <div className={`w-full h-40 border-2 border-dashed rounded-lg ${dragging ? 'border-blue-500' : 'border-gray-400'
+        } flex items-center`}
+        onDragOver={handleDragIn}
+        onDragLeave={handleDragOut}
+        onDrop={handleDrop}>
 
         <div className="flex justify-center items-center md:ml-6 mt-4 md:mt-0 relative">
           {/* Import Button */}
@@ -139,7 +215,7 @@ export default function ImportPage() {
         <div className='w-full h-40 flex justify-center items-center absolute left-1/2 transform -translate-x-1/2 z-0'>
           <p className="text-gray-700">Veuillez charger un ou plusieurs fichiers (.txt ou .csv)</p>
         </div>
-        
+
       </div>
 
       {/* Second Row: Table with Imported Items */}
@@ -158,18 +234,19 @@ export default function ImportPage() {
               <th className="border-b p-4 text-left">N° de série du capteur</th>
               <th className="border-b p-4 text-left">Modèle du capteur</th>
               <th className="border-b p-4 text-left">Test de déviance</th>
-              <th className="border-b p-4 text-left">Erreur(s) détectée(s)</th>
+              <th className="border-b p-4 text-left">Erreur(s) </th>
+              <th className="border-b p-4 text-left">Éditer</th>
               <th className="border-b p-4 text-left">Supprimer</th>
             </tr>
           </thead>
 
           {/* Content of the table */}
-          {loading ? 
+          {loading ?
             <tbody>
               <tr>
                 <td colSpan={11} className="p-4 text-center italic">Chargement...</td>
               </tr>
-            </tbody> : 
+            </tbody> :
             <tbody>
               {importedItems.length === 0 ? (
                 <tr>
@@ -177,32 +254,132 @@ export default function ImportPage() {
                 </tr>
               ) : (
                 importedItems.map((item, index) => (
-                  <tr key={index}>
-                    <td className="border-b p-4">{item.fileName}</td>
-                    <td className="border-b p-4">{item.profondeur}</td>
+                  <tr key={index} className={item.detectedErrors === 'Oui' ? "bg-red-200" : ""}>
+                    <td className="border-b p-4 text-blue-600 cursor-pointer underline" onClick={() => openFileContentModal(item.fileName, item.fileContent)}>
+                      {item.fileName}
+                    </td>
+
+                    {/* Editable depth */}
+                    <td className="border-b p-4">
+                      {editingIndex === index ? (
+                        <input
+                          type="number"
+                          value={editedRow.profondeur}
+                          onChange={(e) => handleInputChange(e, 'profondeur')}
+                          className="border rounded px-2 py-1 w-[calc(4vw)]"
+                        />
+                      ) : (
+                        item.profondeur
+                      )}
+                    </td>
                     <td className="border-b p-4">{item.startDate}</td>
                     <td className="border-b p-4">{item.endDate}</td>
-                    <td className="border-b p-4">{item.timezone}</td>
+
+                    {/* Editable timezone */}
+                    <td className="border-b p-4">
+                      {editingIndex === index ? (
+                        <input
+                          type="text"
+                          value={editedRow.timezone}
+                          onChange={(e) => handleInputChange(e, 'timezone')}
+                          className="border rounded px-2 py-1 w-[calc(6vw)]"
+                        />
+                      ) : (
+                        item.timezone
+                      )}
+                    </td>
                     <td className="border-b p-4">{item.parametre}</td>
-                    <td className="border-b p-4">{item.sensorSerialNumber}</td>
-                    <td className="border-b p-4">{item.sensorModel}</td>
+
+                    {/* Editable sensorSerialNumber */}
+                    <td className="border-b p-4">
+                      {editingIndex === index ? (
+                        <input
+                          type="number"
+                          value={editedRow.sensorSerialNumber}
+                          onChange={(e) => handleInputChange(e, 'sensorSerialNumber')}
+                          className="border rounded px-2 py-1 w-[calc(8vw)]"
+                        />
+                      ) : (
+                        item.sensorSerialNumber
+                      )}
+                    </td>
+
+                    {/* Editable sensorModel */}
+                    <td className="border-b p-4">
+                      {editingIndex === index ? (
+                        <Select
+                          id="select_sensor_model"
+                          className="mt-1 block w-[calc(10vw)]"
+                          menuPortalTarget={document.body}
+                          options={sensorModelOptions}
+                          value={sensorModelOptions.find(option => option.value === editedRow.sensorModel)}
+                          onChange={(e: any) => handleInputChange(e, 'sensorModel')}
+                          placeholder="Sélectionner un modèle..."
+                          styles={customSelectStyles}
+                          isSearchable
+                        />
+                      ) : (
+                        item.sensorModel
+                      )}
+                    </td>
+
                     <td className="border-b p-4">{item.testDeviation}</td>
-                    <td className="border-b p-4">{item.detectedErrors}</td>
+
+                    {/* Error display */}
+                    {item.detectedErrors === 'Oui' ?
+                      <td className="border-b p-4 text-blue-600 cursor-pointer underline" onClick={() => openFileErrorModal(item.fileErrors)}>
+                        {item.detectedErrors}
+                      </td>
+                      : <td className="border-b p-4">{item.detectedErrors}</td>
+                    }
+
                     <td className="border-b p-4 text-center">
-                      <button
-                        className="text-black hover:text-red-700"
-                        onClick={() => handleDeleteRow(index)}
-                      >
+                      {editingIndex === index ? (
+                        <button className="text-black hover:text-green-700" onClick={() => handleSaveClick(index)}>
+                          <CheckIcon className="h-5 w-5" />
+                        </button>
+                      ) : (
+                        <button className="text-black hover:text-blue-700" onClick={() => handleEditClick(index)}>
+                          <PencilIcon className="h-5 w-5" />
+                        </button>
+                      )}
+                    </td>
+
+                    <td className="border-b p-4 text-center">
+                      <button className="text-black hover:text-red-700" onClick={() => handleDeleteRow(index)}>
                         <TrashIcon className="h-5 w-5" />
                       </button>
                     </td>
+
                   </tr>
                 ))
               )}
             </tbody>
           }
+
         </table>
       </div>
+
+      {/* Modal to show file content */}
+      {isModalFileOpen && (
+        <ViewFileContentModal
+          setIsModalOpen={setIsModalFileOpen}
+          fileContent={fileContent}
+          fileName={fileName}
+        />
+      )}
+
+      {/* Modal to show file errors */}
+      {isModalErrorOpen && (
+        <ViewFileErrorModal
+          setIsModalOpen={setIsModalErrorOpen}
+          fileErrors={fileErrors}
+        />
+      )}
+
+      {/* Sensor model addition modal */}
+      {isModalSensorOpen && <AddSensorModal setIsModalSensorOpen={setIsModalSensorOpen} />}
+
     </div>
   );
 }
