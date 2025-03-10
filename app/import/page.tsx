@@ -9,6 +9,7 @@ import { ViewFileContentModal } from '@/app/ui/import/fileContentModal';
 import { ViewFileErrorModal } from '../ui/import/fileErrorModal';
 import { AddSensorModal } from '../ui/import/addSensorModal';
 import { useLayout } from '../layout';
+import { Bounce, ToastContainer, toast } from 'react-toastify';
 import dynamic from 'next/dynamic';
 const Select = dynamic(() => import('react-select'), { ssr: false });
 import { customSelectStyles } from "../ui/customStyles";
@@ -91,26 +92,45 @@ export default function ImportPage() {
 
     // Extract files from the event and process them
     const files = Array.from(e.dataTransfer.files);
+    const siteSelected = site ? JSON.parse(site).value : '';
     const promises = files.map((file) =>
-      new Promise<void>((resolve) => {
-        console.log(process.env.RAPI_HOST);
-        validateAndParseFile(file, setErrorMessage, (file) => {
-          parseCSV(file, setImportedItems, importedItems,
-            site ? JSON.parse(site).value : '',
-            siteMaxDepth ? JSON.parse(siteMaxDepth) : 55,
-            startDate ? JSON.parse(startDate) : '2000-01-01',
-            endDate ? JSON.parse(endDate) : '2040-12-31',
-            startHour ? JSON.parse(startHour) : '00:00',
-            endHour ? JSON.parse(endHour) : '18:00',
-            paramCodes ? JSON.parse(paramCodes) : '1301');
-          resolve();
-        });
+      new Promise<void>(async (resolve, reject) => {
+        try{
+          console.log(process.env.RAPI_HOST);
+          validateAndParseFile(file, siteSelected, (file) => {
+            parseCSV(file, setImportedItems, importedItems,
+              siteSelected,
+              siteMaxDepth ? JSON.parse(siteMaxDepth) : 55,
+              startDate ? JSON.parse(startDate) : '2000-01-01',
+              endDate ? JSON.parse(endDate) : '2040-12-31',
+              startHour ? JSON.parse(startHour) : '00:00',
+              endHour ? JSON.parse(endHour) : '18:00',
+              paramCodes ? JSON.parse(paramCodes)[0].value : '1301');
+            resolve();
+            setErrorMessage(null);
+          }).catch((error) => {
+            console.log("cacht promise ");
+            setErrorMessage(error);  
+            reject(error);
+          });
+        } catch(error){
+          console.log("cacht try catch");
+          reject(error);
+        }
       })
     );
 
-    // Wait for the files uploading
-    await Promise.all(promises);
-    setLoading(false);
+    console.log("promises ", promises);
+
+    try {
+      // Wait for all promises to complete (resolve or reject)
+      await Promise.all(promises);
+    } catch (error) {
+      console.log("Error during file processing:", error);
+    } finally {
+      // Set loading to false once the promises are all resolved or rejected
+      setLoading(false);
+    }
   };
 
   // Handle manual import button
@@ -122,19 +142,44 @@ export default function ImportPage() {
    * Handles the change in the manual file input, triggering validation and parsing.
    * @param {React.ChangeEvent<HTMLInputElement>} e - The change event for the file input.
    */
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    files.forEach(file => validateAndParseFile(file, setErrorMessage, (file) =>
-      parseCSV(file, setImportedItems, importedItems,
-        site ? JSON.parse(site).value : '',
-        siteMaxDepth ? JSON.parse(siteMaxDepth) : 55,
-        startDate ? JSON.parse(startDate) : '2000-01-01',
-        endDate ? JSON.parse(endDate) : '2040-12-31',
-        startHour ? JSON.parse(startHour) : '00:00',
-        endHour ? JSON.parse(endHour) : '18:00',
-        paramCodes ? JSON.parse(paramCodes) : '1301')
-    )
+    const siteSelected = site ? JSON.parse(site).value : '';
+    const promises = files.map((file) =>
+      new Promise<void>(async (resolve, reject) => {
+        try{
+          console.log(process.env.RAPI_HOST);
+          validateAndParseFile(file, siteSelected, (file) => {
+            parseCSV(file, setImportedItems, importedItems,
+              siteSelected,
+              siteMaxDepth ? JSON.parse(siteMaxDepth) : 55,
+              startDate ? JSON.parse(startDate) : '2000-01-01',
+              endDate ? JSON.parse(endDate) : '2040-12-31',
+              startHour ? JSON.parse(startHour) : '00:00',
+              endHour ? JSON.parse(endHour) : '18:00',
+              paramCodes ? JSON.parse(paramCodes)[0].value : '1301');
+            resolve();
+            setErrorMessage(null);
+          }).catch((error) => {
+            setErrorMessage(error);  
+            reject(error);
+          });
+        } catch(error){
+          reject(error);
+        }
+      })
     );
+
+    console.log("promises ", promises);
+
+    try {
+      // Wait for all promises to complete (resolve or reject)
+      await Promise.all(promises);
+    } catch (error) {
+    } finally {
+      // Set loading to false once the promises are all resolved or rejected
+      setLoading(false);
+    }
   };
 
   /**
@@ -185,6 +230,25 @@ export default function ImportPage() {
     setImportedItems(newItems);
   };
 
+  // Display Toast when error occurs
+  useEffect(() => {
+    toast.error(errorMessage, {
+      position: "top-right",
+      autoClose: false,
+      hideProgressBar: true,
+      closeOnClick: true,
+      pauseOnHover: false,
+      draggable: true,
+      progress: undefined,
+      theme: "colored",
+      transition: Bounce,
+      onClose: () => {
+        // This will be triggered when the toast is closed, either by the user or automatically
+        setErrorMessage(null);  // Reset error message to null
+      },
+    });
+  }, [errorMessage]);
+
   // Update the validation boolean
   useEffect(() => {
     const isValid = importedItems.length !== 0 ? true : false;
@@ -209,8 +273,17 @@ export default function ImportPage() {
   return (
     <div className="flex flex-col space-y-6 p-6">
       {/* Error message */}
-      {errorMessage && <p className="text-red-500">Une erreur est survenue : "{errorMessage}"</p>}
-
+      <ToastContainer
+        position="top-right"
+        autoClose={false}
+        newestOnTop={false}
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss={false}
+        draggable
+        theme="colored"
+        transition={Bounce}
+      />
       {/* First Row: Drag-and-Drop Area with button */}
       <div className={`w-full h-40 border-2 border-dashed rounded-lg ${dragging ? 'border-blue-500' : 'border-gray-400'
         } flex items-center`}

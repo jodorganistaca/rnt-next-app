@@ -9,24 +9,33 @@ import { ImportTableRow, ReadTemperatureFileResponse } from '@/types/global';
  * @param setErrorMessage - The setter for the error message state.
  * @param parseCSV - The function that handles CSV parsing.
  */
-export const validateAndParseFile = (file: File, setErrorMessage: React.Dispatch<React.SetStateAction<string | null>>, parseCSV: (file: File) => void) => {
-  // Check that the file has a .txt or .csv extension
-  if (!file.name.endsWith(".txt") && !file.name.endsWith(".csv")) {
-    setErrorMessage("Seuls les fichiers .txt ou.csv sont autorisés.");
-    return;
-  }
+export const validateAndParseFile = (
+  file: File,
+  site: string, 
+  parseCSV: (file: File) => void,) => {
+  return new Promise<void>((resolve, reject) => {
+      // Check that the file has a .txt or .csv extension
+      if (!file.name.endsWith(".txt") && !file.name.endsWith(".csv")) {
+        reject("Seuls les fichiers .txt ou .csv sont autorisés.");
+        return;
+      }
 
-  // Ensure the file name matches the required format: "string_number.txt" or "string_number_(anything).txt"
-  if (!/^[A-Za-z]+\d+_\d+(_[A-Za-z0-9_]+)?\.(txt|csv)$/.test(file.name)) {
-    setErrorMessage("Le nom du fichier doit être sous la forme 'codelac_profondeur.txt' ou 'codelac_profondeur_(texte).txt'.");
-    return;
-  }
+      if (!file.name.split('_')[0].startsWith(site)) {
+        reject(`Seuls les fichiers liés à la station sélectionnée précédemment sont autorisés (commençant par ${site})`);
+        return;
+      }
 
-  // Clear error if valid and parse CSV
-  setErrorMessage(null);
-  parseCSV(file);
+      // Ensure the file name matches the required format: "string_number.txt" or "string_number_(anything).txt"
+      if (!/^[A-Za-z]+\d+_\d+(_[A-Za-z0-9_]+)?\.(txt|csv)$/.test(file.name)) {
+        reject("Le nom du fichier doit être sous la forme 'codelac_profondeur.txt' ou 'codelac_profondeur_(texte).txt'.");
+        return;
+      }
+
+      // Clear error if valid and parse CSV
+      parseCSV(file);
+      resolve();
+  });
 };
-
 /**
  * Parses the provided CSV file, processes the data, and updates the imported items state.
  * This function uploads the file to the server for parsing and then updates the imported items list with the parsed data.
