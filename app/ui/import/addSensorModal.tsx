@@ -1,6 +1,6 @@
 // Imports
 import React, { useState } from "react";
-import { AddSensorModalProps } from "@/types/global";
+import { AddSensorModalProps } from "@/types/import";
 
 /**
  * A modal component for adding a new sensor. It allows the user to input the name of the sensor 

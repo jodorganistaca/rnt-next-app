@@ -1,10 +1,10 @@
 // Imports
 import React, { useState } from "react";
-import { AddSiteComponentProps } from "@/types/global";
+import { AddSiteModalProps } from "@/types/import";
 import { sendEmail } from "@/app/lib/mail";
 
 /**
- * `AddSiteComponent` is a React functional component that provides a form to add a new site with several details.
+ * `AddSiteModal` is a React functional component that provides a form to add a new site with several details.
  * The component includes a modal interface where users can fill out information such as site name, code, latitude, longitude, etc.
  * Once all required fields are filled in, the form sends an email with the site details.
  * 
@@ -13,7 +13,7 @@ import { sendEmail } from "@/app/lib/mail";
  * 
  * @returns JSX.Element - The rendered component with a modal to add a new site.
  */
-export const AddSiteComponent: React.FC<AddSiteComponentProps> = ({ setIsModalSiteOpen }) => {
+export const AddSiteModal: React.FC<AddSiteModalProps> = ({ setIsModalSiteOpen }) => {
 
     // State hooks for storing the input values
     const [showError, setShowError] = useState<boolean>(false);

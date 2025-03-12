@@ -10,8 +10,8 @@ import fetchData from '@/app/lib/station/fetchData';
 const Select = dynamic(() => import('react-select'), { ssr: false });
 import { customSelectStyles } from '../ui/customStyles';
 import { useLayout } from '../layout';
-import { AddSiteComponent } from '../ui/station/addSiteComponent';
-import { AddStationComponent } from '../ui/station/addStationComponent';
+import { AddSiteModal } from '../ui/station/addSiteModal';
+import { AddStationModal } from '../ui/station/addStationModal';
 
 /**
  * Page component that renders a user interface for selecting a site and station,
@@ -202,7 +202,7 @@ export default function StationPage() {
           </div>
           
           {/* Site addition modal */}
-          {isModalSiteOpen && <AddSiteComponent setIsModalSiteOpen={setIsModalSiteOpen}/>}
+          {isModalSiteOpen && <AddSiteModal setIsModalSiteOpen={setIsModalSiteOpen}/>}
 
           {/* Station Selection */}
           <div>
@@ -241,7 +241,7 @@ export default function StationPage() {
         </div>
 
         {/* Station addition modal */}
-        {isModalStationOpen && <AddStationComponent setIsModalStationOpen={setIsModalStationOpen}/>}
+        {isModalStationOpen && <AddStationModal setIsModalStationOpen={setIsModalStationOpen}/>}
 
         {/* Geographical coordinates of the station */}
         <div className="grid grid-cols-2 gap-4 mb-2">

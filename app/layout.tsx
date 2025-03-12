@@ -43,7 +43,7 @@ export default function RootLayout({
           <main className="flex min-h-screen flex-col px-10 py-6 bg-gray-300">
             
             {/* Stepper navigation container */} 
-            <div className='flex justify-center items-center p-4 h-[calc(12vh)]'>
+            <div className='flex justify-center items-center pb-2'>
               <Stepper/>
             </div>
 
@@ -54,7 +54,7 @@ export default function RootLayout({
             </div>
 
             {/* Footer with pagination and copyright */}
-            <div className="flex justify-center align-center w-full p-6 text-white text-center h-[calc(10vh)]">
+            <div className="flex justify-center align-center w-full p-4 text-white text-center">
               <Pagination totalPages={6} isPageValid={isPageValid} />
             </div>
 

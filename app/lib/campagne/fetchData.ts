@@ -1,6 +1,6 @@
 // Imports
 import { useState, useEffect } from 'react';
-import { Producer } from '@/types/global';
+import { Producer } from '@/types/campagne';
 
 /**
  * Custom hook for fetching data from the API related to producers.

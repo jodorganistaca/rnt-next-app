@@ -3,7 +3,7 @@ import React, { useEffect, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { MapComponentProps } from '@/types/global';
+import { MapComponentProps } from '@/types/station';
 
 /**
  * MapComponent renders a Leaflet map with a marker and its popup.

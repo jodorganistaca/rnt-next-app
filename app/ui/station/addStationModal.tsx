@@ -2,19 +2,19 @@
 import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
 const Select = dynamic(() => import('react-select'), { ssr: false });
-import { AddStationComponentProps } from "@/types/global";
+import { AddStationModalProps } from "@/types/import";
 import { customSelectStyles } from '../customStyles';
 import { sendEmail } from "@/app/lib/mail";
 
 /**
- * AddStationComponent is a form used to add a new station. It collects information such as the station's
+ * AddStationModal is a form used to add a new station. It collects information such as the station's
  * geographic coordinates, the date of the first measurement, its activity status, and comments.
  * The component also sends an email upon successful form submission.
  * 
  * @component
- * @param {AddStationComponentProps} props - The props object, which includes the function to close the modal.
+ * @param {AddStationModalProps} props - The props object, which includes the function to close the modal.
  */
-export const AddStationComponent: React.FC<AddStationComponentProps> = ({ setIsModalStationOpen }) => {
+export const AddStationModal: React.FC<AddStationModalProps> = ({ setIsModalStationOpen }) => {
 
     // State hooks for storing the input values
     const [showError, setShowError] = useState<boolean>(false);

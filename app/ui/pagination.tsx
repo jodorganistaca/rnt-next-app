@@ -105,7 +105,7 @@ function PaginationNumber({
   isDisabled: boolean;
 }) {
   const className = clsx(
-    'flex h-[calc(6vh)] w-[calc(3vw)] items-center justify-center text-sm rounded-md text-black ',
+    'flex h-12 w-12 items-center justify-center text-sm rounded-md text-black ',
     {
       'z-10 bg-black border-black text-white': isActive,
       'hover:bg-white hover:text-black': !isActive && position !== 'middle',
@@ -142,7 +142,7 @@ function PaginationArrow({
   isDisabled?: boolean;
 }) {
   const className = clsx(
-    'flex h-[calc(6vh)] w-[calc(10vw)] text-xl font-bold items-center justify-center rounded-md text-black',
+    'flex h-12 w-36 text-lg font-bold items-center justify-center rounded-md text-black',
     {
       'pointer-events-none text-black': isDisabled,
       'hover:bg-white hover:text-black': !isDisabled,
@@ -154,13 +154,13 @@ function PaginationArrow({
   const icon =
     direction === 'left' ? (
         <>
-            <BsArrowLeftCircleFill className="mr-3" size={'calc(2vw)'} />
+            <BsArrowLeftCircleFill className="mr-3" size={20} />
             <p>Précédent</p>        
         </>
     ) : (
         <>
             <p>Suivant</p>
-            <BsArrowRightCircleFill className="ml-3" size={'calc(2vw)'} />
+            <BsArrowRightCircleFill className="ml-3" size={20} />
         </>
     );
 

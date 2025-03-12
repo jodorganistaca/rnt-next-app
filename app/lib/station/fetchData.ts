@@ -1,6 +1,6 @@
 // Imports
 import { useState, useEffect } from 'react';
-import { Site, Station, LastStationDate } from '@/types/global';
+import { Site, Station, LastStationDate } from '@/types/station';
 
 /**
  * Custom hook for fetching data from APIs related to sites, stations, and dates.

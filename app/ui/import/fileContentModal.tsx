@@ -1,5 +1,5 @@
 // Imports
-import { ViewFileContentModalProps } from "@/types/global";
+import { ViewFileContentModalProps } from "@/types/import";
 import React from "react";
 import { DataGrid, GridColDef } from '@mui/x-data-grid';
 import { parseFileContent, decodeBase64ToUTF8 } from "@/app/lib/import/utils";
@@ -41,9 +41,9 @@ export const ViewFileContentModal: React.FC<ViewFileContentModalProps> = ({ setI
     {
       type: 'number', 
       flex: 1, 
-      field: 'value', 
+      field: 'temperature', 
       headerClassName: 'MuiDataGrid-columnHeaders', 
-      headerName: 'Valeur', 
+      headerName: 'Température', 
       align: 'left', 
       headerAlign: 'left'
     }
@@ -56,7 +56,7 @@ export const ViewFileContentModal: React.FC<ViewFileContentModalProps> = ({ setI
         {/* Modal Header */}
         <div className="flex justify-between items-center border-b pb-3">
           <div className="text-center w-full mr-5">
-            <h3 className="text-xl font-semibold">Température du fichier :</h3>
+            <h3 className="text-xl font-semibold">Visualisation du fichier :</h3>
             <h4 className="text-lg italic">{fileName}</h4>
           </div>
           <div className="p-5">
