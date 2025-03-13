@@ -1,3 +1,6 @@
+// Imports
+import { LatLngExpression } from "leaflet";
+
 /**
  * Represents a row in an import table containing metadata about a file and its associated data.
  * 
@@ -131,10 +134,12 @@ export interface AddSiteModalProps {
  * Props for the AddStationModal.
  * 
  * @interface AddStationModalProps
+ * @property {LatLngExpression} sitePosition - The latitude and longitude values of the selected site.
  * @property {Function} setIsModalStationOpen - A function that sets the visibility of the modal. 
  * It takes a boolean value indicating whether the modal should be open (true) or closed (false).
  */
 export interface AddStationModalProps {
+  sitePosition: LatLngExpression;
   setIsModalStationOpen: (value: boolean) => void;
 }
 

@@ -105,7 +105,7 @@ export default function StationPage() {
 
   // Update latitude and longitude when the selected site changes
   useEffect(() => {
-    if (selectedSite) {
+    if (selectedSite && selectedSite.value !== "") {
 
       // Find the selected site by its code_lac
       const site = sites.find((site) => site.code_lac === selectedSite.value);
@@ -125,7 +125,7 @@ export default function StationPage() {
       setPosition([46.227638, 2.213749]);
       sessionStorage.removeItem("latitude_station");
       sessionStorage.removeItem("longitude_station");
-    }
+    } 
   }, [selectedSite]);
 
   // Update the popup content whenever any value changes
@@ -134,12 +134,12 @@ export default function StationPage() {
       <table className="table-auto w-full border-collapse">
         <tbody>
           <tr>
-            <td className="border px-4 py-2 font-bold">Nom du site</td>
+            <td className="border px-4 py-2 font-bold">Code du site</td>
             <td className="border px-4 py-2 text-gray-600">{selectedSite ? selectedSite.value : 'Non sélectionné'}</td>
           </tr>
           <tr>
             <td className="border px-4 py-2 font-bold">Code de la station</td>
-            <td className="border px-4 py-2 text-gray-600">{(selectedStation && selectedStation.value !== "") ? selectedStation.value : 'Non sélectionné'}</td>
+            <td className="border px-4 py-2 text-gray-600">{(selectedStation && selectedStation.value !== "") ? selectedStation.value : 'Aucune station sélectionnée'}</td>
           </tr>
           <tr>
             <td className="border px-4 py-2 font-bold">Date de la dernière donnée bancarisée</td>
@@ -241,7 +241,7 @@ export default function StationPage() {
         </div>
 
         {/* Station addition modal */}
-        {isModalStationOpen && <AddStationModal setIsModalStationOpen={setIsModalStationOpen}/>}
+        {isModalStationOpen && <AddStationModal sitePosition={position} setIsModalStationOpen={setIsModalStationOpen}/>}
 
         {/* Geographical coordinates of the station */}
         <div className="grid grid-cols-2 gap-4 mb-2">
@@ -259,7 +259,7 @@ export default function StationPage() {
               max={90}
               disabled={!(checkboxChecked && selectedStation)}
               onChange={(e) => {
-                // Retrieve the new latitude value if updated
+                // Retrieve the new latitude value
                 const newLatitude = e.target.value ? Number(e.target.value) : null;
 
                 // Update the displayed latitude
@@ -268,7 +268,7 @@ export default function StationPage() {
 
                 // Update the latitude position of the marker
                 if (Array.isArray(position)) {
-                  setPosition([newLatitude !== null ? newLatitude : position[0], position[1]]);
+                  setPosition([newLatitude ? newLatitude : position[0], position[1]]);
                 }
               }}
             />
@@ -287,7 +287,7 @@ export default function StationPage() {
               max={180}
               disabled={!(checkboxChecked && selectedStation)}
               onChange={(e) => {
-                // Retrieve the new longitude value if updated
+                // Retrieve the new longitude value
                 const newLongitude = e.target.value ? Number(e.target.value) : null;
 
                 // Update the displayed longitude

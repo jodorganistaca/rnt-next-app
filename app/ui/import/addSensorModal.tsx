@@ -19,7 +19,13 @@ export const AddSensorModal: React.FC<AddSensorModalProps> = ({ setIsModalSensor
 
     // State hooks for storing the input values
     const [showError, setShowError] = useState<boolean>(false);
-    const [newSensorName, setNewSensorName] = useState<string>();
+    const [sensorManufacturer, setSensorManufacturer] = useState<string>();
+    const [sensorModel, setSensorModel] = useState<string>();
+    const [sensorUnit, setSensorUnit] = useState<string>();
+    const [materialComments, setMaterialComments] = useState<string>();
+    const [sensorMethod, setSensorMethod] = useState<string>();
+    const [sensorPrecision, setSensorPrecision] = useState<string>();
+    const [materialPrecisionComments, setMaterialPrecisionComments] = useState<string>();
 
     return (
         <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
@@ -47,18 +53,105 @@ export const AddSensorModal: React.FC<AddSensorModalProps> = ({ setIsModalSensor
                         <span className="text-red-500">Veuillez remplir tous les champs obligatoires (*)</span>
                     </div>}
 
-                    {/* Name of the sensor */}
+                    {/* Manufacturer of the sensor */}
                     <div className='mb-6'>
-                        <label htmlFor="name_new_site" className="block font-medium text-gray-700">
-                            Nom du capteur <span className="text-red-500">*</span>
+                        <label htmlFor="sensor_manufacturer" className="block font-medium text-gray-700">
+                            Nom du fabriquant du matériel <span className="text-red-500">*</span>
                         </label>
                         <input
                             type="text"
-                            id="name_new_sensor"
-                            value={newSensorName}
-                            placeholder='Entrer un nom de capteur'
-                            className={`mt-1 block w-full p-2 border-2 rounded-md ${newSensorName ? `border-gray-300` : `border-red-500`}`}
-                            onChange={(e) => setNewSensorName(e.target.value)}
+                            id="sensor_manufacturer"
+                            value={sensorManufacturer}
+                            placeholder='ex: ONSET'
+                            className={`mt-1 block w-full p-2 border-2 rounded-md ${sensorManufacturer ? `border-gray-300` : `border-red-500`}`}
+                            onChange={(e) => setSensorManufacturer(e.target.value)}
+                        />
+                    </div>
+
+                    {/* Model of the sensor */}
+                    <div className='mb-6'>
+                        <label htmlFor="sensor_model" className="block font-medium text-gray-700">
+                            Modèle du matériel d’analyse <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="sensor_model"
+                            value={sensorModel}
+                            placeholder='ex : Hobo Water Temp Pro V2'
+                            className={`mt-1 block w-full p-2 border-2 rounded-md ${sensorModel ? `border-gray-300` : `border-red-500`}`}
+                            onChange={(e) => setSensorModel(e.target.value)}
+                        />
+                    </div>
+
+                    {/* Code of the measure unit */}
+                    <div className='mb-6'>
+                        <label htmlFor="sensor_unit" className="block font-medium text-gray-700">
+                            Code Sandre de l’unité de mesure <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="sensor_unit"
+                            value={sensorUnit}
+                            placeholder='Entrer une unité'
+                            className={`mt-1 block w-full p-2 border-2 rounded-md ${sensorUnit ? `border-gray-300` : `border-red-500`}`}
+                            onChange={(e) => setSensorUnit(e.target.value)}
+                        />
+                    </div>
+
+                    {/* Comments on the analysis material */}
+                    <div className='mb-6'>
+                        <label htmlFor="material_comments" className="block font-medium text-gray-700">
+                            Commentaire sur le matériel d’analyse (optionnel)
+                        </label>
+                        <input
+                            type="text"
+                            id="material_comments"
+                            value={materialComments}
+                            className={"mt-1 block w-full p-2 border-2 rounded-md"}
+                            onChange={(e) => setMaterialComments(e.target.value)}
+                        />
+                    </div>
+
+                    {/* Code of the measure method */}
+                    <div className='mb-6'>
+                        <label htmlFor="measure_method" className="block font-medium text-gray-700">
+                            Code Sandre de la méthode de la mesure <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="measure_method"
+                            value={sensorMethod}
+                            placeholder='Entrer une méthode'
+                            className={`mt-1 block w-full p-2 border-2 rounded-md ${sensorMethod ? `border-gray-300` : `border-red-500`}`}
+                            onChange={(e) => setSensorMethod(e.target.value)}
+                        />
+                    </div>
+
+                    {/* Precision of the analysis material */}
+                    <div className='mb-6'>
+                        <label htmlFor="material_precision" className="block font-medium text-gray-700">
+                            Précision du matériel d’analyse <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="number"
+                            id="material_precision"
+                            value={sensorPrecision}
+                            className={`mt-1 block w-full p-2 border-2 rounded-md ${sensorPrecision ? `border-gray-300` : `border-red-500`}`}
+                            onChange={(e) => setSensorPrecision(e.target.value)}
+                        />
+                    </div>
+
+                    {/* Comments on the precision of the analysis material */}
+                    <div className='mb-6'>
+                        <label htmlFor="material_precision_comments" className="block font-medium text-gray-700">
+                            Commentaire sur la précision du matériel d’analyse (optionnel)
+                        </label>
+                        <input
+                            type="text"
+                            id="material_precision_comments"
+                            value={materialPrecisionComments}
+                            className={"mt-1 block w-full p-2 border-2 rounded-md"}
+                            onChange={(e) => setMaterialPrecisionComments(e.target.value)}
                         />
                     </div>
                 </div>
@@ -67,7 +160,7 @@ export const AddSensorModal: React.FC<AddSensorModalProps> = ({ setIsModalSensor
                 <div className="flex justify-center items-center border-t pt-5">
                     <button 
                         onClick={() => {
-                            if (newSensorName) {
+                            if (sensorManufacturer && sensorModel && sensorUnit && sensorMethod && sensorPrecision) {
                                 setShowError(false);
                                 setIsModalSensorOpen(false);
                             } else {

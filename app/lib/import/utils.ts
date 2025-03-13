@@ -62,7 +62,7 @@ export const importAPI = async (
   endDate: string,
   startHour: string,
   endHour: string,
-  paramCodes: string
+  paramCodes: any[]
 ) => {
 
   try {
@@ -76,16 +76,19 @@ export const importAPI = async (
       body: formdata
     };
 
+    // Edit the parameters code
+    const editedParamCodes = paramCodes.map(param => `&param_codes=${param.value}`).join('')
+
     // Send a POST request to the server to process the file and get the parsed data
     const response = await fetch(
-      `${process.env.RAPI_HOST}/2/read_temperature_file?` +
+      `${process.env.RAPI_HOST}/1/read_temperature_file?` +
       `site_name=${site}&` +
       `site_max_depth=${siteMaxDepth}&` +
       `start_date=${startDate}&` +
       `end_date=${endDate}&` +
       `start_hour=${startHour}&` +
-      `end_hour=${endHour}&` +
-      `param_codes=${paramCodes}`, requestOptions);
+      `end_hour=${endHour}` +
+      `${editedParamCodes}`, requestOptions);
 
     // Check if the server response is successful (status 200-299)
     if (!response.ok) {
@@ -273,7 +276,7 @@ export const computeFiles = async (
           endDate ? JSON.parse(endDate) : '2040-12-31',
           startHour ? JSON.parse(startHour) : '00:00',
           endHour ? JSON.parse(endHour) : '18:00',
-          paramCodes ? JSON.parse(paramCodes)[0].value : '1301'
+          paramCodes ? JSON.parse(paramCodes) : '1301'
         );
 
         // Update the progress and the file import state

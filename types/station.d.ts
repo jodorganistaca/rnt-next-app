@@ -54,3 +54,13 @@ export interface MapComponentProps {
     position: LatLngExpression;
     popupContent: string;
 }
+
+/**
+ * Represents the properties expected by the MapComponentModal, which renders a Leaflet map.
+ *
+ * @interface MapComponentModalProps
+ * @property {LatLngExpression} position - The latitude and longitude coordinates for the map's center and marker.
+ */
+export interface MapComponentModalProps {
+    position: LatLngExpression | null;
+}

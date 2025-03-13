@@ -291,6 +291,8 @@ export default function ImportPage() {
                         item.timezone
                       )}
                     </td>
+
+                    {/* Display the selected parameters */}
                     <td className="border-b p-4">{item.parametre}</td>
 
                     {/* Editable sensorSerialNumber */}

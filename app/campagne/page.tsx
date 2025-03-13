@@ -268,10 +268,11 @@ export default function CampagnePage() {
 
               {/* Depth of the new device */}
               <div>
-                <label htmlFor="new_device_depth" className="block font-medium text-gray-700">Profondeur du point de repose</label>
+                <label htmlFor="new_device_depth" className="block font-medium text-gray-700">Profondeur du point de repose (m)</label>
                 <input
                   type="number"
                   id="new_device_depth"
+                  step={0.1}
                   className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
                   value={newDeviceDepth !== null ? newDeviceDepth : ''}
                   onChange={(e) => setNewDeviceDepth(e.target.value ? Number(e.target.value) : null)}

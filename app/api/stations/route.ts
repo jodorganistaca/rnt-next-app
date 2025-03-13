@@ -32,30 +32,29 @@ export async function GET(req: Request): Promise<NextResponse> {
 
         // Request for the stations
         if (reqType === 'station') {
-            query = `SELECT *
-                      FROM thermie.t_station_sta`;
+          query = `SELECT *
+                    FROM thermie.t_station_sta`;
         
         // Request for the last saved data's date
         } else if (reqType === "lastDate") {
-            query = `WITH q AS MATERIALIZED (
-                          SELECT DISTINCT cd_point_eaux_surf, cd_station
-                          FROM t_analyse_ana)
-                      SELECT s.cd_station, max(e.releve_dt_hr_v_mat_ana)
-                      FROM diffusion.vm_evm_pose_releve e
-                      INNER JOIN q ON q.cd_point_eaux_surf = e.pose_cd_point_eaux_surf 
-                      INNER JOIN thermie.t_station_sta s ON s.cd_station = q.cd_station 
-                      GROUP BY s.cd_station`;
+          query = `WITH q AS MATERIALIZED (
+                        SELECT DISTINCT cd_point_eaux_surf, cd_station
+                        FROM t_analyse_ana)
+                    SELECT s.cd_station, max(e.releve_dt_hr_v_mat_ana)
+                    FROM diffusion.vm_evm_pose_releve e
+                    INNER JOIN q ON q.cd_point_eaux_surf = e.pose_cd_point_eaux_surf 
+                    INNER JOIN thermie.t_station_sta s ON s.cd_station = q.cd_station 
+                    GROUP BY s.cd_station`;
         }
 
     // Request for the sites
     } else if (dbName === "plando") {
       query = `SELECT pe.code_lac,
                       pe.nom_lac,
-                      pe.prof_max_pla,
                       pe.lat_pla,
                       pe.long_pla,
-                      pe.cd_station,
                       pe.code_gene,
+                      pe.ms_cd,
                       poly.geom
                 FROM plan_eau pe 
                 INNER JOIN geom.lac_topo_wgs84 poly ON poly.code_lac = pe.code_lac
