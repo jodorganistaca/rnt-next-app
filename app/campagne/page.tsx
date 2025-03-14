@@ -8,6 +8,7 @@ const Select = dynamic(() => import('react-select'), { ssr: false });
 import { customSelectStyles } from "../ui/customStyles";
 import { useLayout } from '../layout';
 import { useRouter } from 'next/navigation';
+import { AddDeviceModal } from '../ui/campagne/addDeviceModal';
 
 /**
  * CampagnePage Component
@@ -61,16 +62,14 @@ export default function CampagnePage() {
   const comments = sessionStorage.getItem("commentaire_station");
 
   // Dynamic state variables to manage selected values and filtered producers
-  const [selectedStartDate, setSelectedStartDate] = useState<string>(startDate ? JSON.parse(startDate) : "2000-01-01");
-  const [selectedEndDate, setSelectedEndDate] = useState<string>(endDate ? JSON.parse(endDate) : "2040-12-31");
-  const [selectedStartHour, setSelectedStartHour] = useState<string>(startHour ? JSON.parse(startHour) : "00:00");
-  const [selectedEndHour, setSelectedEndHour] = useState<string>(endHour ? JSON.parse(endHour) : "00:00");
+  const [selectedStartDate, setSelectedStartDate] = useState<string>(startDate ? JSON.parse(startDate) : "");
+  const [selectedEndDate, setSelectedEndDate] = useState<string>(endDate ? JSON.parse(endDate) : "");
+  const [selectedStartHour, setSelectedStartHour] = useState<string>(startHour ? JSON.parse(startHour) : "");
+  const [selectedEndHour, setSelectedEndHour] = useState<string>(endHour ? JSON.parse(endHour) : "");
   const [selectedParameters, setSelectedParameters] = useState<any>(parameters ? JSON.parse(parameters) : parameterOptions[0]);
   const [newDevice, setNewDevice] = useState<any>({value: "no", label: "Non"});
   const [newDeviceCoordinates, setNewDeviceCoordinates] = useState<any>({value: "yes", label: "Oui"});
-  const [newDeviceLatitude, setNewDeviceLatitude] = useState<number | null>(null);
-  const [newDeviceLongitude, setNewDeviceLongitude] = useState<number | null>(null);
-  const [newDeviceDepth, setNewDeviceDepth] = useState<number | null>(null);
+  const [isModalDeviceOpen, setIsModalDeviceOpen] = useState(false);
   const [selectedSupervisor, setSelectedSupervisor] = useState<any>(supervisor ? JSON.parse(supervisor) : null);
   const [selectedProducer, setSelectedProducer] = useState<any>(producer ? JSON.parse(producer) : null);
   const [availableProducers, setAvailableProducers] = useState<any[]>([]);
@@ -93,11 +92,14 @@ export default function CampagnePage() {
 
   // Update the validation boolean
   useEffect(() => {
-    const isValid = selectedSupervisor && selectedProducer;
-
+    const isValid = (selectedStartDate && selectedStartDate !== "") &&
+                    (selectedEndDate && selectedEndDate !== "") &&
+                    (selectedStartHour && selectedStartHour !== "") &&
+                    (selectedEndHour && selectedEndHour !== "") && 
+                    (selectedSupervisor && selectedProducer);
     // Transfer the validation to the main layout
     setPageValid(isValid);
-  }, [selectedSupervisor, selectedProducer]);
+  }, [selectedStartDate, selectedEndDate, selectedStartHour, selectedEndHour, selectedSupervisor, selectedProducer]);
 
   // Restrict the access of the page
   useEffect(() => {
@@ -108,7 +110,7 @@ export default function CampagnePage() {
     if (userIsNotAuthenticated) {
       router.push('/station');
     }
-  }, []);
+  }, []);  
 
   return (
     <div className="flex items-center justify-center">
@@ -123,8 +125,9 @@ export default function CampagnePage() {
             {/* Period of Start & End */}
             <div className="flex space-x-4">
               <div className="w-1/2">
-                <label htmlFor="start_date" className="block text-gray-700 font-medium">Début de la période d'acquisiton</label>
+                <label htmlFor="start_date" className="block text-gray-700 font-medium">Début de la période d'acquisiton <span className="text-red-500">*</span></label>
                 <input 
+                  required
                   id="start_date"
                   type="date" 
                   className="mt-1 w-full p-2 border rounded-md" 
@@ -136,8 +139,9 @@ export default function CampagnePage() {
                 />
               </div>
               <div className="w-1/2">
-                <label htmlFor="end_date" className="block text-gray-700 font-medium">Fin de la période d'acquisiton</label>
+                <label htmlFor="end_date" className="block text-gray-700 font-medium">Fin de la période d'acquisiton <span className="text-red-500">*</span></label>
                 <input 
+                  required
                   id="end_date"
                   type="date" 
                   className="mt-1 w-full p-2 border rounded-md" 
@@ -153,8 +157,9 @@ export default function CampagnePage() {
             {/* Start Hour & End Hour */}
             <div className="flex space-x-4">
               <div className="w-1/2">
-                <label htmlFor="start_hour" className="block text-gray-700 font-medium">Heure de début (UTC)</label>
+                <label htmlFor="start_hour" className="block text-gray-700 font-medium">Heure de début (UTC) <span className="text-red-500">*</span></label>
                 <input 
+                  required
                   id="start_hour"
                   type="time" 
                   className="mt-1 w-full p-2 border rounded-md" 
@@ -166,8 +171,9 @@ export default function CampagnePage() {
                 />
               </div>
               <div className="w-1/2">
-                <label htmlFor="end_hour" className="block text-gray-700 font-medium">Heure de fin (UTC)</label>
+                <label htmlFor="end_hour" className="block text-gray-700 font-medium">Heure de fin (UTC) <span className="text-red-500">*</span></label>
                 <input 
+                  required
                   id="end_hour"
                   type="time" 
                   className="mt-1 w-full p-2 border rounded-md" 
@@ -234,51 +240,9 @@ export default function CampagnePage() {
             </div>}
 
             {/* Device Used Coordinates */}
-            {(newDevice.value === "yes" && newDeviceCoordinates.value === "no") && <div className="grid grid-cols-3 gap-4">
-              
-              {/* Latitude of the new device */}
-              <div>
-                <label htmlFor="new_device_latitude" className="block font-medium text-gray-700">Latitude du point de repose</label>
-                <input
-                  type="number"
-                  id="new_device_latitude"
-                  className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
-                  value={newDeviceLatitude !== null ? newDeviceLatitude : ''}
-                  step={0.00001}
-                  min={-90}
-                  max={90}
-                  onChange={(e) => setNewDeviceLatitude(e.target.value ? Number(e.target.value) : null)}
-                />
-              </div>
-
-              {/* Longitude of the new device */}
-              <div>
-                <label htmlFor="new_device_longitude" className="block font-medium text-gray-700">Longitude du point de repose</label>
-                <input
-                  type="number"
-                  id="new_device_longitude"
-                  className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
-                  value={newDeviceLongitude !== null ? newDeviceLongitude : ''}
-                  step={0.00001}
-                  min={-180}
-                  max={180}
-                  onChange={(e) => setNewDeviceLongitude(e.target.value ? Number(e.target.value) : null)}
-                />
-              </div>
-
-              {/* Depth of the new device */}
-              <div>
-                <label htmlFor="new_device_depth" className="block font-medium text-gray-700">Profondeur du point de repose (m)</label>
-                <input
-                  type="number"
-                  id="new_device_depth"
-                  step={0.1}
-                  className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
-                  value={newDeviceDepth !== null ? newDeviceDepth : ''}
-                  onChange={(e) => setNewDeviceDepth(e.target.value ? Number(e.target.value) : null)}
-                />
-              </div>
-            </div>}
+            {(newDevice.value === "yes" && newDeviceCoordinates.value === "no") && 
+             <AddDeviceModal setIsModalDeviceOpen={setIsModalDeviceOpen}/>
+            }
 
           </form>
         </div>
@@ -291,7 +255,7 @@ export default function CampagnePage() {
 
             {/* Supervisor */}
             <div>
-              <label htmlFor="select_supervisor" className="block text-gray-700 font-medium">Responsable de l'intervention</label>
+              <label htmlFor="select_supervisor" className="block text-gray-700 font-medium">Responsable de l'intervention <span className="text-red-500">*</span></label>
               <Select
                 id="select_supervisor"
                 className="mt-1 block w-full"
@@ -317,7 +281,7 @@ export default function CampagnePage() {
 
             {/* Producer*/}
             <div>
-              <label htmlFor="select_producer" className="block text-gray-700 font-medium">Producteur des données</label>
+              <label htmlFor="select_producer" className="block text-gray-700 font-medium">Producteur des données <span className="text-red-500">*</span></label>
               <Select
                 id="select_producer"
                 className="mt-1 block w-full"

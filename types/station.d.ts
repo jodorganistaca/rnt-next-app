@@ -48,11 +48,13 @@ export interface LastStationDate {
  * @property {string} selectedSite - The ID or name of the selected site to display on the map.
  * @property {LatLngExpression} position - The latitude and longitude coordinates for the map's center and marker.
  * @property {string} popupContent - The HTML content to display inside the popup on the marker.
+ * @property {Site[]} sites - An array of all available sites to display on the map. Each site includes a unique code, name, and location (latitude and longitude).
  */
 export interface MapComponentProps {
     selectedSite: { value: string, label: string };
     position: LatLngExpression;
     popupContent: string;
+    sites: Site[];
 }
 
 /**

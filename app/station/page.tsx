@@ -429,7 +429,7 @@ export default function StationPage() {
         <h2 className="text-xl font-bold mb-4 text-center">Plan d'eau</h2>
 
         <div className="h-[calc(60vh)] sticky">
-          <MapComponent selectedSite={selectedSite} position={position} popupContent={popupContent} />
+          <MapComponent selectedSite={selectedSite} position={position} popupContent={popupContent} sites={sites} />
         </div>
       </div>
     </div>

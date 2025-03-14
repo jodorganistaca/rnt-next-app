@@ -14,7 +14,7 @@ import { MapComponentProps } from '@/types/station';
  * @param {MapComponentProps} props - The props for the MapComponent.
  * @returns JSX.Element - A Leaflet map containing the marker, popup, and map actions.
  */
-const MapComponent: React.FC<MapComponentProps> = ({ selectedSite, position, popupContent }: MapComponentProps) => {
+const MapComponent: React.FC<MapComponentProps> = ({ selectedSite, position, popupContent, sites }: MapComponentProps) => {
   
     // Reference to the marker, which will be manipulated directly.
     const markerRef = useRef<L.Marker | null>(null);
@@ -74,16 +74,32 @@ const MapComponent: React.FC<MapComponentProps> = ({ selectedSite, position, pop
         return null;
     };
 
-  return (
+    return (
     <MapContainer
         center={position}
         style={{ width: '100%', height: '100%' }}
-    >
+        >
         {/* OpenStreetMap tile layer */}
         <TileLayer
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         attribution="&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors <br> <a href='https://www.flaticon.com/free-icons/gps' title='gps icons'>Gps icons created by Freepik - Flaticon</a>"
         />
+
+        {/* Only render markers if 'sites' is defined, has items, and lat_pla and long_pla are not null */}
+        {sites && sites.length > 0 && sites.map((site) => (
+            // Check that lat_pla and long_pla are valid (not null or undefined)
+            site.lat_pla != null && site.long_pla != null && (
+                <Marker key={site.code_lac} position={[site.lat_pla, site.long_pla]} icon={gpsPinIcon}>
+                    <Popup>
+                        <div>
+                            <strong>{site.nom_lac}</strong>
+                            <br />
+                            <span>Code Lac: {site.code_lac}</span>
+                        </div>
+                    </Popup>
+                </Marker>
+            )
+        ))}
 
         {/* Marker with popup */}
         {(selectedSite && selectedSite.value !== "") && (
