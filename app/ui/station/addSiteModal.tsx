@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import { AddSiteModalProps } from "@/types/import";
 import { sendEmail } from "@/app/lib/mail";
-import MapComponentModal from './mapComponentModal';
+import MapComponentModal from '../mapComponentModal';
 import { LatLngExpression } from 'leaflet';
 
 /**
@@ -242,7 +242,10 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({ setIsModalSiteOpen }
                 </div>
 
                 {/* Modal Footer */}
-                <div className="flex justify-center items-center border-t pt-5">
+                <div className="flex flex-col justify-center items-center border-t pt-5">
+                    <span className="text-red-500 pb-4 text-center">
+                        ⚠️ Cette étape est essentielle pour la bancarisation. Merci de vérifier l’exactitude de ces données et de préciser suffisamment de décimales !
+                    </span>
                     <button 
                         onClick={() => {
                             if (newSiteName && newSiteCode && newSiteSandre && newSiteLatitude && newSiteLongitude && newSiteDate){

@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import { AddDeviceModalProps } from "@/types/campagne";
 import { sendEmail } from "@/app/lib/mail";
-import MapComponentModal from './mapComponentModal';
+import MapComponentModal from "../mapComponentModal";
 import { LatLngExpression } from 'leaflet';
 
 /**
@@ -13,10 +13,11 @@ import { LatLngExpression } from 'leaflet';
  * @param {object} props - Component properties
  * @param {function} props.setIsModalSiteOpen - A function to control the visibility of the modal. 
  * This function is called with a boolean value indicating whether the modal should be open or closed.
+ * @param {function} props.setNewDeviceCoordinates - A function to control the value of the coordinates choice in the Campagne page.
  * 
  * @returns JSX.Element - The rendered modal component for adding a new device.
  */
-export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setIsModalDeviceOpen }) => {
+export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setIsModalDeviceOpen, setNewDeviceCoordinates }) => {
 
     // State hooks for storing the input values
     const [showError, setShowError] = useState<boolean>(false);
@@ -64,10 +65,11 @@ export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setIsModalDevice
                 {/* Modal Header */}
                 <div className="flex justify-between items-center border-b pb-3">
                     <h3 className="text-xl font-semibold">Ajouter un nouveau dispositif</h3>
-                    <button 
+                    <button
                         onClick={() => {
                             setShowError(false);
-                            setIsModalDeviceOpen(false)
+                            setIsModalDeviceOpen(false);
+                            setNewDeviceCoordinates({ value: "yes", label: "Oui" })
                         }}
                         className="text-gray-400 text-xl hover:text-gray-600"
                     >
@@ -77,65 +79,65 @@ export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setIsModalDevice
 
                 {/* Modal Body */}
                 <div className="mt-4 flex space-x-8">
-                    
+
                     {/* Site data inputs */}
-                    <div className='w-1/3'>
+                    <div className='w-1/3 pb-4 flex flex-col justify-center'>
                         {/* Error message if a field is missing */}
                         {showError && <div className="mb-6">
                             <span className="text-red-500">Veuillez remplir tous les champs obligatoires (*)</span>
                         </div>}
 
                         {/* Latitude of the new device */}
-                        <div>
+                        <div className="mb-6">
                             <label htmlFor="new_device_latitude" className="block font-medium text-gray-700">Latitude du point de repose</label>
                             <input
-                            type="number"
-                            id="new_device_latitude"
-                            className={`mt-1 block w-full p-2 border-2 rounded-md ${newDeviceLatitude ? `border-gray-300` : `border-red-500`}`}
-                            value={newDeviceLatitude !== null ? newDeviceLatitude : ''}
-                            step={0.00001}
-                            min={-90}
-                            max={90}
-                            onChange={(e) => {
-                                // Retrieve the new latitude value
-                                const newLatitude = e.target.value ? parseFloat(e.target.value) : null;
+                                type="number"
+                                id="new_device_latitude"
+                                className={`mt-1 block w-full p-2 border-2 rounded-md ${newDeviceLatitude ? `border-gray-300` : `border-red-500`}`}
+                                value={newDeviceLatitude !== null ? newDeviceLatitude : ''}
+                                step={0.00001}
+                                min={-90}
+                                max={90}
+                                onChange={(e) => {
+                                    // Retrieve the new latitude value
+                                    const newLatitude = e.target.value ? parseFloat(e.target.value) : null;
 
-                                // Update the displayed latitude
-                                setNewDeviceLatitude(newLatitude);
+                                    // Update the displayed latitude
+                                    setNewDeviceLatitude(newLatitude);
 
-                                if (newLatitude && newDeviceLongitude) {
-                                    setNewDevicePosition([newLatitude, newDeviceLongitude]);
-                                } else {
-                                    setNewDevicePosition(null);
-                                }
-                            }}
+                                    if (newLatitude && newDeviceLongitude) {
+                                        setNewDevicePosition([newLatitude, newDeviceLongitude]);
+                                    } else {
+                                        setNewDevicePosition(null);
+                                    }
+                                }}
                             />
                         </div>
 
                         {/* Longitude of the new device */}
-                        <div>
+                        <div className="mb-6">
                             <label htmlFor="new_device_longitude" className="block font-medium text-gray-700">Longitude du point de repose</label>
                             <input
-                            type="number"
-                            id="new_device_longitude"
-                            className={`mt-1 block w-full p-2 border-2 rounded-md ${newDeviceLongitude ? `border-gray-300` : `border-red-500`}`}
-                            value={newDeviceLongitude !== null ? newDeviceLongitude : ''}
-                            step={0.00001}
-                            min={-180}
-                            max={180}
-                            onChange={(e) => {
-                                // Retrieve the new longitude value
-                                const newLongitude = e.target.value ? parseFloat(e.target.value) : null;
+                                type="number"
+                                id="new_device_longitude"
+                                className={`mt-1 block w-full p-2 border-2 rounded-md ${newDeviceLongitude ? `border-gray-300` : `border-red-500`}`}
+                                value={newDeviceLongitude !== null ? newDeviceLongitude : ''}
+                                step={0.00001}
+                                min={-180}
+                                max={180}
+                                onChange={(e) => {
+                                    // Retrieve the new longitude value
+                                    const newLongitude = e.target.value ? parseFloat(e.target.value) : null;
 
-                                // Update the displayed longitude
-                                setNewDeviceLongitude(newLongitude);
+                                    // Update the displayed longitude
+                                    setNewDeviceLongitude(newLongitude);
 
-                                if (newDeviceLatitude && newLongitude) {
-                                    setNewDevicePosition([newDeviceLatitude, newLongitude]);
-                                } else {
-                                    setNewDevicePosition(null);
-                                }
-                            }}
+                                    if (newDeviceLatitude && newLongitude) {
+                                        setNewDevicePosition([newDeviceLatitude, newLongitude]);
+                                    } else {
+                                        setNewDevicePosition(null);
+                                    }
+                                }}
                             />
                         </div>
 
@@ -143,26 +145,26 @@ export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setIsModalDevice
                         <div>
                             <label htmlFor="new_device_depth" className="block font-medium text-gray-700">Profondeur du point de repose (m)</label>
                             <input
-                            type="number"
-                            id="new_device_depth"
-                            step={0.1}
-                            className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
-                            value={newDeviceDepth !== null ? newDeviceDepth : ''}
-                            onChange={(e) => setNewDeviceDepth(e.target.value ? Number(e.target.value) : null)}
+                                type="number"
+                                id="new_device_depth"
+                                step={0.1}
+                                className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
+                                value={newDeviceDepth !== null ? newDeviceDepth : ''}
+                                onChange={(e) => setNewDeviceDepth(e.target.value ? Number(e.target.value) : null)}
                             />
                         </div>
 
                     </div>
-                            
+
                     {/* Map for the latitude and longitude selection */}
-                    <div className='w-2/3 sticky pb-4'>
+                    <div className='w-2/3 sticky min-h-[calc(50vh)] pb-4'>
                         <MapComponentModal position={newDevicePosition} />
                     </div>
                 </div>
 
                 {/* Modal Footer */}
                 <div className="flex justify-center items-center border-t pt-5">
-                <button 
+                    <button
                         onClick={() => {
                             if (newDeviceLatitude && newDeviceLongitude && newDeviceDepth) {
                                 setShowError(false);
@@ -176,7 +178,7 @@ export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setIsModalDevice
                             } else {
                                 setShowError(true);
                             }
-                        }} 
+                        }}
                         className="bg-gray-300 text-black text-xl hover:text-white py-3 px-5 rounded-md font-semibold"
                     >
                         Valider
@@ -184,4 +186,4 @@ export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setIsModalDevice
                 </div>
             </div>
         </div>);
-    }
+}
