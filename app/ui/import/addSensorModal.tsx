@@ -3,8 +3,10 @@ import React, { useState } from "react";
 import { AddSensorModalProps } from "@/types/import";
 
 /**
- * A modal component for adding a new sensor. It allows the user to input the name of the sensor 
- * and provides validation to ensure that the name field is not empty.
+ * `AddSensorModal` is a React functional component that provides a modal interface for adding a new sensor. 
+ * The form inside the modal allows users to input details such as the sensor manufacturer, model, unit, 
+ * method and precision with additional comments. 
+ * When the form is completed, an email is sent with the provided details.
  * 
  * @component AddSensorModal
  * 
@@ -12,20 +14,19 @@ import { AddSensorModalProps } from "@/types/import";
  * @param {function} props.setIsModalSensorOpen - A function to control the visibility of the modal. 
  * It is used to close the modal when the user submits or cancels.
  * 
- * @returns JSX.Element - The rendered modal component, including a header, body (with input for sensor name), 
- * and footer with a validation button.
+ * @returns JSX.Element - The rendered modal component for adding a new sensor.
  */
 export const AddSensorModal: React.FC<AddSensorModalProps> = ({ setIsModalSensorOpen }) => {
 
     // State hooks for storing the input values
     const [showError, setShowError] = useState<boolean>(false);
-    const [sensorManufacturer, setSensorManufacturer] = useState<string>();
-    const [sensorModel, setSensorModel] = useState<string>();
-    const [sensorUnit, setSensorUnit] = useState<string>();
-    const [materialComments, setMaterialComments] = useState<string>();
-    const [sensorMethod, setSensorMethod] = useState<string>();
-    const [sensorPrecision, setSensorPrecision] = useState<string>();
-    const [materialPrecisionComments, setMaterialPrecisionComments] = useState<string>();
+    const [sensorManufacturer, setSensorManufacturer] = useState<string>("");
+    const [sensorModel, setSensorModel] = useState<string>("");
+    const [sensorUnit, setSensorUnit] = useState<string>("");
+    const [materialComments, setMaterialComments] = useState<string>("");
+    const [sensorMethod, setSensorMethod] = useState<string>("");
+    const [sensorPrecision, setSensorPrecision] = useState<string>("");
+    const [materialPrecisionComments, setMaterialPrecisionComments] = useState<string>("");
 
     return (
         <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">

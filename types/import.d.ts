@@ -7,28 +7,28 @@ import { LatLngExpression } from "leaflet";
  * @interface ImportTableRow
  * 
  * @property {string} fileName - The name of the file being imported.
- * @property {number | null} profondeur - The depth level of the data (e.g., measurement depth or hierarchy level).
+ * @property {string} profondeur - The depth level of the data (e.g., measurement depth or hierarchy level).
  * @property {string} startDate - The start date of the data or file processing in ISO 8601 format.
  * @property {string} endDate - The end date of the data or file processing in ISO 8601 format.
  * @property {string} timezone - The timezone in which the data or file was generated or processed.
- * @property {string[]} parametre - The parameter(s) associated with the data in the file.
+ * @property {string} parametre - The parameter(s) associated with the data in the file.
  * @property {string} sensorSerialNumber - The serial number of the sensor used to collect the data.
  * @property {string} sensorModel - The model of the sensor used to collect the data.
- * @property {string} testDeviation - Any deviation found during the testing phase of the data.
+ * @property {boolean} testDeviation - Presence or absence of a deviation test.
  * @property {string} detectedErrors - Errors detected during the import or processing of the file.
  * @property {string} fileContent - A string representation of the content of the file.
  * @property {DateErrorDetail[]} fileErrors - A list of detailed errors related to the file's data, represented by DateErrorDetail objects.
  */
 export interface ImportTableRow {
   fileName: string;
-  profondeur: number | null;
+  profondeur: string;
   startDate: string;
   endDate: string;
   timezone: string;
-  parametre: string[];
+  parametre: string;
   sensorSerialNumber: string;
   sensorModel: string;
-  testDeviation: string;
+  testDeviation: boolean;
   detectedErrors: string;
   fileContent: string;
   fileErrors: DateErrorDetail[];
@@ -43,9 +43,9 @@ export interface ImportTableRow {
  * @property {number[]} depth_m - The depth (in meters) extracted from the file.
  * @property {string[]} start_date - The start date of the recorded data in ISO format (YYYY-MM-DD).
  * @property {string[]} end_date - The end date of the recorded data in ISO format (YYYY-MM-DD).
+ * @property {string[]} timezone - The timezone associated with the data.
  * @property {string[]} param - The measured parameter (e.g., Temperature).
  * @property {string[]} SN - The sensor's serial number.
- * @property {string[]} TD - The test deviation result (e.g., "Oui" or "Non").
  * @property {string[]} errors - A list of detected errors in the file.
  * @property {string[]} output_filename - The name of the processed file.
  * @property {string[]} content_formated - The Base64-encoded content of the formatted file.
@@ -57,9 +57,9 @@ export interface ReadTemperatureFileResponse {
   depth_m: number[];
   start_date: string[];
   end_date: string[];
+  timezone: string[];
   param: string[];
   SN: string[];
-  TD: string[];
   errors: string[];
   output_filename: string[];
   content_formated: string[];
@@ -89,11 +89,15 @@ interface DateErrorDetail {
  * @property {React.Dispatch<React.SetStateAction<boolean>>} setIsModalOpen - Function to set the modal's open/closed state.
  * @property {string} fileContent - The Base64-encoded file content to be displayed.
  * @property {string} fileName - The name of the file.
+ * @property {string} dataType - The type of data represented.
+ * @property {string} timeZone - The time zone of the file.
  */
 export interface ViewFileContentModalProps {
   setIsModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
   fileContent: string;
   fileName: string;
+  dataType: string;
+  timeZone: string;
 }
 
 /**
@@ -158,3 +162,17 @@ export interface ErrorTypeMap {
   format: string[];
   exist: string[];
 };
+
+/**
+ * Props for the AddDeviationTestModal.
+ * 
+ * @interface AddDeviationTestModal
+ * @property {Function} setIsModalDeviationTestOpen - A function that sets the visibility of the modal.
+ * @param {Partial<ImportTableRow>} editedRow - The current edited row data.
+ * @param {React.Dispatch<React.SetStateAction<Partial<ImportTableRow>>} setEditedRow - State setter to update the edited row data.
+ */
+export interface AddDeviationTestModalProps {
+  setIsModalDeviationTestOpen: (value: boolean) => void;
+  editedRow: Partial<ImportTableRow>,
+  setEditedRow: React.Dispatch<React.SetStateAction<Partial<ImportTableRow>>>,
+}

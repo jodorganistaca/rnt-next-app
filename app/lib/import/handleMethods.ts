@@ -22,7 +22,6 @@ export const handleDragOut = (e: React.DragEvent, setDragging: React.Dispatch<Re
     setDragging(false);
 };
 
-
 /**
  * Handles the drop event for files.
  * Processes the files dropped into the drop zone, validates, parses and updates the state.
@@ -77,7 +76,6 @@ export const handleDrop = async (
         setProgress, setImportedItems, setErrorTypeMessage, setErrorSiteMessage,
         setErrorFormatMessage, setErrorExistMessage, setValidMessage, setLoading);
 };
-
 
 /**
  * Triggers the file input dialog when the import button is clicked.
@@ -189,20 +187,34 @@ export const handleSaveClick = (
  * @param {keyof ImportTableRow} key - The field being updated.
  * @param {Partial<ImportTableRow>} editedRow - The current edited row data.
  * @param {React.Dispatch<React.SetStateAction<Partial<ImportTableRow>>} setEditedRow - State setter to update the edited row data.
- * @param {React.Dispatch<React.SetStateAction<boolean>>} setIsModalSensorOpen - State setter to manage the sensor model modal visibility.
+ * @param {React.Dispatch<React.SetStateAction<boolean>>} setIsModalOpen - State setter to manage the creation modal visibility.
  */
 export const handleInputChange = (
     e: any, 
     key: keyof ImportTableRow, 
     editedRow: Partial<ImportTableRow>, 
     setEditedRow: React.Dispatch<React.SetStateAction<Partial<ImportTableRow>>>, 
-    setIsModalSensorOpen: React.Dispatch<React.SetStateAction<boolean>>
+    setIsModalOpen?: React.Dispatch<React.SetStateAction<boolean>>,
 ) => {
-    setEditedRow({ ...editedRow, [key]: e ? e.target ? e.target.value : e.value : "" });
+    // Edit the sensor model value
+    if (key === 'sensorModel') {
+        setEditedRow({ ...editedRow, [key]: e.value });
 
-    // Opens a modal for the sensor model edition
-    if (key === 'sensorModel' && e && e.value === "") {
-        setIsModalSensorOpen(true);
+        // Open a modal for the sensor model creation 
+        if (setIsModalOpen && e.value === "") {
+            setIsModalOpen(true);
+        }
+    // Edit the deviation test checkbox value
+    } else if (key === 'testDeviation') {
+        setEditedRow({ ...editedRow, [key]: e.target.checked });
+
+        // Open a modal for the deviation test creation 
+        if (setIsModalOpen && e.target.checked) {
+            setIsModalOpen(true);
+        }
+    // Other fields
+    } else {
+        setEditedRow({ ...editedRow, [key]: e.target.value });
     }
 };
 
@@ -226,19 +238,29 @@ export const handleDeleteRow = (
  * Handles opening the modal with the decoded file content.
  * @param {string} filename - The name of the file being displayed.
  * @param {string} content - The content of the file.
+ * @param {string} parameter - The parameter of the row.
+ * @param {string} timezone - The timezone of the file.
  * @param {React.Dispatch<React.SetStateAction<string>>} setFileName - State setter for the file name.
  * @param {React.Dispatch<React.SetStateAction<string>>} setFileContent - State setter for the file content.
+ * @param {React.Dispatch<React.SetStateAction<string>>} setDataType - State setter for the parameter of the row.
+ * @param {React.Dispatch<React.SetStateAction<string>>} setTimeZone - State setter for the timezone of the file.
  * @param {React.Dispatch<React.SetStateAction<boolean>>} setIsModalFileOpen - State setter to manage the file content modal visibility.
  */
 export const openFileContentModal = (
     filename: string,
     content: string,
+    parameter: string,
+    timezone: string,
     setFileName: React.Dispatch<React.SetStateAction<string>>,
     setFileContent: React.Dispatch<React.SetStateAction<string>>,
+    setDataType: React.Dispatch<React.SetStateAction<string>>,
+    setTimeZone: React.Dispatch<React.SetStateAction<string>>,
     setIsModalFileOpen: React.Dispatch<React.SetStateAction<boolean>>
 ) => {
     setFileName(filename);
     setFileContent(content);
+    setDataType(parameter);
+    setTimeZone(timezone);
     setIsModalFileOpen(true);
 };
 

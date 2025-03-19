@@ -16,15 +16,26 @@ import { parseFileContent, decodeBase64ToUTF8 } from "@/app/lib/import/utils";
  * It is used to close the modal when the user clicks the close button.
  * @param {string} props.fileContent - The Base64 encoded string of the file content to be decoded and displayed.
  * @param {string} props.fileName - The name of the file being displayed in the modal.
+ * @param {string} props.dataType - The type of data being displayed.
+ * @param {string} props.timeZone - The timezone associated with the file.
  * 
  * @returns {JSX.Element} The rendered modal component, including a header with the file name, 
  * a data grid displaying the file content, and a close button.
  */
-export const ViewFileContentModal: React.FC<ViewFileContentModalProps> = ({ setIsModalOpen, fileContent, fileName }) => {
+export const ViewFileContentModal: React.FC<ViewFileContentModalProps> = ({ setIsModalOpen, fileContent, fileName, dataType, timeZone }) => {
 
   // Parse the file content
   const decodedContent = decodeBase64ToUTF8(fileContent);
-  const csvData = parseFileContent(decodedContent);
+  const csvData = parseFileContent(decodedContent, dataType);
+
+  // Correspondances of the parameters names and codes
+  const parameterDict: { [key: string]: any } = {};
+  parameterDict['1301'] = 'Température';
+  parameterDict['7520'] = 'Pression';
+  parameterDict['1311'] = 'Oxygène dissous';
+  parameterDict['1312'] = 'Taux de saturation en oxygène';
+  parameterDict['9079'] = 'Intensité lumineuse';
+  parameterDict['0000'] = 'Conductivité';
 
   // Create the columns for the Data Grid Component
   const columns: GridColDef<(typeof csvData)[number]>[] = [
@@ -41,13 +52,27 @@ export const ViewFileContentModal: React.FC<ViewFileContentModalProps> = ({ setI
     {
       type: 'number', 
       flex: 1, 
-      field: 'temperature', 
+      field: 'value', 
       headerClassName: 'MuiDataGrid-columnHeaders', 
-      headerName: 'Température', 
+      headerName: parameterDict[dataType], 
       align: 'left', 
       headerAlign: 'left'
     }
   ];
+  
+  // Add another column if the timezone of the original file is not UTC
+  if (timeZone !== 'UTC') {
+    columns.unshift({
+      type: 'date', 
+      flex: 1, 
+      field: 'dateRaw', 
+      headerClassName: 'MuiDataGrid-columnHeaders', 
+      headerName: `Date et Heure (${timeZone})`, 
+      align: 'left', 
+      headerAlign: 'left', 
+      valueFormatter: (value: Date) => {return `${value.toLocaleString()}`}
+    })
+  }
 
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
