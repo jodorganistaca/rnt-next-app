@@ -195,8 +195,8 @@ export const AddSiteComponent: React.FC<AddSiteComponentProps> = ({ setIsModalSi
                                 setShowError(false);
                                 setIsModalSiteOpen(false);
                                 sendEmail({
-                                    email: "alexandre.vergnaud@inrae.fr",
-                                    sendTo: "alexandre.vergnaud@inrae.fr",
+                                    email: sessionStorage.get("user_mail"),
+                                    sendTo: "thermie-pe-aix@inrae.fr",
                                     subject: "Demande d'ajout d'un site",
                                     text: emailTemplate(newSiteName, newSiteCode, newSiteSandre, newSiteLatitude, newSiteLongitude, newSiteDate)
                                 })
