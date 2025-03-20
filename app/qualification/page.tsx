@@ -6,6 +6,29 @@ import { getFiles, createFileFromPath, computeDailyMeans } from "../lib/qualific
 import Papa from 'papaparse';
 import HighchartsTimeline from "../ui/qualification/timelinePlot";
 
+/**
+ * `QualificationPage` is a React component responsible for automating the qualification process of temperature data files.
+ * It retrieves `.txt` files, processes them, and displays a progress bar along with a temperature timeline graph.
+ *
+ * **Key Functionalities:**
+ * - Automatically retrieves `.txt` files and converts them into `File` objects.
+ * - Sends each file to a server for qualification (commented out for now).
+ * - Parses and processes CSV data within the `.txt` files using `Papa.parse`.
+ * - Computes and displays daily mean temperature values using `HighchartsTimeline`.
+ * - Provides a visual progress bar to indicate the qualification process.
+ *
+ * **Workflow:**
+ * 1. Retrieves file paths using `getFiles()`.
+ * 2. Iterates through the files:
+ *    - Converts each file to a `File` object.
+ *    - Parses and structures CSV data.
+ *    - Computes daily means from the data.
+ *    - Updates the progress bar dynamically.
+ * 3. Renders a progress bar and an interactive graph.
+ * 
+ * @returns JSX.Element - The rendered qualification page containing a progress bar and a Highcharts timeline graph.
+ */
+
 export default function QualificationPage() {
 
     // State for th eprogress of the qualification
@@ -104,7 +127,7 @@ export default function QualificationPage() {
 
                     // Process the data to compute daily means
                     const dailyMeans = await computeDailyMeans(typedData);
-                    setDailyMeans(dailyMeans);
+                    setDailyMeans((prev) => [...(prev || []), ...dailyMeans]);
                 },
             });
         }

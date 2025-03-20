@@ -31,84 +31,73 @@ const HighchartsTimeline: React.FC<HighchartsTimelineProps> = ({
 }) => {
     const series: any[] = [];
 
-    // Create series for the full timeline (all data)
+    // Base Timeline (all data)
     series.push({
-        name: 'Tout',
+        name: "Tout",
         data: df_daily_mean.map((row) => ({
-            x: new Date(row.day_UTC).getTime(),  // Convert UTC to timestamp
-            y: row.mean_val,  // Use `mean_val` for the y-axis
+            x: new Date(row.day_UTC).getTime(), // Convert date to timestamp
+            y: row.depth_m, // Use negative depth for correct visualization
         })),
-        type: 'line',
-        color: '#666666',  // Grey color for the full timeline
-        lineWidth: 1,  // Default line width for this series
-        showInLegend: false,  // Hide from the legend
+        type: "scatter",
+        color: "#666666",
+        marker: { enabled: true, radius: 3 },
+        showInLegend: false,
     });
 
-    // Create series for the outliers, repetitions, etc.
-    series.push({
-        name: 'Hors bornes',
-        data: df_daily_mean
-            .filter((row) => row.outlier !== 0)
-            .map((row) => ({
-                x: new Date(row.day_UTC).getTime(),
-                y: row.mean_val, // Use the `mean_val` for y-axis
-            })),
-        type: 'line',
-        color: outlier_colour,
-    });
+    // Define anomalies
+    const anomalies = [
+        { name: "Hors bornes", key: "outlier", color: outlier_colour },
+        { name: "Négative", key: "negative", color: negative_colour },
+        { name: "Répétition", key: "repetition", color: repetition_colour },
+        { name: "Variation brutale", key: "roc", color: roc_colour },
+    ];
 
-    series.push({
-        name: 'Negative',
-        data: df_daily_mean
-            .filter((row) => row.negative !== 0)
-            .map((row) => ({
-                x: new Date(row.day_UTC).getTime(),
-                y: row.mean_val,
-            })),
-        type: 'line',
-        color: negative_colour,
+    // Add each anomaly as a separate series
+    anomalies.forEach(({ name, key, color }) => {
+        series.push({
+            name,
+            data: df_daily_mean
+                .filter((row) => row[key as keyof DailyMean] !== 0)
+                .map((row) => ({
+                    x: new Date(row.day_UTC).getTime(),
+                    y: row.depth_m, // Negative depth for proper orientation
+                })),
+            type: "scatter",
+            color,
+            marker: { enabled: true, radius: 4 },
+        });
     });
-
-    series.push({
-        name: 'Répétition',
-        data: df_daily_mean
-            .filter((row) => row.repetition !== 0)
-            .map((row) => ({
-                x: new Date(row.day_UTC).getTime(),
-                y: row.mean_val,
-            })),
-        type: 'line',
-        color: repetition_colour,
-    });
-
-    series.push({
-        name: 'Variation brutale',
-        data: df_daily_mean
-            .filter((row) => row.roc !== 0)
-            .map((row) => ({
-                x: new Date(row.day_UTC).getTime(),
-                y: row.mean_val,
-            })),
-        type: 'line',
-        color: roc_colour,
-    });
-
     // Calculate depths for y-axis based on unique depths
-    const all_depths = [0, ...df_daily_mean.map((row) => row.depth_m), ...df_daily_mean.map((row) => row.site_max_depth)];
-    console.log(all_depths);
+    const validDepths = df_daily_mean
+    .map(row => row.site_max_depth)
+    .filter(depth => typeof depth === 'number' && !isNaN(depth));
+
+    const maxDepth = validDepths.length > 0 ? Math.max(...validDepths) : 0;    const minDepth = 0; // Set to zero for correct scaling
+
     const options: Highcharts.Options = {
         title: { text: 'Interactive Error Timeline' },
+        chart: {
+            zooming: {
+                type: 'xy', // Allows zooming both horizontally and vertically
+            }
+        },
         xAxis: {
             type: 'datetime',
             labels: { format: '{value:%d/%m/%Y}' },
+            zoomEnabled: true, // Enable zooming on both axes
         },
         yAxis: {
             title: { text: 'Profondeur (m)' },
-            reversed: true,  // Inverts the depth axis
-            lineColor: 'black',  // Changed from 'linecolor' to 'lineColor' to match the API
+            reversed: false, // Do NOT reverse; instead, adjust min/max
+            min: minDepth, // Ensures 0 is at the bottom
+            max: maxDepth, // Ensures site_max_depth is at the top
+            tickPositions: [maxDepth, ...df_daily_mean.map(row => row.depth_m), minDepth], // Ensure correct depth placement
+            lineColor: 'black',
             tickWidth: 2,
-            tickColor: "black",  // Changed from 'tickcolor' to 'tickColor' to match the API
-            tickPosition: "outside",  // Changed 'tick' to 'tickPosition' for correct usage
+            tickColor: "black",
+            tickPosition: "outside",
+            gridLineWidth: 1,
+            zoomEnabled: true, // Enable zooming on both axes
         },
         tooltip: {
             shared: true,
