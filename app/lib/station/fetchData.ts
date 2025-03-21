@@ -1,6 +1,6 @@
 // Imports
 import { useState, useEffect } from 'react';
-import { Site, Station, LastStationDate } from '@/types/station';
+import { Site, SiteThermie, Station, LastStationDate } from '@/types/station';
 
 /**
  * Custom hook for fetching data from APIs related to sites, stations, and dates.
@@ -15,10 +15,11 @@ import { Site, Station, LastStationDate } from '@/types/station';
  * 
  * If the fetch requests fail, an error message will be logged to the console.
  * 
- * @returns Object - An object containing the fetched data:
+ * @returns Object - An object containing the fetched data and a loading state:
  *   - `sites`: An array of site data.
  *   - `stations`: An array of station data.
  *   - `dates`: An array of last station date data.
+ *   - `isLoading`: A boolean representing the loading state.
  */
 const fetchData = () => {
     // State hooks to store fetched data
@@ -30,29 +31,56 @@ const fetchData = () => {
     useEffect(() => {
         // Function to fetch data from the APIs
         const fetchAPIs = async () => {
-        try {
-            // Fetching site data
-            const sitesResponse = await fetch('/api/stations');
-            const sitesData: Site[] = await sitesResponse.json();
-            setSites(sitesData);
-            
-            // Fetching station data
-            const stationsResponse = await fetch('/api/stations?db=thermie&type=station');
-            const stationsData: Station[] = await stationsResponse.json();
-            setStations(stationsData);
+            try {
+                // Fetching site data from plando
+                const sitesResponse = await fetch('/api/stations');
+                if (!sitesResponse.ok) {
+                    throw `${sitesResponse.statusText}`;
+                }
+                const sitesData: Site[] = await sitesResponse.json();
 
-            // Fetching last station date data
-            const datesResponse = await fetch('/api/stations?db=thermie&type=lastDate');
-            const datesData: LastStationDate[] = await datesResponse.json();
-            setDates(datesData);
+                // Fetching site data from thermie
+                const sitesThermieResponse = await fetch('/api/stations?db=thermie&type=site');
+                if (!sitesThermieResponse.ok) {
+                    throw `${sitesThermieResponse.statusText}`;
+                }
+                const sitesThermieData: SiteThermie[] = await sitesThermieResponse.json();
 
-            // Unset loading state
-            setIsLoading(false);
-        } catch (error) {
-            console.error("Error fetching data:", error);
-        }
+                // Create the union between the two databases for the sites
+                sitesThermieData.forEach((site) => {
+                    sitesData.push({
+                        code_lac: site.cd_entite_hydro,
+                        nom_lac: site.nom_entite_hydro,
+                        lat_pla: null, 
+                        long_pla: null,
+                        prof_max_pla: null
+                    })
+                });
+                setSites(sitesData);
+
+                // Fetching station data
+                const stationsResponse = await fetch('/api/stations?db=thermie&type=station');
+                if (!stationsResponse.ok) {
+                    throw `${stationsResponse.statusText}`;
+                }
+                const stationsData: Station[] = await stationsResponse.json();
+                setStations(stationsData);
+
+                // Fetching last station date data
+                const datesResponse = await fetch('/api/stations?db=thermie&type=lastDate');
+                if (!datesResponse.ok) {
+                    throw `${datesResponse.statusText}`;
+                }
+                const datesData: LastStationDate[] = await datesResponse.json();
+                setDates(datesData);
+
+                // Unset loading state
+                setIsLoading(false);
+            } catch (error) {
+                console.error("Error fetching data:", error);
+            }
         };
-        
+
         // Trigger the fetching of data on mount
         fetchAPIs();
     }, []);

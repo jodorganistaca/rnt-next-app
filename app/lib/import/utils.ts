@@ -70,7 +70,7 @@ export const importAPI = async (
   file: File,
   setImportedItems: React.Dispatch<React.SetStateAction<ImportTableRow[]>>,
   site: string,
-  siteMaxDepth: number,
+  siteMaxDepth: number | null,
   startDate: string,
   endDate: string,
   startHour: string,
@@ -96,7 +96,7 @@ export const importAPI = async (
     const response = await fetch(
       `${process.env.RAPI_HOST}/1/read_temperature_file?` +
       `site_name=${site}&` +
-      `site_max_depth=${siteMaxDepth}&` +
+      `${siteMaxDepth ? `site_max_depth=${siteMaxDepth}&` : ""}` +
       `start_date=${startDate}&` +
       `end_date=${endDate}&` +
       `start_hour=${startHour}&` +
@@ -140,7 +140,7 @@ export const importAPI = async (
           parametre: p,
           sensorSerialNumber: result.SN[0],
           testDeviation: false,
-          sensorModel: "LGR",
+          sensorModel: "",
           detectedErrors: result.df_date_errors.length > 0 ? "Oui" : "Non",
           fileContent: result.content_formated[0],
           fileErrors: result.df_date_errors || [],
@@ -366,7 +366,7 @@ export const computeFiles = async (
 
         // Parse the file otherwise
         await importAPI(file, setImportedItems, siteSelected,
-          siteMaxDepth ? JSON.parse(siteMaxDepth) : 55,
+          siteMaxDepth ? JSON.parse(siteMaxDepth) : null,
           startDate ? JSON.parse(startDate) : '',
           endDate ? JSON.parse(endDate) : '',
           startHour ? JSON.parse(startHour) : '',

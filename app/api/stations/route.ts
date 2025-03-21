@@ -22,48 +22,70 @@ export async function GET(req: Request): Promise<NextResponse> {
     const reqType = url.searchParams.get('type') || '';
 
     // Get the appropriate database pool based on the 'db' parameter
-    const pool = getPool("bd_"+dbName);
+    const pool = getPool("bd_" + dbName);
 
     // Define the query variable
     let query = '';
 
-    // Adjust query based on the selected database ('dbName')
-    if (dbName === "thermie") {
+    // Adjust query based on the selected database
+    switch (dbName) {
+      // Thermie database
+      case "thermie":
+        switch (reqType) {
+          // Request for the sites
+          case 'site':
+            query = `SELECT DISTINCT tss.cd_entite_hydro, cd_gen_entite_hydro, nom_entite_hydro
+                      FROM t_station_sta tss
+                      LEFT JOIN t_entite_hydro_ehy tehe ON tehe.cd_entite_hydro = tss.cd_entite_hydro
+                      WHERE cd_milieu = '3'`;
+            break;
 
-        // Request for the stations
-        if (reqType === 'station') {
-          query = `SELECT *
-                    FROM thermie.t_station_sta`;
-        
-        // Request for the last saved data's date
-        } else if (reqType === "lastDate") {
-          query = `WITH q AS MATERIALIZED (
+          // Request for the stations
+          case 'station':
+            query = `SELECT tss.cd_station, ST_X(ST_Transform(
+                        ST_Point(tss.coord_x::numeric, tss.coord_y::numeric, srid.cd_epsg::int), 4326
+                      )) AS long_station, ST_Y(ST_Transform(
+                        ST_Point(tss.coord_x::numeric, tss.coord_y::numeric, srid.cd_epsg::int), 4326
+                      )) AS lat_station
+                      FROM t_station_sta tss
+                      LEFT JOIN sandre.v_srid_cdproj_sandre_nsa022 srid ON srid.cd_proj = tss.type_proj`;
+            break;
+
+          // Request for the last saved data's date
+          case "lastDate":
+            query = `WITH q AS MATERIALIZED (
                         SELECT DISTINCT cd_point_eaux_surf, cd_station
-                        FROM t_analyse_ana)
-                    SELECT s.cd_station, max(e.releve_dt_hr_v_mat_ana)
-                    FROM diffusion.vm_evm_pose_releve e
-                    INNER JOIN q ON q.cd_point_eaux_surf = e.pose_cd_point_eaux_surf 
-                    INNER JOIN thermie.t_station_sta s ON s.cd_station = q.cd_station 
-                    GROUP BY s.cd_station`;
-        }
+                        FROM t_analyse_ana
+                      )
+                      SELECT s.cd_station, max(e.releve_dt_hr_v_mat_ana)
+                      FROM diffusion.vm_evm_pose_releve e
+                      INNER JOIN q ON q.cd_point_eaux_surf = e.pose_cd_point_eaux_surf 
+                      INNER JOIN thermie.t_station_sta s ON s.cd_station = q.cd_station 
+                      GROUP BY s.cd_station`;
+            break;
+        };
+        break;
 
-    // Request for the sites
-    } else if (dbName === "plando") {
-      query = `SELECT pe.code_lac,
-                      pe.nom_lac,
-                      pe.lat_pla,
-                      pe.long_pla,
-                      pe.code_gene,
-                      pe.ms_cd,
-                      poly.geom
+      // Plando database
+      case "plando":
+        query = `SELECT pe.code_lac,
+                  pe.nom_lac,
+                  pe.prof_max_pla,
+                  pe.lat_pla,
+                  pe.long_pla,
+                  pe.prof_max_pla,
+                  pe.cd_station,
+                  pe.code_gene,
+                  poly.geom
                 FROM plan_eau pe 
                 INNER JOIN geom.lac_topo_wgs84 poly ON poly.code_lac = pe.code_lac
                 ORDER BY nom_lac ASC`;
+        break;
     }
 
     // Execute the query and fetch the results
     const result = await pool.query(query);
-    
+
     // Check the results
     if (result && result.rows) {
       console.log("Données récupérées");

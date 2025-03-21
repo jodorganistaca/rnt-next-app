@@ -118,9 +118,15 @@ export interface ViewFileErrorModalProps {
  * @interface AddSensorModal
  * @property {Function} setIsModalSensorOpen - A function that sets the visibility of the modal. 
  * It takes a boolean value indicating whether the modal should be open (true) or closed (false).
+ * @property {Unit[]} units - An array of all available units to display on the dropdown. 
+ * @property {Method[]} methods - An array of all available methods to display on the dropdown.
+ * @property {boolean} isLoading - A boolean indicating the loading state of the database request. 
  */
 export interface AddSensorModalProps {
   setIsModalSensorOpen: (value: boolean) => void;
+  units: Unit[];
+  methods: Method[];
+  isLoading: boolean
 }
 
 /**
@@ -175,4 +181,40 @@ export interface AddDeviationTestModalProps {
   setIsModalDeviationTestOpen: (value: boolean) => void;
   editedRow: Partial<ImportTableRow>,
   setEditedRow: React.Dispatch<React.SetStateAction<Partial<ImportTableRow>>>,
+}
+
+/**
+ * Represents a sensor with its name.
+ *
+ * @interface Sensor
+ * @property {string} name - The name identifying the sensor.
+ */
+export interface Sensor {
+  name: string;
+}
+
+/**
+ * Represents a unit with its code, name and description.
+ *
+ * @interface Unit
+ * @property {string} cd_urf - The code identifying the unit.
+ * @property {string} lb_urf - The description of the unit.
+ * @property {string} sym_urf - The name of the unit.
+ */
+export interface Unit {
+  cd_urf: string;
+  lb_urf: string;
+  sym_urf: string
+}
+
+/**
+ * Represents a method with its code and description.
+ *
+ * @interface Method
+ * @property {string} cd_met - The code identifying the method.
+ * @property {string} nom_met - The description of the method.
+ */
+export interface Method {
+  cd_met: string;
+  nom_met: string
 }

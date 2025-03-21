@@ -130,7 +130,7 @@ export default function CampagnePage() {
                   required
                   id="start_date"
                   type="date"
-                  className="mt-1 w-full p-2 border rounded-md"
+                  className={`mt-1 w-full p-2 border-2 rounded-md ${selectedStartDate ? `border-gray-300` : `border-red-500`}`}
                   value={selectedStartDate}
                   onChange={(e) => {
                     setSelectedStartDate(e.target.value);
@@ -144,7 +144,7 @@ export default function CampagnePage() {
                   required
                   id="end_date"
                   type="date"
-                  className="mt-1 w-full p-2 border rounded-md"
+                  className={`mt-1 w-full p-2 border-2 rounded-md ${selectedEndDate ? `border-gray-300` : `border-red-500`}`}
                   value={selectedEndDate}
                   onChange={(e) => {
                     setSelectedEndDate(e.target.value);
@@ -162,7 +162,7 @@ export default function CampagnePage() {
                   required
                   id="start_hour"
                   type="time"
-                  className="mt-1 w-full p-2 border rounded-md"
+                  className={`mt-1 w-full p-2 border-2 rounded-md ${selectedStartHour ? `border-gray-300` : `border-red-500`}`}
                   value={selectedStartHour}
                   onChange={(e) => {
                     setSelectedStartHour(e.target.value);
@@ -176,7 +176,7 @@ export default function CampagnePage() {
                   required
                   id="end_hour"
                   type="time"
-                  className="mt-1 w-full p-2 border rounded-md"
+                  className={`mt-1 w-full p-2 border-2 rounded-md ${selectedEndHour ? `border-gray-300` : `border-red-500`}`}
                   value={selectedEndHour}
                   onChange={(e) => {
                     setSelectedEndHour(e.target.value);
@@ -264,7 +264,14 @@ export default function CampagnePage() {
                   sessionStorage.setItem("responsable_intervention", JSON.stringify(selected));
                 }}
                 placeholder="Rechercher un responsable..."
-                styles={customSelectStyles}
+                styles={selectedSupervisor ? customSelectStyles : {
+                  ...customSelectStyles,
+                  control: (provided) => ({
+                    ...provided,
+                    borderColor: 'red',
+                    borderWidth: 2
+                  }),
+                }}
                 isSearchable
                 isClearable
                 onInputChange={(value) => setSearchTerm(value)}
@@ -290,7 +297,14 @@ export default function CampagnePage() {
                   sessionStorage.setItem("producteur_mesure", JSON.stringify(selected));
                 }}
                 placeholder="Rechercher un producteur..."
-                styles={customSelectStyles}
+                styles={selectedProducer ? customSelectStyles : {
+                  ...customSelectStyles,
+                  control: (provided) => ({
+                    ...provided,
+                    borderColor: 'red',
+                    borderWidth: 2
+                  }),
+                }}
                 isSearchable
                 isClearable
                 onInputChange={(value) => setSearchTerm(value)}

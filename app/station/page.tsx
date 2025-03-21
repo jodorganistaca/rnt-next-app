@@ -56,22 +56,22 @@ export default function StationPage() {
   const [selectedEndDatePoint, setSelectedEndDatePoint] = useState<string>(old_point_date ? JSON.parse(old_point_date) : (new Date()).toISOString().split('T')[0]);
   const [selectedDepth, setSelectedDepth] = useState<number | null>(null);
   const [selectedTypeDepth, setSelectedTypeDepth] = useState<string>("profondeur");
-  const [position, setPosition] = useState<LatLngExpression>(latitudeStation && longitudeStation 
-    ? [JSON.parse(latitudeStation), JSON.parse(longitudeStation)] 
+  const [position, setPosition] = useState<LatLngExpression>(latitudeStation && longitudeStation
+    ? [JSON.parse(latitudeStation), JSON.parse(longitudeStation)]
     : [46.227638, 2.213749]);
   const [popupContent, setPopupContent] = useState<string>("");
   const [isModalSiteOpen, setIsModalSiteOpen] = useState<boolean>(false);
   const [isModalStationOpen, setIsModalStationOpen] = useState<boolean>(false);
 
   // Filter stations based on selected site
-  const filteredStations = selectedSite 
-    ? stations.filter(station => station.cd_station === selectedSite.value) 
+  const filteredStations = selectedSite
+    ? stations.filter(station => station.cd_station === selectedSite.value)
     : [];
   const filteredDates = selectedSite
     ? dates.filter(date => date.cd_station === selectedSite.value)
     : dates;
-  const lastDate = filteredDates.length > 0 
-    ? new Date(filteredDates[0].max).toLocaleDateString("fr-FR") 
+  const lastDate = filteredDates.length > 0
+    ? new Date(filteredDates[0].max).toLocaleDateString("fr-FR")
     : "Aucune donnée";
 
   // Update the site value or add a new site
@@ -110,23 +110,97 @@ export default function StationPage() {
       // Find the selected site by its code_lac
       const site = sites.find((site) => site.code_lac === selectedSite.value);
 
-      // Update the latitude and longitude values and position of the marker
       if (site) {
-        setInputLatitude(site.lat_pla);
-        setInputLongitude(site.long_pla);
-        setPosition([site.lat_pla, site.long_pla]);
-        sessionStorage.setItem("latitude_station", JSON.stringify(site.lat_pla));
-        sessionStorage.setItem("longitude_station", JSON.stringify(site.long_pla));
+        // Update the position of the marker
+        if (site.lat_pla && site.long_pla) {
+          setPosition([site.lat_pla, site.long_pla]);
+          setInputLatitude(site.lat_pla);
+          setInputLongitude(site.long_pla);
+          sessionStorage.setItem("latitude_station", JSON.stringify(site.lat_pla));
+          sessionStorage.setItem("longitude_station", JSON.stringify(site.long_pla));
+        } else {
+          // Default position
+          setPosition([46.227638, 2.213749]);
+
+          // Reset latitude and longitude
+          setInputLatitude(null);
+          setInputLongitude(null);
+          sessionStorage.removeItem("latitude_station");
+          sessionStorage.removeItem("longitude_station");
+        }
+
+        // Update the maximum depth of the lake if existing
+        if (site.prof_max_pla) {
+          sessionStorage.setItem("site_max_depth", JSON.stringify(site.prof_max_pla));
+        }
       }
     } else {
-      // Reset latitude and longitude
+      // Default position
+      setPosition([46.227638, 2.213749]);
+
+      // Reset latitude, longitude and maximum depth
       setInputLatitude(null);
       setInputLongitude(null);
-      setPosition([46.227638, 2.213749]);
       sessionStorage.removeItem("latitude_station");
       sessionStorage.removeItem("longitude_station");
-    } 
+      sessionStorage.removeItem("site_max_depth");
+    }
   }, [selectedSite]);
+
+  // Update latitude and longitude when the selected station changes
+  useEffect(() => {
+    if (selectedStation && selectedStation.value !== "") {
+
+      // Find the selected station by its code
+      const station = stations.find((station) => station.cd_station === selectedStation.value);
+
+      if (station) {
+        // Update the position of the marker if the latitude and longitude exist
+        if (station.lat_station && station.long_station) {
+          setPosition([station.lat_station, station.long_station]);
+          setInputLatitude(station.lat_station);
+          setInputLongitude(station.long_station);
+          sessionStorage.setItem("latitude_station", JSON.stringify(station.lat_station));
+          sessionStorage.setItem("longitude_station", JSON.stringify(station.long_station));
+        }
+      }
+    } else {
+
+      if (selectedSite && selectedSite.value !== "") {
+        // Find the selected site by its code_lac
+        const site = sites.find((site) => site.code_lac === selectedSite.value);
+
+        if (site) {
+          // Update the position of the marker
+          if (site.lat_pla && site.long_pla) {
+            setPosition([site.lat_pla, site.long_pla]);
+            setInputLatitude(site.lat_pla);
+            setInputLongitude(site.long_pla);
+            sessionStorage.setItem("latitude_station", JSON.stringify(site.lat_pla));
+            sessionStorage.setItem("longitude_station", JSON.stringify(site.long_pla));
+          } else {
+            // Default position
+            setPosition([46.227638, 2.213749]);
+
+            // Reset latitude and longitude
+            setInputLatitude(null);
+            setInputLongitude(null);
+            sessionStorage.removeItem("latitude_station");
+            sessionStorage.removeItem("longitude_station");
+          }
+        }
+      } else {
+        // Default position
+        setPosition([46.227638, 2.213749]);
+  
+        // Reset latitude and longitude
+        setInputLatitude(null);
+        setInputLongitude(null);
+        sessionStorage.removeItem("latitude_station");
+        sessionStorage.removeItem("longitude_station");
+      }
+    }
+  }, [selectedStation]);
 
   // Update the popup content whenever any value changes
   useEffect(() => {
@@ -174,7 +248,7 @@ export default function StationPage() {
             <label htmlFor="select_site" className="block font-medium text-gray-700">
               Site <span className="text-red-500">*</span>
             </label>
-            <Select 
+            <Select
               id="select_site"
               className="mt-1 block w-full"
               placeholder="Sélectionner un site..."
@@ -200,16 +274,16 @@ export default function StationPage() {
               ]}
             />
           </div>
-          
+
           {/* Site addition modal */}
-          {isModalSiteOpen && <AddSiteModal setIsModalSiteOpen={setIsModalSiteOpen}/>}
+          {isModalSiteOpen && <AddSiteModal setIsModalSiteOpen={setIsModalSiteOpen} />}
 
           {/* Station Selection */}
           <div>
             <label htmlFor="select_station" className="block font-medium text-gray-700">
               Station théorique <span className="text-red-500">*</span>
             </label>
-            <Select 
+            <Select
               id="select_station"
               className="mt-1 block w-full"
               placeholder="Sélectionner une station..."
@@ -226,22 +300,22 @@ export default function StationPage() {
               value={(selectedStation && selectedStation.value !== '') ? selectedStation : null}
               onChange={handleStationChange}
               options={filteredStations.length > 0 ? (
-                [{value: '', label: 'Ajouter une station'},
+                [{ value: '', label: 'Ajouter une station' },
                 ...filteredStations.map((station) => ({
-                  value: station.nom_station,
-                  label: station.nom_station
+                  value: station.cd_station,
+                  label: station.cd_station
                 }))]
               ) : (selectedSite && selectedSite.value !== "") ? ([
-                {value: '', label: 'Ajouter une station'}
+                { value: '', label: 'Ajouter une station' }
               ]) : ([
-                {value: "none", label: "Aucune station disponible", isDisabled: true}
+                { value: "none", label: "Aucune station disponible", isDisabled: true }
               ])}
             />
           </div>
         </div>
 
         {/* Station addition modal */}
-        {isModalStationOpen && <AddStationModal sitePosition={position} setIsModalStationOpen={setIsModalStationOpen}/>}
+        {isModalStationOpen && <AddStationModal sitePosition={position} setIsModalStationOpen={setIsModalStationOpen} />}
 
         {/* Geographical coordinates of the station */}
         <div className="grid grid-cols-2 gap-4 mb-2">
@@ -321,10 +395,10 @@ export default function StationPage() {
         {(checkboxChecked && selectedStation) && <div className="flex space-x-4 mb-6">
           <div className="w-1/2">
             <label htmlFor='start_new_point' className="block text-gray-700 font-medium">Date de mise en service du nouveau point</label>
-            <input 
+            <input
               id="start_new_point"
-              type="date" 
-              className="mt-1 w-full p-2 border rounded-md" 
+              type="date"
+              className="mt-1 w-full p-2 border rounded-md"
               value={selectedStartDatePoint}
               onChange={(e) => {
                 setSelectedStartDatePoint(e.target.value);
@@ -334,10 +408,10 @@ export default function StationPage() {
           </div>
           <div className="w-1/2">
             <label htmlFor='end_old_point' className="block text-gray-700 font-medium">Date de mise hors service du point précédent</label>
-            <input 
+            <input
               id="end_old_point"
-              type="date" 
-              className="mt-1 w-full p-2 border rounded-md" 
+              type="date"
+              className="mt-1 w-full p-2 border rounded-md"
               value={selectedEndDatePoint}
               onChange={(e) => {
                 setSelectedEndDatePoint(e.target.value);
@@ -364,14 +438,14 @@ export default function StationPage() {
         {/* Functionality of the system */}
         <div className="mb-6">
           <label htmlFor="select_functionality" className="block font-medium text-gray-700">Le matériel était-il fonctionnel au moment de la relève ?</label>
-          <Select 
+          <Select
             id="select_functionality"
             className="mt-1 block w-full"
-            defaultValue={{value: "yes", label: "Oui"}}
+            defaultValue={{ value: "yes", label: "Oui" }}
             styles={customSelectStyles}
             options={[
-              {value: "yes", label: "Oui"},
-              {value: "no", label: "Non"}
+              { value: "yes", label: "Oui" },
+              { value: "no", label: "Non" }
             ]}
           />
         </div>
@@ -429,7 +503,14 @@ export default function StationPage() {
         <h2 className="text-xl font-bold mb-4 text-center">Plan d'eau</h2>
 
         <div className="h-[calc(60vh)] sticky">
-          <MapComponent selectedSite={selectedSite} position={position} popupContent={popupContent} sites={sites} />
+          <MapComponent
+            selectedStation={selectedStation}
+            latitude={inputLatitude}
+            longitude={inputLongitude}
+            position={position}
+            popupContent={popupContent}
+            sites={sites}
+          />
         </div>
       </div>
     </div>

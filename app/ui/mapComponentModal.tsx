@@ -4,6 +4,8 @@ import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MapComponentModalProps } from '@/types/station';
+import { MdLocationPin } from "react-icons/md";
+import ReactDOMServer from 'react-dom/server';
 
 /**
  * `MapComponentModal` is a React functional component that renders a Leaflet map. It displays a marker 
@@ -26,8 +28,9 @@ const MapComponentModal: React.FC<MapComponentModalProps> = ({ position }: MapCo
     const markerRef = useRef<L.Marker | null>(null);
 
     // Custom GPS pin icon for the marker
+    const svgIcon = ReactDOMServer.renderToStaticMarkup(<MdLocationPin size={32} color="red" />);
     const gpsPinIcon = new L.Icon({
-        iconUrl: 'gps.png',
+        iconUrl: 'data:image/svg+xml;base64,' + btoa(svgIcon),
         iconSize: [32, 32],
         iconAnchor: [16, 32],
         popupAnchor: [0, -32],

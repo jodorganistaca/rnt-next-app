@@ -4,6 +4,7 @@
 import { CloudArrowDownIcon, TrashIcon, PencilIcon, CheckIcon } from '@heroicons/react/24/solid';
 import { useState, useEffect } from 'react';
 import { checkConsistency, showToast } from '../lib/import/utils';
+import fetchData from '../lib/import/fetchData';
 import { DateErrorDetail, ImportTableRow } from '@/types/import';
 import { ViewFileContentModal } from '@/app/ui/import/fileContentModal';
 import { ViewFileErrorModal } from '../ui/import/fileErrorModal';
@@ -39,6 +40,9 @@ import {
  * modals for file content and errors, and toast notifications for status updates.
  */
 export default function ImportPage() {
+
+  // Fetch sensors data using the custom hook
+  const { sensors, units, methods, isLoading } = fetchData();
 
   // Initialize the session parameters
   const [site, setSite] = useState<string | null>(null);
@@ -81,7 +85,10 @@ export default function ImportPage() {
   // Options for the sensor model select
   const sensorModelOptions = [
     { value: '', label: 'Ajouter un capteur' },
-    { value: "LGR", label: "LGR" }
+    ...sensors.map(sensor => ({
+      value: sensor.name,
+      label: sensor.name
+    }))
   ];
 
   // Correspondances of the parameters names and codes
@@ -102,8 +109,8 @@ export default function ImportPage() {
         "jour_fin_mesure": setEndDate,
         "heure_debut_mesure": setStartHour,
         "heure_fin_mesure": setEndHour,
-        "z_station": setSiteMaxDepth,
         "parametre_mesure": setParamCodes,
+        "site_max_depth": setSiteMaxDepth
       };
 
       Object.entries(sessionData).forEach(([key, setter]) => {
@@ -324,6 +331,7 @@ export default function ImportPage() {
                           <input
                             type="number"
                             value={editedRow.profondeur}
+                            min={siteMaxDepth ? siteMaxDepth : ""}
                             onChange={(e) => handleInputChange(e, 'profondeur', editedRow, setEditedRow)}
                             className="border rounded px-2 py-1 w-[calc(4vw)]"
                           />
@@ -463,7 +471,7 @@ export default function ImportPage() {
       )}
 
       {/* Sensor model addition modal */}
-      {isModalSensorOpen && <AddSensorModal setIsModalSensorOpen={setIsModalSensorOpen} />}
+      {isModalSensorOpen && <AddSensorModal setIsModalSensorOpen={setIsModalSensorOpen} units={units} methods={methods} isLoading={isLoading} />}
 
       {/* Deviance test addition modal */}
       {isModalDeviationTestOpen &&

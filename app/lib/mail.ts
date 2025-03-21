@@ -34,7 +34,7 @@ export async function sendEmail({
   text
 }: {
   email: string;
-  sendTo?: string;
+  sendTo: string;
   subject: string;
   text: string;
 }) {
