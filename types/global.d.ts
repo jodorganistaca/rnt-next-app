@@ -60,8 +60,8 @@ export interface Producer {
  * @property {string} name_and_code - The name and code identifying the producer.
  */
 export interface Producer {
-    nom_int: string;
-    cd_int: string;
+  nom_int: string;
+  cd_int: string;
 }
 
 /**
@@ -73,7 +73,7 @@ export interface Producer {
  * @property {string} popupContent - The HTML content to display inside the popup on the marker.
  */
 export interface MapComponentProps {
-  selectedSite: {value: string, label: string};
+  selectedSite: { value: string, label: string };
   position: LatLngExpression;
   popupContent: string;
 }
@@ -188,7 +188,7 @@ export interface ViewFileErrorModalProps {
 /**
  * Props for the AddSensorModal.
  * 
- * @interface AddSensorModal
+ * @interface AddSensorModalProps
  * @property {Function} setIsModalSensorOpen - A function that sets the visibility of the modal. 
  * It takes a boolean value indicating whether the modal should be open (true) or closed (false).
  */
@@ -204,7 +204,7 @@ export interface AddSensorModalProps {
  * It takes a boolean value indicating whether the modal should be open (true) or closed (false).
  */
 export interface AddSiteComponentProps {
-    setIsModalSiteOpen: (value: boolean) => void;
+  setIsModalSiteOpen: (value: boolean) => void;
 }
 
 /**
@@ -215,5 +215,21 @@ export interface AddSiteComponentProps {
  * It takes a boolean value indicating whether the modal should be open (true) or closed (false).
  */
 export interface AddStationComponentProps {
-    setIsModalStationOpen: (value: boolean) => void;
+  setIsModalStationOpen: (value: boolean) => void;
+}
+
+/**
+ * Props for the `UserModal` component.
+ * 
+ * @interface UserModalProps
+ * @property {Function} setIsModalUserOpen - A function that sets the visibility of the modal. 
+ * It takes a boolean value indicating whether the modal should be open (true) or closed (false).
+ * @property {Function} setIsUserInfoCompleted - A function that sets the completion state of the user information.
+ * It takes a boolean value indicating whether the user's information is completed (true) or not (false).
+ * @property {boolean} exitHidden - A boolean that determines whether the exit action (close modal) is disabled or not.
+ */
+export interface UserModalProps {
+  setIsModalUserOpen?: (value: boolean) => void;
+  setIsUserInfoCompleted?: (value: boolean) => void;
+  exitHidden: boolean;
 }
