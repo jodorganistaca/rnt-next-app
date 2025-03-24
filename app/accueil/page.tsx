@@ -34,7 +34,6 @@ export default function AccueilPage() {
   const [userLastName, setUserLastName] = useState<string | null>(null);
   const [userStructure, setUserStructure] = useState<string | null>(null);
   const [userMail, setUserMail] = useState<string | null>(null);
-  const [isModalUserOpen, setIsModalUserOpen] = useState<boolean>(false);
   const [isUserInfoCompleted, setIsUserInfoCompleted] = useState<boolean>(false);
 
   // Get the user informations if existing in the session storage
