@@ -191,7 +191,7 @@ export const handleSaveClick = (
  * @param {keyof ImportTableRow} key - The field being updated.
  * @param {Partial<ImportTableRow>} editedRow - The current edited row data.
  * @param {React.Dispatch<React.SetStateAction<Partial<ImportTableRow>>} setEditedRow - State setter to update the edited row data.
- * @param {React.Dispatch<React.SetStateAction<boolean>>} setIsModalOpen - State setter to manage the creation modal visibility.
+ * @param {React.Dispatch<React.SetStateAction<boolean>>} [setIsModalOpen] - State setter to manage the creation modal visibility (optional).
  */
 export const handleInputChange = (
     e: any, 

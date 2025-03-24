@@ -87,7 +87,7 @@ export default function Pagination({ totalPages, isPageValid }: { totalPages: nu
  * @param {string} props.href - The link for the page
  * @param {boolean} props.isActive - If the page number is currently active
  * @param {('first' | 'last' | 'middle')} [props.position] - Position in the pagination (optional)
- * @param {boolean} [props.isDisabled] - If true, disables the page number
+ * @param {boolean} props.isDisabled - If true, disables the page number
  * 
  * @returns JSX.Element - The page number element
  */
@@ -128,7 +128,7 @@ function PaginationNumber({
  * @param {Object} props - The component props
  * @param {string} props.href - The link to navigate to
  * @param {('left' | 'right')} props.direction - The direction of the arrow (left or right)
- * @param {boolean} [props.isDisabled] - If true, disables the arrow
+ * @param {boolean} [props.isDisabled] - If true, disables the arrow (optional)
  * 
  * @returns JSX.Element - The arrow element
  */

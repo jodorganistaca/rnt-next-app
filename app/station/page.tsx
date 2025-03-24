@@ -261,7 +261,6 @@ export default function StationPage() {
                 }),
               }}
               isClearable
-              isSearchable
               value={(selectedSite && selectedSite.value === '') ? null : selectedSite}
               isLoading={isLoading}
               onChange={handleSiteChange}

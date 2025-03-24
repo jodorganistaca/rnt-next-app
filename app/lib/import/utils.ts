@@ -232,7 +232,8 @@ export const decodeBase64ToUTF8 = (base64: string) => {
  * @param {string[]} errorFiles - An array of file names that caused errors.
  * @param {string} errorName - The type of error encountered. Possible values: "type", "site", "format", or others.
  * @param {Function} setErrorMessage - A setter function to update the error message state.
- * @param {string} siteSelected - The site name that the file should be associated with (used when the error is related to the site).
+ * @param {string} [siteSelected] - The site name that the file should be associated with (used when the error is related to the site).
+ * Optional, defaults to `undefined`.
  * 
  * @returns {void} This function does not return anything. It updates the error message state.
  */

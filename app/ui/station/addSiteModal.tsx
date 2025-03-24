@@ -38,12 +38,12 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({ setIsModalSiteOpen }
     /**
      * Email template function to create the content of the email to be sent when the form is submitted.
      * 
-     * @param {string} [newSiteName] - The name of the site
-     * @param {string} [newSiteCode] - The code of the site
-     * @param {string} [newSiteSandre] - The Sandre code of the site
-     * @param {number} [newSiteLatitude] - The latitude of the site
-     * @param {number} [newSiteLongitude] - The longitude of the site
-     * @param {string} [newSiteDate] - The date of the first measurement
+     * @param {string} [newSiteName] - The name of the site (optional)
+     * @param {string} [newSiteCode] - The code of the site (optional)
+     * @param {string} [newSiteSandre] - The Sandre code of the site (optional)
+     * @param {number} [newSiteLatitude] - The latitude of the site (optional)
+     * @param {number} [newSiteLongitude] - The longitude of the site (optional)
+     * @param {string} [newSiteDate] - The date of the first measurement (optional)
      * 
      * @returns {string} The formatted email content
      */

@@ -29,9 +29,9 @@ export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setIsModalDevice
     /**
      * Email template function to create the content of the email to be sent when the form is submitted.
      * 
-     * @param {number} [newDeviceLatitude] - The latitude of the device
-     * @param {number} [newDeviceLongitude] - The longitude of the device
-     * @param {number} [newDeviceDepth] - The date of the first measurement
+     * @param {number} [newDeviceLatitude] - The latitude of the device (optional)
+     * @param {number} [newDeviceLongitude] - The longitude of the device (optional)
+     * @param {number} [newDeviceDepth] - The date of the first measurement (optional)
      * 
      * @returns {string} The formatted email content
      */

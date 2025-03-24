@@ -36,12 +36,12 @@ export const AddStationModal: React.FC<AddStationModalProps> = ({ sitePosition, 
   /**
    * Generates the email template to be sent upon successful form submission.
    * 
-   * @param {number} newStationLatitude - The latitude of the station.
-   * @param {number} newStationLongitude - The longitude of the station.
-   * @param {string} newStationDate - The date of the first measurement.
-   * @param {string} newStationActivity - The activity status of the station.
-   * @param {string} oldStationDate - The date when the station stopped being active (if applicable).
-   * @param {string} newStationComments - Comments provided by the user.
+   * @param {number} [newStationLatitude] - The latitude of the station (optional). 
+   * @param {number} [newStationLongitude] - The longitude of the station (optional).
+   * @param {string} [newStationDate] - The date of the first measurement (optional).
+   * @param {string} [newStationActivity] - The activity status of the station (optional).
+   * @param {string} [oldStationDate] - The date when the station stopped being active (if applicable) (optional).
+   * @param {string} [newStationComments] - Comments provided by the user (optional).
    * @returns {string} - The email template as a string.
    */
   const emailTemplate = (

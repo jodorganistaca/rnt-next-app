@@ -50,8 +50,8 @@ export interface ImportTableRow {
  * @property {string[]} output_filename - The name of the processed file.
  * @property {string[]} content_formated - The Base64-encoded content of the formatted file.
  * @property {DateErrorDetail[]} df_date_errors - Detailed information about detected date errors.
- * @property {string[]} error - An error message if an error occured during the API computing.
- * @property {string[]} details - The details of the API error.
+ * @property {string[]} [error] - An error message if an error occured during the API computing (optional).
+ * @property {string[]} [details] - The details of the API error (optional).
  */
 export interface ReadTemperatureFileResponse {
   input_filename: string[];

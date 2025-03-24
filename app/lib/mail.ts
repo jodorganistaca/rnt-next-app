@@ -21,7 +21,7 @@ const transporter = nodemailer.createTransport({
  * 
  * @param {object} params - An object containing the parameters for the email.
  * @param {string} params.email - The sender's email address.
- * @param {string} [params.sendTo] - The recipient's email address. Optional, defaults to `undefined`.
+ * @param {string} params.sendTo - The recipient's email address.
  * @param {string} params.subject - The subject line of the email.
  * @param {string} params.text - The HTML content of the email message.
  * 
