@@ -50,6 +50,8 @@ export interface ImportTableRow {
  * @property {string[]} output_filename - The name of the processed file.
  * @property {string[]} content_formated - The Base64-encoded content of the formatted file.
  * @property {DateErrorDetail[]} df_date_errors - Detailed information about detected date errors.
+ * @property {string[]} error - An error message if an error occured during the API computing.
+ * @property {string[]} details - The details of the API error.
  */
 export interface ReadTemperatureFileResponse {
   input_filename: string[];
@@ -64,6 +66,8 @@ export interface ReadTemperatureFileResponse {
   output_filename: string[];
   content_formated: string[];
   df_date_errors: DateErrorDetail[];
+  error?: string[];
+  details?: string[];
 }
 
 /**
@@ -161,12 +165,14 @@ export interface AddStationModalProps {
  * @property {string[]} site - A list of error messages related to site-specific issues.
  * @property {string[]} format - A list of error messages related to the format of the file.
  * @property {string[]} exist - A list of error messages related to the existence of the file.
+ * @property {string[]} api - A list of error messages related to the R api script.
  */
 export interface ErrorTypeMap {
   type: string[];
   site: string[];
   format: string[];
   exist: string[];
+  api: string[]
 };
 
 /**

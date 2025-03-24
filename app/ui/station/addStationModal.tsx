@@ -55,7 +55,10 @@ export const AddStationModal: React.FC<AddStationModalProps> = ({ sitePosition, 
     return `
             Bonjour,
 
-            <p>Voici les informations concernant la station que vous avez ajouté :
+            <p>
+                Je souhaiterais ajouter un capteur à la base de données afin de pouvoir déposer mes données.<br>
+                Voici les informations associées : 
+            </p>
 
             <ul>
                 <li><b>Latitude de la station en degré décimal</b> : ${newStationLatitude ?? 'Non renseigné'}</li>
@@ -66,10 +69,13 @@ export const AddStationModal: React.FC<AddStationModalProps> = ({ sitePosition, 
                 <li><b>Commentaire (optionnel)</b> : ${newStationComments ?? 'Non renseigné'}</li>
             </ul>
 
-            <p>N'hésitez pas à nous contacter si vous avez besoin de plus d'informations.
+            <p>N'hésitez pas à me contacter si vous avez besoin de plus d'informations.
 
-            <p>Cordialement,
-            <p>INRAE
+            <p>Cordialement,</p>
+            <p>
+                ${sessionStorage.getItem("user_first_name")} ${sessionStorage.getItem("user_last_name")}<br>
+                ${sessionStorage.getItem("user_structure")}
+            </p>
         `;
   };
 
@@ -240,12 +246,15 @@ export const AddStationModal: React.FC<AddStationModalProps> = ({ sitePosition, 
             onClick={() => {
               if (newStationLatitude && newStationLongitude && newStationDate && (newStationActivity.value === "yes" || (newStationActivity.value === "no" && oldStationDate))) {
                 setIsModalStationOpen(false);
-                sendEmail({
-                  email: "alexandre.vergnaud@inrae.fr",
-                  sendTo: "alexandre.vergnaud@inrae.fr",
-                  subject: "Demande d'ajout d'une station théorique",
-                  text: emailTemplate(newStationLatitude, newStationLongitude, newStationDate, newStationActivity.label, oldStationDate, newStationComments)
-                })
+                const userMail = sessionStorage.getItem("user_mail");
+                if (userMail) {
+                  sendEmail({
+                    email: userMail,
+                    sendTo: "alexandre.vergnaud@inrae.fr",
+                    subject: "Demande d'ajout d'une station théorique",
+                    text: emailTemplate(newStationLatitude, newStationLongitude, newStationDate, newStationActivity.label, oldStationDate, newStationComments)
+                  })
+                }
               } else {
                 setShowError(true)
               }

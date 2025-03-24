@@ -15,6 +15,7 @@ import { Bounce, ToastContainer, toast } from 'react-toastify';
 import dynamic from 'next/dynamic';
 const Select = dynamic(() => import('react-select'), { ssr: false });
 import { customSelectStyles } from "../ui/customStyles";
+import { useRouter } from 'next/navigation';
 import { CircularProgressWithLabel } from '../ui/import/circularProgress';
 import {
   handleDragIn, handleDragOut, handleDrop, handleImportClick, handleFileChange,
@@ -44,6 +45,9 @@ export default function ImportPage() {
   // Fetch sensors data using the custom hook
   const { sensors, units, methods, isLoading } = fetchData();
 
+  // Retrieve the current URL
+  const router = useRouter();
+
   // Initialize the session parameters
   const [site, setSite] = useState<string | null>(null);
   const [startDate, setStartDate] = useState<string | null>(null);
@@ -64,6 +68,7 @@ export default function ImportPage() {
   const [errorSiteMessage, setErrorSiteMessage] = useState<string | null>(null);
   const [errorFormatMessage, setErrorFormatMessage] = useState<string | null>(null);
   const [errorExistMessage, setErrorExistMessage] = useState<string | null>(null);
+  const [errorAPIMessage, setErrorAPIMessage] = useState<string | null>(null);
   const [validMessage, setValidMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
@@ -140,6 +145,11 @@ export default function ImportPage() {
     showToast(errorExistMessage, setErrorExistMessage, 'error');
   }, [errorExistMessage]);
 
+  // Display the toast of the API errors
+  useEffect(() => {
+    showToast(errorAPIMessage, setErrorAPIMessage, 'error');
+  }, [errorAPIMessage]);
+
   // Display the toast of the successful imports
   useEffect(() => {
     showToast(validMessage, setValidMessage, 'success');
@@ -148,8 +158,8 @@ export default function ImportPage() {
   // Update the validation boolean
   useEffect(() => {
     // Reset the warning toast
-    toast.dismiss({containerId: "user_error"});
-    
+    toast.dismiss({ containerId: "user_error" });
+
     // Compute the conditions : consistency, no missing fields and presence of inputs
     const noEmptyValues = importedItems.every(item =>
       Object.values(item).every(value => value !== "")
@@ -160,7 +170,7 @@ export default function ImportPage() {
     // Open a toast for the missing fields
     if (!noEmptyValues && importedItems.length > 0) {
       toast["warning"](
-        "Des champs sont manquants, veuillez les compléter dans le tableau"+
+        "Des champs sont manquants, veuillez les compléter dans le tableau" +
         " en modifiant les cases en rouge pour continuer.", {
         containerId: "user_error",
         position: "top-center",
@@ -176,8 +186,8 @@ export default function ImportPage() {
     // Open a toast for the inconsistent fields
     if (!sameValues && importedItems.length > 0) {
       toast["warning"](
-        "Des champs du même nom de fichier ont des valeurs hétérogènes"+
-        " (profondeur, numéro de série ou modèle de capteur). "+
+        "Des champs du même nom de fichier ont des valeurs hétérogènes" +
+        " (profondeur, numéro de série ou modèle de capteur). " +
         "Veuillez corriger le problème pour continuer.", {
         containerId: "user_error",
         position: "top-center",
@@ -193,6 +203,24 @@ export default function ImportPage() {
     // Transfer the validation to the main layout
     setPageValid(isValid);
   }, [importedItems]);
+
+  // Restrict the access of the page
+  useEffect(() => {
+    // Condition of access
+    const userIsNotAuthenticated = (
+      sessionStorage.getItem("jour_debut_mesure") === null &&
+      sessionStorage.getItem("jour_fin_mesure") === null &&
+      sessionStorage.getItem("heure_debut_mesure") === null &&
+      sessionStorage.getItem("heure_fin_mesure") === null &&
+      sessionStorage.getItem("responsable_intervention") === null &&
+      sessionStorage.getItem("producteur_mesure") === null
+    );
+
+    // Redirect the user to the current page
+    if (userIsNotAuthenticated) {
+      router.push('/campagne');
+    }
+  }, []);
 
   return (
     <div>
@@ -231,7 +259,7 @@ export default function ImportPage() {
           onDrop={(e) => handleDrop(
             e, site, importedItems, siteMaxDepth, startDate, endDate, startHour, endHour, paramCodes,
             setDragging, setProgress, setImportedItems, setErrorTypeMessage, setErrorSiteMessage,
-            setErrorFormatMessage, setErrorExistMessage, setValidMessage, setLoading
+            setErrorFormatMessage, setErrorExistMessage, setErrorAPIMessage, setValidMessage, setLoading
           )}>
 
           <div className="flex justify-center items-center md:ml-6 mt-4 md:mt-0 relative">
@@ -253,7 +281,7 @@ export default function ImportPage() {
               onChange={(e) => handleFileChange(
                 e, site, importedItems, siteMaxDepth, startDate, endDate, startHour, endHour, paramCodes,
                 setProgress, setImportedItems, setErrorTypeMessage, setErrorSiteMessage, setErrorFormatMessage,
-                setErrorExistMessage, setValidMessage, setLoading
+                setErrorExistMessage, setErrorAPIMessage, setValidMessage, setLoading
               )}
             />
           </div>
@@ -311,7 +339,7 @@ export default function ImportPage() {
                         className="border-b p-4 text-blue-600 hover:text-blue-400 hover:underline transition-all duration-300 cursor-pointer"
                         onClick={() => {
                           openFileContentModal(
-                            item.fileName, item.fileContent, item.parametre, item.timezone, 
+                            item.fileName, item.fileContent, item.parametre, item.timezone,
                             setFileName, setFileContent, setDataType, setTimeZone, setIsModalFileOpen
                           )
                         }}

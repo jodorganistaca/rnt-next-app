@@ -16,7 +16,8 @@ import { Bounce, toast } from 'react-toastify';
 export const validateFile = (
   name: string,
   site: string,
-  importedItems: ImportTableRow[]) => {
+  importedItems: ImportTableRow[]
+) => {
   return new Promise<void>((resolve, reject) => {
     // Check that the file has a .txt or .csv extension
     if (!name.endsWith(".txt") && !name.endsWith(".csv")) {
@@ -62,9 +63,9 @@ export const validateFile = (
  * @param {string} endHour - The end hour for the data to be parsed.
  * @param {any[]} paramCodes - An array of parameter codes to be included in the request for file parsing.
  * 
- * @throws {Error} Throws an error if the file upload or parsing process fails.
- * 
- * @returns {Promise<void>} This function does not return anything. It updates the imported items state with the parsed data.
+ * @returns {Promise<void>} A Promise that resolves if the file is valid and rejects with an error type if invalid.
+ *          Possible error types are: "type" (wrong file extension), "site" (incorrect site name in the file),
+ *          "format" (file name does not match the required format), and "exist" (file already exists in the table).
  */
 export const importAPI = async (
   file: File,
@@ -78,7 +79,7 @@ export const importAPI = async (
   paramCodes: any[]
 ) => {
 
-  try {
+  return new Promise<void>(async (resolve, reject) => {
     // Create a FormData object to prepare the file for uploading
     const formdata = new FormData();
     formdata.append("file", file);
@@ -105,11 +106,18 @@ export const importAPI = async (
 
     // Check if the server response is successful (status 200-299)
     if (!response.ok) {
-      throw new Error(`Error: ${response.status} - ${response.statusText}`);
+      reject("api");
+      return;
     }
 
     // Parse the response JSON to get the result of the file processing
     const result: ReadTemperatureFileResponse = await response.json();
+
+    // If an error occured within the API
+    if (result.error) {
+      reject("api");
+      return;
+    }
 
     // Prepare the parsed data to be added to the imported items list
     let parsedData: ImportTableRow[] = [];
@@ -151,9 +159,9 @@ export const importAPI = async (
     // Update the imported items state with the new parsed data
     setImportedItems(prevItems => [...prevItems, ...parsedData]);
 
-  } catch (error) {
-    console.error("Upload failed:", error);
-  }
+    // Resolve if the API execution was ok
+    resolve();
+  });
 };
 
 /**
@@ -232,7 +240,7 @@ export const displayErrorMessages = (
   errorFiles: string[],
   errorName: string,
   setErrorMessage: (message: string) => void,
-  siteSelected: string
+  siteSelected?: string,
 ) => {
   // Set the error message only if errors are detected
   if (errorFiles.length > 0) {
@@ -241,7 +249,8 @@ export const displayErrorMessages = (
         errorName === "type" ? `Seuls les fichiers .txt ou .csv sont autorisés` :
           errorName === "site" ? `Seuls les fichiers liés à la station sélectionnée précédemment sont autorisés (commençant par ${siteSelected})` :
             errorName === "format" ? `Le nom du fichier doit être sous la forme 'codelac_profondeur.txt/csv' ou 'codelac_profondeur_(texte).txt/csv'` :
-              `Seuls les fichiers ayant un nom différent de ceux déjà importés sont acceptés.`
+              errorName === "api" ? `L'exécution du script de l'API a échoué. Veuillez vous adresser aux développeurs.` :
+                `Seuls les fichiers ayant un nom différent de ceux déjà importés sont acceptés.`
       );
     setErrorMessage(message);
   }
@@ -324,11 +333,12 @@ export const computeFiles = async (
   setErrorSiteMessage: React.Dispatch<React.SetStateAction<string | null>>,
   setErrorFormatMessage: React.Dispatch<React.SetStateAction<string | null>>,
   setErrorExistMessage: React.Dispatch<React.SetStateAction<string | null>>,
+  setErrorAPIMessage: React.Dispatch<React.SetStateAction<string | null>>,
   setValidMessage: React.Dispatch<React.SetStateAction<string | null>>,
   setLoading: React.Dispatch<React.SetStateAction<boolean>>,
 ) => {
   // Reset toasts and progress value
-  toast.dismiss();
+  toast.dismiss({ containerId: "import_error" });
   setProgress(0);
 
   // Get the selected site
@@ -340,6 +350,7 @@ export const computeFiles = async (
   let errorSite: string[] = [];
   let errorFormat: string[] = [];
   let errorExist: string[] = [];
+  let errorAPI: string[] = [];
 
   // Map the error arrays
   const errorMap: ErrorTypeMap = {
@@ -347,40 +358,48 @@ export const computeFiles = async (
     site: errorSite,
     format: errorFormat,
     exist: errorExist,
+    api: errorAPI
   };
 
   // Run the import routine for every file
   const promises = files.map((file) =>
     new Promise<void>(async (resolve, reject) => {
-      try {
-        // Validate the file
-        const validationError = await validateFile(file.name, siteSelected, importedItems).catch((error) => error);
+      // Validate the file
+      const validationError = await validateFile(file.name, siteSelected, importedItems).catch((error) => error);
 
-        // Reject the import if an error has been detected
-        if (validationError && Object.keys(errorMap).includes(validationError)) {
-          errorMap[validationError as keyof ErrorTypeMap].push(file.name);
-          setProgress((prevProgress) => prevProgress + Math.round(100 / files.length));
-          reject(validationError);
-          return;
-        }
-
-        // Parse the file otherwise
-        await importAPI(file, setImportedItems, siteSelected,
-          siteMaxDepth ? JSON.parse(siteMaxDepth) : null,
-          startDate ? JSON.parse(startDate) : '',
-          endDate ? JSON.parse(endDate) : '',
-          startHour ? JSON.parse(startHour) : '',
-          endHour ? JSON.parse(endHour) : '',
-          paramCodes ? JSON.parse(paramCodes) : [{ "value": "1301", "label": "Température" }]
-        );
-
-        // Update the progress and the file import state
+      // Reject the import if an error has been detected
+      if (validationError && Object.keys(errorMap).includes(validationError)) {
+        errorMap[validationError as keyof ErrorTypeMap].push(file.name);
         setProgress((prevProgress) => prevProgress + Math.round(100 / files.length));
-        countValid.push(file.name);
-        resolve();
-      } catch (error) {
-        reject(error);
+        reject(validationError);
+        return;
       }
+
+      // Update the progress
+      setProgress((prevProgress) => prevProgress + Math.round(100 / 2 * files.length));
+
+      // Parse the file otherwise
+      const apiError = await importAPI(file, setImportedItems, siteSelected,
+        siteMaxDepth ? JSON.parse(siteMaxDepth) : null,
+        startDate ? JSON.parse(startDate) : '',
+        endDate ? JSON.parse(endDate) : '',
+        startHour ? JSON.parse(startHour) : '',
+        endHour ? JSON.parse(endHour) : '',
+        paramCodes ? JSON.parse(paramCodes) : [{ "value": "1301", "label": "Température" }]
+      ).catch((error) => error);
+
+      // Reject the import if an error in the API has been detected
+      if (apiError) {
+        errorMap["api"].push(file.name);
+        setProgress((prevProgress) => prevProgress + Math.round(100 / files.length));
+        reject("api");
+        return;
+      }
+
+      // Update the progress and the file import state
+      setProgress((prevProgress) => prevProgress + Math.round(100 / files.length));
+      countValid.push(file.name);
+      resolve();
     })
   );
 
@@ -389,10 +408,11 @@ export const computeFiles = async (
     await Promise.allSettled(promises);
 
     // Display error messages
-    displayErrorMessages(errorType, "type", setErrorTypeMessage, siteSelected);
+    displayErrorMessages(errorType, "type", setErrorTypeMessage);
     displayErrorMessages(errorSite, "site", setErrorSiteMessage, siteSelected);
-    displayErrorMessages(errorFormat, "format", setErrorFormatMessage, siteSelected);
-    displayErrorMessages(errorExist, "exist", setErrorExistMessage, siteSelected);
+    displayErrorMessages(errorFormat, "format", setErrorFormatMessage);
+    displayErrorMessages(errorExist, "exist", setErrorExistMessage);
+    displayErrorMessages(errorAPI, "api", setErrorAPIMessage);
 
     // Display the validation message if any import was successful
     if (countValid.length > 0) {

@@ -58,7 +58,10 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({ setIsModalSiteOpen }
         return `
             Bonjour,
 
-            <p>Voici les informations concernant le site que vous avez ajouté :
+            <p>
+                Je souhaiterais ajouter un capteur à la base de données afin de pouvoir déposer mes données.<br>
+                Voici les informations associées : 
+            </p>
 
             <ul>
                 <li><b>Nom du plan d'eau (selon Carthage 2017)</b> : ${newSiteName ?? 'Non renseigné'}</li>
@@ -70,10 +73,13 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({ setIsModalSiteOpen }
                 <li><b>Date de la première mesure sur le site</b> : ${newSiteDate ?? 'Non renseigné'}</li>
             </ul>
 
-            <p>N'hésitez pas à nous contacter si vous avez besoin de plus d'informations.
+            <p>N'hésitez pas à me contacter si vous avez besoin de plus d'informations.
 
-            <p>Cordialement,
-            <p>INRAE
+            <p>Cordialement,</p>
+            <p>
+                ${sessionStorage.getItem("user_first_name")} ${sessionStorage.getItem("user_last_name")}<br>
+                ${sessionStorage.getItem("user_structure")}
+            </p>
         `;
     };
 
@@ -251,12 +257,15 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({ setIsModalSiteOpen }
                             if (newSiteName && newSiteCode && newSiteSandre && newSiteLatitude && newSiteLongitude && newSiteDate){
                                 setShowError(false);
                                 setIsModalSiteOpen(false);
-                                sendEmail({
-                                    email: "alexandre.vergnaud@inrae.fr",
-                                    sendTo: "thermie-pe-aix@inrae.fr",
-                                    subject: "Demande d'ajout d'un site",
-                                    text: emailTemplate(newSiteName, newSiteCode, newSiteSandre, newSiteLatitude, newSiteLongitude, newSiteDate)
-                                })
+                                const userMail = sessionStorage.getItem("user_mail");
+                                if (userMail) {
+                                    sendEmail({
+                                        email: userMail,
+                                        sendTo: "thermie-pe-aix@inrae.fr",
+                                        subject: "Demande d'ajout d'un site",
+                                        text: emailTemplate(newSiteName, newSiteCode, newSiteSandre, newSiteLatitude, newSiteLongitude, newSiteDate)
+                                    })
+                                }
                             } else {
                                 setShowError(true);
                             }

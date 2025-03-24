@@ -41,6 +41,7 @@ export const handleDragOut = (e: React.DragEvent, setDragging: React.Dispatch<Re
  * @param {React.Dispatch<React.SetStateAction<string | null>>} setErrorSiteMessage - State setter for site error messages.
  * @param {React.Dispatch<React.SetStateAction<string | null>>} setErrorFormatMessage - State setter for format error messages.
  * @param {React.Dispatch<React.SetStateAction<string | null>>} setErrorExistMessage - State setter for existence error messages.
+ * @param {React.Dispatch<React.SetStateAction<string | null>>} setErrorAPIMessage - State setter for API error messages.
  * @param {React.Dispatch<React.SetStateAction<string | null>>} setValidMessage - State setter for success messages.
  * @param {React.Dispatch<React.SetStateAction<boolean>>} setLoading - State setter to manage loading state.
  */
@@ -61,6 +62,7 @@ export const handleDrop = async (
     setErrorSiteMessage: React.Dispatch<React.SetStateAction<string | null>>,
     setErrorFormatMessage: React.Dispatch<React.SetStateAction<string | null>>,
     setErrorExistMessage: React.Dispatch<React.SetStateAction<string | null>>,
+    setErrorAPIMessage: React.Dispatch<React.SetStateAction<string | null>>,
     setValidMessage: React.Dispatch<React.SetStateAction<string | null>>,
     setLoading: React.Dispatch<React.SetStateAction<boolean>>,
 ) => {
@@ -74,7 +76,7 @@ export const handleDrop = async (
     computeFiles(
         files, site, importedItems, siteMaxDepth, startDate, endDate, startHour, endHour, paramCodes,
         setProgress, setImportedItems, setErrorTypeMessage, setErrorSiteMessage,
-        setErrorFormatMessage, setErrorExistMessage, setValidMessage, setLoading);
+        setErrorFormatMessage, setErrorExistMessage, setErrorAPIMessage, setValidMessage, setLoading);
 };
 
 /**
@@ -102,6 +104,7 @@ export const handleImportClick = () => {
  * @param {React.Dispatch<React.SetStateAction<string | null>>} setErrorSiteMessage - State setter for site error messages.
  * @param {React.Dispatch<React.SetStateAction<string | null>>} setErrorFormatMessage - State setter for format error messages.
  * @param {React.Dispatch<React.SetStateAction<string | null>>} setErrorExistMessage - State setter for existence error messages.
+ * @param {React.Dispatch<React.SetStateAction<string | null>>} setErrorAPIMessage - State setter for API error messages.
  * @param {React.Dispatch<React.SetStateAction<string | null>>} setValidMessage - State setter for success messages.
  * @param {React.Dispatch<React.SetStateAction<boolean>>} setLoading - State setter to manage loading state.
  */
@@ -121,6 +124,7 @@ export const handleFileChange = async (
     setErrorSiteMessage: React.Dispatch<React.SetStateAction<string | null>>,
     setErrorFormatMessage: React.Dispatch<React.SetStateAction<string | null>>,
     setErrorExistMessage: React.Dispatch<React.SetStateAction<string | null>>,
+    setErrorAPIMessage: React.Dispatch<React.SetStateAction<string | null>>,
     setValidMessage: React.Dispatch<React.SetStateAction<string | null>>,
     setLoading: React.Dispatch<React.SetStateAction<boolean>>,
 ) => {
@@ -132,7 +136,7 @@ export const handleFileChange = async (
     computeFiles(
         files, site, importedItems, siteMaxDepth, startDate, endDate, startHour, endHour, paramCodes,
         setProgress, setImportedItems, setErrorTypeMessage, setErrorSiteMessage,
-        setErrorFormatMessage, setErrorExistMessage, setValidMessage, setLoading);
+        setErrorFormatMessage, setErrorExistMessage, setErrorAPIMessage, setValidMessage, setLoading);
 };
 
 /**
