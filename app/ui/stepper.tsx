@@ -29,7 +29,7 @@ export default function Stepper() {
   const currentPage = Object.keys(dictPage).find(key => dictPage[key] === pathname.split('/').pop()) || 'accueil';
 
   return (
-    <ol className={`${oswald.className} flex justify-between w-full px-[calc(10vw)] items-center pb-[calc(1vh)]`}>
+    <ol className={`${oswald.className} flex justify-between w-full px-[calc(10vw)] items-center pb-4`}>
       {
         Object.entries(dictPage).map(([pageNumber, pageName]) => {
           return (

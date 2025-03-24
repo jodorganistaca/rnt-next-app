@@ -1,5 +1,5 @@
 // Imports
-import { ViewFileErrorModalProps } from "@/types/global";
+import { ViewFileErrorModalProps } from "@/types/import";
 import React from "react";
 import { DataGrid, GridColDef } from '@mui/x-data-grid';
 

@@ -1,6 +1,6 @@
 // Imports
 import React, { useState, useEffect } from "react";
-import { UserModalProps } from "@/types/global";
+import { UserModalProps } from "@/types/globals";
 
 /**
  * A modal component for the user informations. It allows the user to input his first and last names, 
