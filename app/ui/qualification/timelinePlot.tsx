@@ -84,8 +84,8 @@ const HighchartsTimeline: React.FC<HighchartsTimelineProps> = ({
         const date = new Date(d.day_UTC);
         return isNaN(date.getTime()) ? null : date.getTime();
     }).filter(date => date !== null);
-    const firstDate = Math.min(...allDates);
-    const lastDate = Math.max(...allDates);
+    const firstDate = Math.min(...allDates as number[]);
+    const lastDate = Math.max(...allDates as number[]);
 
     // Create the graph options for display
     const options = {
