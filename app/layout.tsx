@@ -1,9 +1,16 @@
+'use client'
+
 // Imports
-import '@/app/ui/global.css';
+import '@/app/ui/globals.css';
+import { useState } from 'react';
 import { roboto } from '@/app/ui/fonts';
 import Stepper from './ui/stepper';
 import Pagination from './ui/pagination';
 import Header from './ui/header';
+import { createContext, useContext } from 'react';
+
+// Context creation
+const LayoutContext = createContext<any>(null);
 
 /**
  * RootLayout component that defines the general layout structure for the app.
@@ -21,30 +28,48 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
 
+  // Check the state of the fields of the current page
+  const [isPageValid, setIsPageValid] = useState(false);
+
+  // Function to modify the validation state of the page
+  const setPageValid = (isValid: boolean) => {
+    setIsPageValid(isValid);
+  };
+
   return (
-    <html lang="en">
-      <body className={`${roboto.className} antialiased`}>
-        <main className="flex min-h-screen flex-col p-10 bg-gray-300">
-          
-          {/* Stepper navigation container */} 
-          <div className='flex justify-center items-center p-4'>
-            <Stepper/>
-          </div>
+    <LayoutContext.Provider value={{ setPageValid }}>
+      <html lang="en">
+        <body className={`${roboto.className} antialiased`}>
+          <main className="flex min-h-screen flex-col px-10 py-6 bg-gray-300">
+            
+            {/* Stepper navigation container */} 
+            <div className='flex justify-center items-center pb-2'>
+              <Stepper/>
+            </div>
 
-          {/* Main content area */}
-          <div className="flex-1 p-8 bg-white rounded-lg shadow-lg">
-            <Header />
-            {children}
-          </div>
+            {/* Main content area */}
+            <div className="flex-1 p-8 bg-white rounded-lg shadow-lg">
+              <Header />
+              {children}
+            </div>
 
-          {/* Footer with pagination and copyright */}
-          <div className="p-4 text-white text-center h-20">
-            <Pagination totalPages={6} />
-            <p>&copy; 2025 INRAE</p>
-          </div>
-        </main>
-      </body>
+            {/* Footer with pagination and copyright */}
+            <div className="flex justify-center align-center w-full p-4 text-white text-center">
+              <Pagination totalPages={6} isPageValid={isPageValid} />
+            </div>
 
-    </html>
+            <div className='flex justify-center text-white'>
+              &copy; 2025 INRAE
+            </div>
+          </main>
+        </body>
+
+      </html>
+    </LayoutContext.Provider>
   );
 }
+
+//Context access hook
+export const useLayout = () => {
+  return useContext(LayoutContext);
+};

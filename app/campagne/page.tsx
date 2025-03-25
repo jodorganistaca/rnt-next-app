@@ -6,6 +6,9 @@ import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 const Select = dynamic(() => import('react-select'), { ssr: false });
 import { customSelectStyles } from "../ui/customStyles";
+import { useLayout } from '../layout';
+import { useRouter } from 'next/navigation';
+import { AddDeviceModal } from '../ui/campagne/addDeviceModal';
 
 /**
  * CampagnePage Component
@@ -24,30 +27,54 @@ import { customSelectStyles } from "../ui/customStyles";
  */
 export default function CampagnePage() {
 
+  // Retrieve the validation state hook 
+  const { setPageValid } = useLayout();
+
+  // Retrieve the current URL
+  const router = useRouter();
+
   // Fetch producers data using the custom hook
   const { producers } = fetchData() || [];
 
   // Initialize constants for the layout: number of visible producers, dropdown options for parameters and access
   const numberProducers = 20;
   const parameterOptions = [
-    { value: 'temperature', label: 'Température' },
-    { value: 'pression', label: 'Pression' },
-    { value: 'oxygene', label: 'Oxygène dissous' },
-    { value: 'saturation', label: 'Taux de saturation en oxygène' },
-    { value: 'intensite', label: 'Intensité lumineuse' },
-    { value: 'conductivite', label: 'Conductivité' }
-  ]
+    { value: '1301', label: 'Température' },
+    { value: '7520', label: 'Pression' },
+    { value: '1311', label: 'Oxygène dissous' },
+    { value: '1312', label: 'Taux de saturation en oxygène' },
+    { value: '9079', label: 'Intensité lumineuse' },
+    { value: '0000', label: 'Conductivité' }
+  ];
   const accessOptions = [
     { value: 'yes', label: 'Oui, elles sont disponibles pour tous' },
     { value: 'no', label: 'Non, il faut contacter le fournisseur pour les obtenir' },
-  ]
+  ];
+
+  // Get the site & station if existing in the session storage
+  const startDate = sessionStorage.getItem("jour_debut_mesure");
+  const endDate = sessionStorage.getItem("jour_fin_mesure");
+  const startHour = sessionStorage.getItem("heure_debut_mesure");
+  const endHour = sessionStorage.getItem("heure_fin_mesure");
+  const supervisor = sessionStorage.getItem("responsable_intervention");
+  const producer = sessionStorage.getItem("producteur_mesure");
+  const parameters = sessionStorage.getItem("parametre_mesure");
+  const comments = sessionStorage.getItem("commentaire_station");
 
   // Dynamic state variables to manage selected values and filtered producers
-  const [selectedParameters, setSelectedParameters] = useState<any>(null);
-  const [selectedSupervisor, setSelectedSupervisor] = useState<any>(null);
-  const [selectedProducer, setSelectedProducer] = useState<any>(null);
+  const [selectedStartDate, setSelectedStartDate] = useState<string>(startDate ? JSON.parse(startDate) : "");
+  const [selectedEndDate, setSelectedEndDate] = useState<string>(endDate ? JSON.parse(endDate) : "");
+  const [selectedStartHour, setSelectedStartHour] = useState<string>(startHour ? JSON.parse(startHour) : "");
+  const [selectedEndHour, setSelectedEndHour] = useState<string>(endHour ? JSON.parse(endHour) : "");
+  const [selectedParameters, setSelectedParameters] = useState<any>(parameters ? JSON.parse(parameters) : parameterOptions[0]);
+  const [newDevice, setNewDevice] = useState<any>({ value: "no", label: "Non" });
+  const [newDeviceCoordinates, setNewDeviceCoordinates] = useState<any>({ value: "yes", label: "Oui" });
+  const [isModalDeviceOpen, setIsModalDeviceOpen] = useState(false);
+  const [selectedSupervisor, setSelectedSupervisor] = useState<any>(supervisor ? JSON.parse(supervisor) : null);
+  const [selectedProducer, setSelectedProducer] = useState<any>(producer ? JSON.parse(producer) : null);
   const [availableProducers, setAvailableProducers] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState<string>("");
+  const [inputComments, setInputComments] = useState<string>(comments ? JSON.parse(comments) : "");
 
   // Update available producers based on the user's search input
   useEffect(() => {
@@ -63,6 +90,28 @@ export default function CampagnePage() {
     })));
   }, [searchTerm]);
 
+  // Update the validation boolean
+  useEffect(() => {
+    const isValid = (selectedStartDate && selectedStartDate !== "") &&
+      (selectedEndDate && selectedEndDate !== "") &&
+      (selectedStartHour && selectedStartHour !== "") &&
+      (selectedEndHour && selectedEndHour !== "") &&
+      (selectedSupervisor && selectedProducer);
+    // Transfer the validation to the main layout
+    setPageValid(isValid);
+  }, [selectedStartDate, selectedEndDate, selectedStartHour, selectedEndHour, selectedSupervisor, selectedProducer]);
+
+  // Restrict the access of the page
+  useEffect(() => {
+    // Condition of access
+    const userIsNotAuthenticated = (sessionStorage.getItem("station") === null);
+
+    // Redirect the user to the current page
+    if (userIsNotAuthenticated) {
+      router.push('/station');
+    }
+  }, []);
+
   return (
     <div className="flex items-center justify-center">
       <div className="flex w-full">
@@ -71,43 +120,86 @@ export default function CampagnePage() {
         <div className="flex-1 flex flex-col items-center border-r border-gray-300 p-6">
           <h2 className="text-2xl font-semibold text-center pb-8">Information de mesures</h2>
 
-          <form className="w-full space-y-4">
+          <div className="w-full space-y-4">
 
             {/* Period of Start & End */}
             <div className="flex space-x-4">
               <div className="w-1/2">
-                <label className="block text-gray-700 font-medium">Début de la période d'acquisiton</label>
-                <input type="date" className="mt-1 w-full p-2 border rounded-md" />
+                <label htmlFor="start_date" className="block text-gray-700 font-medium">Début de la période d'acquisiton <span className="text-red-500">*</span></label>
+                <input
+                  required
+                  id="start_date"
+                  type="date"
+                  className={`mt-1 w-full p-2 border-2 rounded-md ${selectedStartDate ? `border-gray-300` : `border-red-500`}`}
+                  value={selectedStartDate}
+                  onChange={(e) => {
+                    setSelectedStartDate(e.target.value);
+                    sessionStorage.setItem("jour_debut_mesure", JSON.stringify(e.target.value));
+                  }}
+                />
               </div>
               <div className="w-1/2">
-                <label className="block text-gray-700 font-medium">Fin de la période d'acquisiton</label>
-                <input type="date" className="mt-1 w-full p-2 border rounded-md" />
+                <label htmlFor="end_date" className="block text-gray-700 font-medium">Fin de la période d'acquisiton <span className="text-red-500">*</span></label>
+                <input
+                  required
+                  id="end_date"
+                  type="date"
+                  className={`mt-1 w-full p-2 border-2 rounded-md ${selectedEndDate ? `border-gray-300` : `border-red-500`}`}
+                  value={selectedEndDate}
+                  onChange={(e) => {
+                    setSelectedEndDate(e.target.value);
+                    sessionStorage.setItem("jour_fin_mesure", JSON.stringify(e.target.value));
+                  }}
+                />
               </div>
             </div>
 
             {/* Start Hour & End Hour */}
             <div className="flex space-x-4">
               <div className="w-1/2">
-                <label className="block text-gray-700 font-medium">Heure de début (UTC)</label>
-                <input type="time" className="mt-1 w-full p-2 border rounded-md" />
+                <label htmlFor="start_hour" className="block text-gray-700 font-medium">Heure de début (UTC) <span className="text-red-500">*</span></label>
+                <input
+                  required
+                  id="start_hour"
+                  type="time"
+                  className={`mt-1 w-full p-2 border-2 rounded-md ${selectedStartHour ? `border-gray-300` : `border-red-500`}`}
+                  value={selectedStartHour}
+                  onChange={(e) => {
+                    setSelectedStartHour(e.target.value);
+                    sessionStorage.setItem("heure_debut_mesure", JSON.stringify(e.target.value));
+                  }}
+                />
               </div>
               <div className="w-1/2">
-                <label className="block text-gray-700 font-medium">Heure de fin (UTC)</label>
-                <input type="time" className="mt-1 w-full p-2 border rounded-md" />
+                <label htmlFor="end_hour" className="block text-gray-700 font-medium">Heure de fin (UTC) <span className="text-red-500">*</span></label>
+                <input
+                  required
+                  id="end_hour"
+                  type="time"
+                  className={`mt-1 w-full p-2 border-2 rounded-md ${selectedEndHour ? `border-gray-300` : `border-red-500`}`}
+                  value={selectedEndHour}
+                  onChange={(e) => {
+                    setSelectedEndHour(e.target.value);
+                    sessionStorage.setItem("heure_fin_mesure", JSON.stringify(e.target.value));
+                  }}
+                />
               </div>
             </div>
 
             {/* Measured Parameter(s) */}
             <div>
-              <label className="block text-gray-700 font-medium">Paramètre(s) mesuré(s)</label>
-              <label className="text-sm text-gray-400">&#9888; Seules les données de température seront qualifiées.</label>
-              <Select 
-                inputId="select_parameter"
+              <label htmlFor="select_parameter" className="block text-gray-700 font-medium">Paramètre(s) mesuré(s)</label>
+              <label htmlFor="select_parameter" className="text-sm text-gray-400">&#9888; Seules les données de température seront qualifiées.</label>
+              <Select
+                id="select_parameter"
                 className="mt-1 block w-full"
                 isMulti
                 options={parameterOptions}
                 value={selectedParameters}
-                onChange={(e) => setSelectedParameters(e)}
+                onChange={(e) => {
+                  setSelectedParameters(e);
+                  sessionStorage.setItem("parametre_mesure", JSON.stringify(e));
+                }}
                 placeholder="Sélectionner un ou plusieurs paramètre(s)..."
                 styles={customSelectStyles}
                 isClearable
@@ -115,48 +207,79 @@ export default function CampagnePage() {
               />
             </div>
 
-            {/* Device Used */}
+            {/* New device used */}
             <div>
-              <label className="block text-gray-700 font-medium">Un dispositif a-t-il été reposé ?</label>
-              <Select 
-                inputId="select_use"
+              <label htmlFor="select_new_device" className="block text-gray-700 font-medium">Un dispositif a-t-il été reposé ?</label>
+              <Select
+                id="select_new_device"
                 className="mt-1 block w-full"
-                defaultValue={{value: "no", label: "Non"}}
+                value={newDevice}
                 styles={customSelectStyles}
                 options={[
-                  {value: "yes", label: "Oui"},
-                  {value: "no", label: "Non"}
+                  { value: "yes", label: "Oui" },
+                  { value: "no", label: "Non" }
                 ]}
+                onChange={(e) => setNewDevice(e)}
               />
             </div>
 
-          </form>
+            {/* New device used coordinates */}
+            {newDevice.value === "yes" && <div>
+              <label htmlFor="new_device_coordinates" className="block text-gray-700 font-medium">Le dispositif a-t-il été reposé au même endroit ?</label>
+              <Select
+                id="new_device_coordinates"
+                className="mt-1 block w-full"
+                value={newDeviceCoordinates}
+                styles={customSelectStyles}
+                options={[
+                  { value: "yes", label: "Oui" },
+                  { value: "no", label: "Non" }
+                ]}
+                onChange={(e) => setNewDeviceCoordinates(e)}
+              />
+            </div>}
+          </div>
         </div>
+
+        {/* Device Used Coordinates */}
+        {(newDevice.value === "yes" && newDeviceCoordinates.value === "no") &&
+          <AddDeviceModal setIsModalDeviceOpen={setIsModalDeviceOpen} setNewDeviceCoordinates={setNewDeviceCoordinates} />
+        }
 
         {/* Second Column - Data production */}
         <div className="flex-1 flex flex-col p-6">
           <h2 className="text-2xl font-semibold text-center pb-8">Informations du producteur</h2>
 
-          <form className="w-full space-y-4">
+          <div className="w-full space-y-4">
 
             {/* Supervisor */}
             <div>
-              <label className="block text-gray-700 font-medium">Responsable de l'intervention</label>
+              <label htmlFor="select_supervisor" className="block text-gray-700 font-medium">Responsable de l'intervention <span className="text-red-500">*</span></label>
               <Select
-                inputId="select_supervisor"
+                id="select_supervisor"
                 className="mt-1 block w-full"
                 value={selectedSupervisor}
-                onChange={(selected) => setSelectedSupervisor(selected)}
+                onChange={(selected) => {
+                  setSelectedSupervisor(selected);
+                  sessionStorage.setItem("responsable_intervention", JSON.stringify(selected));
+                }}
                 placeholder="Rechercher un responsable..."
-                styles={customSelectStyles}
+                styles={selectedSupervisor ? customSelectStyles : {
+                  ...customSelectStyles,
+                  control: (provided) => ({
+                    ...provided,
+                    borderColor: 'red',
+                    borderWidth: 2
+                  }),
+                }}
                 isSearchable
                 isClearable
                 onInputChange={(value) => setSearchTerm(value)}
-                options={availableProducers.length === 0 ? 
+                options={availableProducers.length === 0 ?
                   producers.map(producer => ({
                     value: producer.cd_int,
                     label: `${producer.nom_int} (${producer.cd_int})`
-                  })).slice(0, numberProducers): 
+                  })).slice(0, numberProducers) :
                   availableProducers.slice(0, numberProducers)
                 }
               />
@@ -164,22 +287,32 @@ export default function CampagnePage() {
 
             {/* Producer*/}
             <div>
-              <label className="block text-gray-700 font-medium">Producteur des données</label>
+              <label htmlFor="select_producer" className="block text-gray-700 font-medium">Producteur des données <span className="text-red-500">*</span></label>
               <Select
-                inputId="select_producer"
+                id="select_producer"
                 className="mt-1 block w-full"
                 value={selectedProducer}
-                onChange={(selected) => setSelectedProducer(selected)}
+                onChange={(selected) => {
+                  setSelectedProducer(selected);
+                  sessionStorage.setItem("producteur_mesure", JSON.stringify(selected));
+                }}
                 placeholder="Rechercher un producteur..."
-                styles={customSelectStyles}
+                styles={selectedProducer ? customSelectStyles : {
+                  ...customSelectStyles,
+                  control: (provided) => ({
+                    ...provided,
+                    borderColor: 'red',
+                    borderWidth: 2
+                  }),
+                }}
                 isSearchable
                 isClearable
                 onInputChange={(value) => setSearchTerm(value)}
-                options={availableProducers.length === 0 ? 
+                options={availableProducers.length === 0 ?
                   producers.map(producer => ({
                     value: producer.cd_int,
                     label: `${producer.nom_int} (${producer.cd_int})`
-                  })).slice(0, numberProducers): 
+                  })).slice(0, numberProducers) :
                   availableProducers.slice(0, numberProducers)
                 }
               />
@@ -187,9 +320,9 @@ export default function CampagnePage() {
 
             {/* Data Accessibility */}
             <div>
-              <label className="block text-gray-700 font-medium">Les données peuvent-elles être rendues accessibles ?</label>
-              <Select 
-                inputId="select_access"
+              <label htmlFor="select_access" className="block text-gray-700 font-medium">Les données peuvent-elles être rendues accessibles ?</label>
+              <Select
+                id="select_access"
                 className="mt-1 block w-full"
                 defaultValue={accessOptions[0]}
                 options={accessOptions}
@@ -199,14 +332,20 @@ export default function CampagnePage() {
 
             {/* Comment (optional) */}
             <div>
-              <label className="block text-gray-700 font-medium">Commentaire (optionnel)</label>
+              <label htmlFor="comments_station" className="block text-gray-700 font-medium">Commentaire (optionnel)</label>
               <textarea
+                id="comments_station"
                 className="mt-1 block w-full p-2 border rounded-md h-24 resize-none"
                 placeholder="Saisissez vos éventuelles remarques ici..."
+                value={inputComments}
+                onChange={(e) => {
+                  setInputComments(e.target.value);
+                  sessionStorage.setItem("commentaire_station", JSON.stringify(e.target.value));
+                }}
               ></textarea>
             </div>
 
-          </form>
+          </div>
         </div>
 
 
