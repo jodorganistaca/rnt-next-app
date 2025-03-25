@@ -5,6 +5,8 @@ import { useState, useEffect } from "react";
 import { qualify } from "../lib/qualification/utilsClient";
 import HighchartsTimeline from "../ui/qualification/timelinePlot";
 import CircularProgress from '@mui/material/CircularProgress';
+import { redirectUser } from "../lib/redirect";
+import { useRouter } from 'next/navigation';
 
 /**
  * `QualificationPage` is a React component responsible for automating the qualification process of temperature data files.
@@ -36,9 +38,17 @@ export default function QualificationPage() {
     const [nFiles, setNFiles] = useState<number>(0);
     const [dailyMeans, setDailyMeans] = useState<DailyMean[] | null>(null);
 
+    // Retrieve the current URL
+    const router = useRouter();
+
     // Qualify the files at page loading
     useEffect(() => {
         qualify(setDailyMeans, setProgress, setNFiles);
+    }, []);
+
+    // Restrict the access of the page
+    useEffect(() => {
+        redirectUser(router);
     }, []);
 
     return (
@@ -59,7 +69,7 @@ export default function QualificationPage() {
                         </div>
                     </div>
                     <div className="text-center text-gray-600 pt-2">
-                        {progress*nFiles/100}/{nFiles} {progress*nFiles/100 > 1 ? "fichiers contrôlés" : "fichier contrôlé"}
+                        {progress * nFiles / 100}/{nFiles} {progress * nFiles / 100 > 1 ? "fichiers contrôlés" : "fichier contrôlé"}
                     </div>
                 </div>
             </header>

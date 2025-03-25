@@ -22,6 +22,7 @@ import {
   handleEditClick, handleSaveClick, handleInputChange, handleDeleteRow,
   openFileContentModal, openFileErrorModal
 } from '../lib/import/handleMethods';
+import { redirectUser } from '../lib/redirect';
 
 /**
  * `ImportPage` is a component responsible for handling the import and processing of `.txt` files using drag-and-drop or manual file selection.
@@ -205,22 +206,9 @@ export default function ImportPage() {
   }, [importedItems]);
 
   // Restrict the access of the page
-  useEffect(() => {
-    // Condition of access
-    const userIsNotAuthenticated = (
-      sessionStorage.getItem("jour_debut_mesure") === null &&
-      sessionStorage.getItem("jour_fin_mesure") === null &&
-      sessionStorage.getItem("heure_debut_mesure") === null &&
-      sessionStorage.getItem("heure_fin_mesure") === null &&
-      sessionStorage.getItem("responsable_intervention") === null &&
-      sessionStorage.getItem("producteur_mesure") === null
-    );
-
-    // Redirect the user to the current page
-    if (userIsNotAuthenticated) {
-      router.push('/campagne');
-    }
-  }, []);
+    useEffect(() => {
+      redirectUser(router);
+    }, []);
 
   return (
     <div>

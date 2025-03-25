@@ -9,6 +9,7 @@ import { customSelectStyles } from "../ui/customStyles";
 import { useLayout } from '../layout';
 import { useRouter } from 'next/navigation';
 import { AddDeviceModal } from '../ui/campagne/addDeviceModal';
+import { redirectUser } from "../lib/redirect";
 
 /**
  * CampagnePage Component
@@ -102,15 +103,9 @@ export default function CampagnePage() {
   }, [selectedStartDate, selectedEndDate, selectedStartHour, selectedEndHour, selectedSupervisor, selectedProducer]);
 
   // Restrict the access of the page
-  useEffect(() => {
-    // Condition of access
-    const userIsNotAuthenticated = (sessionStorage.getItem("station") === null);
-
-    // Redirect the user to the current page
-    if (userIsNotAuthenticated) {
-      router.push('/station');
-    }
-  }, []);
+    useEffect(() => {
+      redirectUser(router);
+    }, []);
 
   return (
     <div className="flex items-center justify-center">
