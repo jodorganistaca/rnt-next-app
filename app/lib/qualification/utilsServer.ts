@@ -51,16 +51,49 @@ export async function createFileFromPath(filePath: string): Promise<File> {
 }
 
 /**
- * Computes the daily means from the raw qualification data.
- *
- * @param {QualificationData[]} data - The CSV data to process.
- * @returns {DailyMean[]} - An array of daily mean data.
- */
+ * Computes daily statistical means and other metrics from the raw qualification data.
+ * 
+ * This function processes a given array of QualificationData, grouping the data by day_UTC
+ * and calculating various statistics for each day. It specifically calculates the following metrics:
+ * - The mean of the res_ana values (mean_val) for a specific parameter (e.g., temperature, oxygen, etc.).
+ * - The maximum absolute values for the following metrics across all entries for that day:
+ *      - outlier (flag for outliers in the data).
+ *      - negative (indicates negative values).
+ *      - repetition (repetition or repeated measurements).
+ *      - roc (rate of change or sudden spikes).
+ * - The depth at which the measurements were taken (depth_m).
+ * - The site's maximum depth (site_max_depth).
+ * 
+ * The resulting data is returned as an array of objects, where each object represents the daily
+ * statistics for a specific day_UTC.
+ * 
+ * **Steps:**
+ * 1. Data is grouped by day_UTC (the date).
+ * 2. For each group (day):
+ *      - The sum of res_ana values is accumulated to later calculate the mean.
+ *      - Maximum values for outlier, negative, repetition, and roc are tracked.
+ *      - The depth_m and site_max_depth for each day are recorded.
+ * 3. The function computes the daily mean (mean_val) by dividing the total sum of res_ana values by the count of entries for that day.
+ * 
+ * @param {QualificationData[]} data - An array of qualification data,
+ * 
+ * @returns {DailyMean[]} An array of objects containing the computed daily statistics.
+ * 
+ * @throws {Error} Will throw an error if the input data is malformed or if any processing steps fail.
+*/
 export const computeDailyMeans = async (data: QualificationData[]): Promise<DailyMean[]> => {
-    const groupedData: { [key: string]: {
-        depth_m: number;
-        site_max_depth: number; total: number, count: number, outlier: number, negative: number, repetition: number, roc: number 
-} } = {};
+    const groupedData: {
+        [key: string]: {
+            depth_m: number;
+            site_max_depth: number;
+            total: number,
+            count: number,
+            outlier: number,
+            negative: number,
+            repetition: number,
+            roc: number
+        }
+    } = {};
 
     // Group data by day_UTC and calculate the necessary stats
     data.forEach((row) => {
@@ -79,7 +112,6 @@ export const computeDailyMeans = async (data: QualificationData[]): Promise<Dail
                 site_max_depth: 0
             };
         }
-
         const group = groupedData[day];
 
         // Accumulate mean value for the day
@@ -100,7 +132,7 @@ export const computeDailyMeans = async (data: QualificationData[]): Promise<Dail
     // Convert grouped data to daily mean format
     const dailyMeans = Object.keys(groupedData).map((day) => {
         const entry = groupedData[day];
-        
+
         // Calculate daily mean
         const mean_val = entry.total / entry.count;
 

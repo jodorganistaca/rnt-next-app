@@ -2,6 +2,7 @@
 import React from 'react';
 import Highcharts from 'highcharts';
 import HighchartsReact from 'highcharts-react-official';
+import { linspace } from '@/app/lib/qualification/utilsClient';
 
 /**
  * HighchartsTimeline renders an interactive timeline chart using Highcharts.
@@ -29,14 +30,15 @@ const HighchartsTimeline: React.FC<HighchartsTimelineProps> = ({
     roc_colour = "#1B9E77",
     repetition_colour = "#D95F02",
 }) => {
+    // Initialize the series 
     const series: any[] = [];
 
     // Base Timeline (all data)
     series.push({
-        name: "Tout",
+        name: "Donnée propre",
         data: df_daily_mean.map((row) => ({
-            x: new Date(row.day_UTC).getTime(), // Convert date to timestamp
-            y: row.depth_m, // Use negative depth for correct visualization
+            x: new Date(row.day_UTC).getTime(),
+            y: row.depth_m,
         })),
         type: "scatter",
         color: "#666666",
@@ -60,54 +62,83 @@ const HighchartsTimeline: React.FC<HighchartsTimelineProps> = ({
                 .filter((row) => row[key as keyof DailyMean] !== 0)
                 .map((row) => ({
                     x: new Date(row.day_UTC).getTime(),
-                    y: row.depth_m, // Negative depth for proper orientation
+                    y: row.depth_m,
                 })),
             type: "scatter",
             color,
             marker: { enabled: true, radius: 4 },
         });
     });
+
     // Calculate depths for y-axis based on unique depths
     const validDepths = df_daily_mean
-    .map(row => row.site_max_depth)
-    .filter(depth => typeof depth === 'number' && !isNaN(depth));
+        .map(row => row.site_max_depth)
+        .filter(depth => typeof depth === 'number' && !isNaN(depth));
 
-    const maxDepth = validDepths.length > 0 ? Math.max(...validDepths) : 0;    const minDepth = 0; // Set to zero for correct scaling
+    // Set the min and max depth
+    const maxDepth = validDepths.length > 0 ? Math.max(...validDepths) : 0;
+    const minDepth = 0;
 
-    const options: Highcharts.Options = {
-        title: { text: 'Interactive Error Timeline' },
+    // Set the first and last dates
+    const allDates = df_daily_mean.map(d => {
+        const date = new Date(d.day_UTC);
+        return isNaN(date.getTime()) ? null : date.getTime();
+    }).filter(date => date !== null);
+    const firstDate = Math.min(...allDates);
+    const lastDate = Math.max(...allDates);
+
+    // Create the graph options for display
+    const options = {
+
+        // Chart configuration
         chart: {
             zooming: {
-                type: 'xy', // Allows zooming both horizontally and vertically
+                type: 'xy',
             }
         },
+
+        // X axis settings
         xAxis: {
             type: 'datetime',
             labels: { format: '{value:%d/%m/%Y}' },
-            zoomEnabled: true, // Enable zooming on both axes
+            zoomEnabled: true,
+            tickPositions: linspace(firstDate, lastDate, 10).map((date) => new Date(date).getTime())
         },
+
+        // Y axis settings
         yAxis: {
             title: { text: 'Profondeur (m)' },
-            reversed: false, // Do NOT reverse; instead, adjust min/max
-            min: minDepth, // Ensures 0 is at the bottom
-            max: maxDepth, // Ensures site_max_depth is at the top
-            tickPositions: [maxDepth, ...df_daily_mean.map(row => row.depth_m), minDepth], // Ensure correct depth placement
+            reversed: false,
+            min: minDepth,
+            max: maxDepth,
+            tickPositions: linspace(maxDepth, minDepth, 5),
             lineColor: 'black',
             tickWidth: 2,
             tickColor: "black",
             tickPosition: "outside",
             gridLineWidth: 1,
-            zoomEnabled: true, // Enable zooming on both axes
+            zoomEnabled: true,
+        },
+
+        // Data settings
+        series: series,
+
+        // Plot settings
+        title: { 
+            text: 'Interactive Error Timeline' 
         },
         tooltip: {
             shared: true,
-            headerFormat: '<b>{point.x:%d/%m/%Y}</b>',
-            pointFormat: '<br>Profondeur : {point.y} m<br>Valeur : {point.y}',
-        },
-        series: series,
+            pointFormat: '<b>Date : </b>{point.x:%d/%m/%Y}<br><b>Profondeur : </b>{point.y} m',
+        }
     };
 
-    return <HighchartsReact highcharts={Highcharts} options={options} />;
+    return (
+        <HighchartsReact
+            highcharts={Highcharts}
+            options={options}
+        />
+    );
 };
 
 export default HighchartsTimeline;
