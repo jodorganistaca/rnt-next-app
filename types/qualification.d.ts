@@ -1,4 +1,12 @@
 
+interface QualifiedTemperatureFileResponse{
+    df_anomalies: string[];
+    correct_pc: string;
+    output_filename: string[];
+    content_qualified: string[];
+    error?: string[];
+}
+
 /**
  * Represents the structure of each row in the qualification data.
  *

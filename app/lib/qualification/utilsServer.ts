@@ -5,22 +5,28 @@ import fs from 'fs';
 import path from 'path';
 
 /**
- * Retrieves the paths of `.txt` files in the `temp` directory.
+ * Retrieves the paths of `.txt` files in a specified directory for a given site and type.
  * 
- * This function reads the contents of the `temp` directory, filters the files that have a `.txt` extension,
- * and returns an array containing the absolute paths of these files.
+ * This function reads the contents of a directory based on the provided site name and type,
+ * filters for files with a `.txt` extension, and returns an array of their absolute file paths.
  * 
  * @async
  * @function getFiles
- * @returns {Promise<string[]>} A promise that resolves to an array of file paths with the `.txt` extension.
+ * 
+ * @param {string} site - The name of the site to retrieve files for. This will be used to construct the directory path.
+ * @param {string} type - The type of the files (e.g., `formatted` or `qualified`) to look for within the `temp/{site}` directory.
+ * 
+ * @returns {Promise<string[]>} A promise that resolves to an array of file paths that have the `.txt` extension.
  */
-export const getFiles = async (): Promise<string[]> => {
-
-    // Read all files in the 'temp' directory
-    const files = await fs.promises.readdir('temp');
+export const getFiles = async (site: string, type: string): Promise<string[]> => {
+    // Read all files in the 'temp/site' directory
+    const siteName = site.replace(/\s+/g, '_'); // Ensure no spaces in site name
+    const directoryPath = path.join('temp', siteName, type);
+    console.log('directoryPath ', directoryPath);
+    const files = await fs.promises.readdir(directoryPath);
 
     // Filter the files that have the .txt extension
-    const txtFiles = files.filter(file => path.extname(file).toLowerCase() === '.txt').map(file => `temp/${file}`);
+    const txtFiles = files.filter(file => path.extname(file).toLowerCase() === '.txt').map(file => `${directoryPath}/${file}`);
 
     return txtFiles;
 };
@@ -49,6 +55,52 @@ export async function createFileFromPath(filePath: string): Promise<File> {
 
     return file;
 }
+
+/**
+ * Saves a qualified file to the server and returns its file path.
+ * 
+ * This function processes the response from a server that includes a Base64-encoded file content.
+ * It creates a directory for saving the qualified file (if it doesn't already exist), decodes the 
+ * Base64 content, writes it to the file system, and returns the absolute path to the saved file.
+ * 
+ * @async
+ * @function saveQualifiedFile
+ * 
+ * @param {QualifiedTemperatureFileResponse} result - The server response that contains the qualified file's content 
+ * and output filename. The content is expected to be Base64-encoded.
+ * @param {string} site - The site name used to determine the directory structure where the file will be saved.
+ * 
+ * @returns {Promise<string>} A promise that resolves to the absolute file path of the saved qualified file.
+ * 
+ * @throws {Error} Throws an error if there is an issue with creating the directory or writing the file.
+ */
+export const saveQualifiedFile = async (
+    result: QualifiedTemperatureFileResponse,
+    site: string
+): Promise<string> => {
+    const siteName = site.replace(/\s+/g, '_'); // Ensure no spaces in site name
+    const qualifiedDirectoryPath = path.join('temp', siteName, 'qualified'); // Use __dirname for absolute path
+    const qualifiedFilePath = path.join(qualifiedDirectoryPath, `${result.output_filename[0]}`);
+
+    try {
+        // Ensure the qualified directory exists
+        await fs.promises.mkdir(qualifiedDirectoryPath, { recursive: true });
+
+        // Decode the Base64 content and save to the file
+        const buffer = Buffer.from(result.content_qualified[0], 'base64');
+        await fs.promises.writeFile(qualifiedFilePath, buffer);
+
+        console.log(`qualified file saved to: ${qualifiedFilePath}`);
+
+        // Return the file path or any other relevant data
+        return qualifiedFilePath;
+
+    } catch (error) {
+        console.error('Error creating directory or writing file:', error);
+        throw new Error('File saving failed');
+    }
+};
+
 
 /**
  * Computes daily statistical means and other metrics from the raw qualification data.

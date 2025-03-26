@@ -3,7 +3,7 @@
 // Imports
 import { CloudArrowDownIcon, TrashIcon, PencilIcon, CheckIcon } from '@heroicons/react/24/solid';
 import { useState, useEffect } from 'react';
-import { checkConsistency, showToast } from '../lib/import/utils';
+import { checkConsistency, showToast } from '../lib/import/utilsClient';
 import fetchData from '../lib/import/fetchData';
 import { DateErrorDetail, ImportTableRow } from '@/types/import';
 import { ViewFileContentModal } from '@/app/ui/import/fileContentModal';
