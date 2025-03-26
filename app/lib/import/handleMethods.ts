@@ -1,5 +1,5 @@
 // Imports
-import { computeFiles } from "./utils";
+import { computeFiles } from "./utilsClient";
 import { ImportTableRow, DateErrorDetail } from "@/types/import";
 
 /**

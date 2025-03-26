@@ -2,7 +2,7 @@
 import { ViewFileContentModalProps } from "@/types/import";
 import React from "react";
 import { DataGrid, GridColDef } from '@mui/x-data-grid';
-import { parseFileContent, decodeBase64ToUTF8 } from "@/app/lib/import/utils";
+import { parseFileContent, decodeBase64ToUTF8 } from "@/app/lib/import/utilsClient";
 
 /**
  * A modal component that displays the content of a file, particularly its decoded CSV data, in a table format. 

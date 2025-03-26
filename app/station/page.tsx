@@ -12,6 +12,8 @@ import { customSelectStyles } from '../ui/customStyles';
 import { useLayout } from '../layout';
 import { AddSiteModal } from '../ui/station/addSiteModal';
 import { AddStationModal } from '../ui/station/addStationModal';
+import { useRouter } from 'next/navigation';
+import { redirectUser } from '../lib/redirect';
 
 /**
  * Page component that renders a user interface for selecting a site and station,
@@ -34,6 +36,9 @@ export default function StationPage() {
 
   // Retrieve the validation state hook 
   const { setPageValid } = useLayout();
+
+  // Retrieve the current URL
+  const router = useRouter();
 
   // Fetch data using the custom hook
   const { sites, stations, dates, isLoading } = fetchData();
@@ -192,7 +197,7 @@ export default function StationPage() {
       } else {
         // Default position
         setPosition([46.227638, 2.213749]);
-  
+
         // Reset latitude and longitude
         setInputLatitude(null);
         setInputLongitude(null);
@@ -232,6 +237,11 @@ export default function StationPage() {
     // Transfer the validation to the main layout
     setPageValid(isValid);
   }, [selectedStation]);
+
+  // Restrict the access of the page
+  useEffect(() => {
+    redirectUser(router);
+  }, []);
 
   return (
     <div className="flex space-x-8">

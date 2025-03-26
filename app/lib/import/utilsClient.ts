@@ -1,6 +1,9 @@
+
 // Imports
 import { ImportTableRow, ReadTemperatureFileResponse, ErrorTypeMap } from '@/types/import';
 import { Bounce, toast } from 'react-toastify';
+import { saveFormattedFile } from './utilsServer';
+
 
 /**
  * Validates a file based on specific criteria.
@@ -49,120 +52,6 @@ export const validateFile = (
   });
 };
 
-/**
- * Parses the provided CSV file, processes the data, and updates the imported items state.
- * This function uploads the file to the server for parsing and then updates the imported items list with the parsed data.
- * 
- * @param {File} file - The CSV file to parse. The file is uploaded to a server for processing.
- * @param {React.Dispatch<React.SetStateAction<ImportTableRow[]>>} setImportedItems - The setter function to update the state of the imported items.
- * @param {string} site - The name of the site to be included in the request for file parsing.
- * @param {number} siteMaxDepth - The maximum depth of the site to be included in the request for file parsing.
- * @param {string} startDate - The start date for the data to be parsed.
- * @param {string} endDate - The end date for the data to be parsed.
- * @param {string} startHour - The start hour for the data to be parsed.
- * @param {string} endHour - The end hour for the data to be parsed.
- * @param {any[]} paramCodes - An array of parameter codes to be included in the request for file parsing.
- * 
- * @returns {Promise<void>} A Promise that resolves if the file is valid and rejects with an error type if invalid.
- *          Possible error types are: "type" (wrong file extension), "site" (incorrect site name in the file),
- *          "format" (file name does not match the required format), and "exist" (file already exists in the table).
- */
-export const importAPI = async (
-  file: File,
-  setImportedItems: React.Dispatch<React.SetStateAction<ImportTableRow[]>>,
-  site: string,
-  siteMaxDepth: number | null,
-  startDate: string,
-  endDate: string,
-  startHour: string,
-  endHour: string,
-  paramCodes: any[]
-) => {
-
-  return new Promise<void>(async (resolve, reject) => {
-    // Create a FormData object to prepare the file for uploading
-    const formdata = new FormData();
-    formdata.append("file", file);
-
-    // Define the request options to include the POST method and the file body
-    const requestOptions = {
-      method: "POST",
-      body: formdata
-    };
-
-    // Edit the parameters code
-    const editedParamCodes = paramCodes.map(param => `&param_codes=${param.value}`).join('');
-
-    // Send a POST request to the server to process the file and get the parsed data
-    const response = await fetch(
-      `${process.env.RAPI_HOST}/1/read_temperature_file?` +
-      `site_name=${site}&` +
-      `${siteMaxDepth ? `site_max_depth=${siteMaxDepth}&` : ""}` +
-      `start_date=${startDate}&` +
-      `end_date=${endDate}&` +
-      `start_hour=${startHour}&` +
-      `end_hour=${endHour}` +
-      `${editedParamCodes}`, requestOptions);
-
-    // Check if the server response is successful (status 200-299)
-    if (!response.ok) {
-      reject("api");
-      return;
-    }
-
-    // Parse the response JSON to get the result of the file processing
-    const result: ReadTemperatureFileResponse = await response.json();
-
-    // If an error occured within the API
-    if (result.error) {
-      reject("api");
-      return;
-    }
-
-    // Prepare the parsed data to be added to the imported items list
-    let parsedData: ImportTableRow[] = [];
-
-    // Iterate over each parameter
-    result.param.forEach((p) => {
-      parsedData.push(
-        {
-          fileName: result.input_filename[0],
-          profondeur: result.depth_m ? result.depth_m[0].toString() : "",
-          startDate: new Date(result.start_date[0]).toLocaleDateString('fr-FR', {
-            year: 'numeric',
-            month: 'numeric',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-          }),
-          endDate: new Date(result.end_date[0]).toLocaleDateString('fr-FR', {
-            year: 'numeric',
-            month: 'numeric',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-          }),
-          timezone: result.timezone[0],
-          parametre: p,
-          sensorSerialNumber: result.SN[0],
-          testDeviation: false,
-          sensorModel: "",
-          detectedErrors: result.df_date_errors.length > 0 ? "Oui" : "Non",
-          fileContent: result.content_formated[0],
-          fileErrors: result.df_date_errors || [],
-        }
-      )
-    });
-
-    // Update the imported items state with the new parsed data
-    setImportedItems(prevItems => [...prevItems, ...parsedData]);
-
-    // Resolve if the API execution was ok
-    resolve();
-  });
-};
 
 /**
  * Parses a CSV string into an array of objects with specific columns mapped to properties.
@@ -288,6 +177,125 @@ export const showToast = (
     onClose: () => {
       setMessage(null);
     },
+  });
+};
+
+/**
+ * Parses the provided CSV file, processes the data, and updates the imported items state.
+ * This function uploads the file to the server for parsing and then updates the imported items list with the parsed data.
+ * 
+ * @param {File} file - The CSV file to parse. The file is uploaded to a server for processing.
+ * @param {React.Dispatch<React.SetStateAction<ImportTableRow[]>>} setImportedItems - The setter function to update the state of the imported items.
+ * @param {string} site - The name of the site to be included in the request for file parsing.
+ * @param {number} siteMaxDepth - The maximum depth of the site to be included in the request for file parsing.
+ * @param {string} startDate - The start date for the data to be parsed.
+ * @param {string} endDate - The end date for the data to be parsed.
+ * @param {string} startHour - The start hour for the data to be parsed.
+ * @param {string} endHour - The end hour for the data to be parsed.
+ * @param {any[]} paramCodes - An array of parameter codes to be included in the request for file parsing.
+ * 
+ * @returns {Promise<void>} A Promise that resolves if the file is valid and rejects with an error type if invalid.
+ *          Possible error types are: "type" (wrong file extension), "site" (incorrect site name in the file),
+ *          "format" (file name does not match the required format), and "exist" (file already exists in the table).
+ */
+export const importAPI = async (
+  file: File,
+  setImportedItems: React.Dispatch<React.SetStateAction<ImportTableRow[]>>,
+  site: string,
+  siteMaxDepth: number | null,
+  startDate: string,
+  endDate: string,
+  startHour: string,
+  endHour: string,
+  paramCodes: any[]
+) => {
+
+  return new Promise<void>(async (resolve, reject) => {
+    // Create a FormData object to prepare the file for uploading
+    const formdata = new FormData();
+    formdata.append("file", file);
+
+    // Define the request options to include the POST method and the file body
+    const requestOptions = {
+      method: "POST",
+      body: formdata
+    };
+
+    // Edit the parameters code
+    const editedParamCodes = paramCodes.map(param => `&param_codes=${param.value}`).join('');
+
+    // Send a POST request to the server to process the file and get the parsed data
+    const response = await fetch(
+      `${process.env.RAPI_HOST}/1/read_temperature_file?` +
+      `site_name=${site}&` +
+      `${siteMaxDepth ? `site_max_depth=${siteMaxDepth}&` : ""}` +
+      `start_date=${startDate}&` +
+      `end_date=${endDate}&` +
+      `start_hour=${startHour}&` +
+      `end_hour=${endHour}` +
+      `${editedParamCodes}`, requestOptions);
+
+    // Check if the server response is successful (status 200-299)
+    if (!response.ok) {
+      reject("api");
+      return;
+    }
+
+    // Parse the response JSON to get the result of the file processing
+    const result: ReadTemperatureFileResponse = await response.json();
+
+    // If an error occured within the API
+    if (result.error) {
+      reject("api");
+      return;
+    }
+
+    // Prepare the parsed data to be added to the imported items list
+    let parsedData: ImportTableRow[] = [];
+
+    // Iterate over each parameter
+    result.param.forEach((p) => {
+      parsedData.push(
+        {
+          fileName: result.input_filename[0],
+          profondeur: result.depth_m ? result.depth_m[0].toString() : "",
+          startDate: new Date(result.start_date[0]).toLocaleDateString('fr-FR', {
+            year: 'numeric',
+            month: 'numeric',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          }),
+          endDate: new Date(result.end_date[0]).toLocaleDateString('fr-FR', {
+            year: 'numeric',
+            month: 'numeric',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          }),
+          timezone: result.timezone[0],
+          parametre: p,
+          sensorSerialNumber: result.SN[0],
+          testDeviation: false,
+          sensorModel: "",
+          detectedErrors: result.df_date_errors.length > 0 ? "Oui" : "Non",
+          fileContent: result.content_formated[0],
+          fileErrors: result.df_date_errors || [],
+        }
+      )
+    });
+
+    // Call the server-side function to save the file and get the file path
+    const filePath = await saveFormattedFile(result, site);
+
+    // Update the imported items state with the new parsed data
+    setImportedItems(prevItems => [...prevItems, ...parsedData]);
+
+    // Resolve the promise
+    resolve();
+
   });
 };
 
