@@ -55,7 +55,7 @@ export default function RootLayout({
 
             {/* Footer with pagination and copyright */}
             <div className="flex justify-center align-center w-full p-4 text-white text-center">
-              <Pagination totalPages={6} isPageValid={isPageValid} />
+              <Pagination totalPages={7} isPageValid={isPageValid} />
             </div>
 
             <div className='flex justify-center text-white'>

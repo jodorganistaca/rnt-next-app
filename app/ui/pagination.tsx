@@ -26,7 +26,8 @@ export default function Pagination({ totalPages, isPageValid }: { totalPages: nu
     '3': 'campagne',
     '4': 'import',
     '5': 'qualification',
-    '6': 'validation'
+    '6': 'validation',
+    '7': 'synthese'
   };
 
   // Find the current page based on the URL path
