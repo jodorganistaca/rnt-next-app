@@ -4,7 +4,8 @@
 import { FaDownload } from "react-icons/fa";
 import { IoIosSend } from "react-icons/io";
 import { WarningModal } from "../ui/synthese/warningModal";
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { downloadFiles } from "../lib/synthese/utilsClient";
 
 /**
  * SynthesePageComponent
@@ -17,48 +18,56 @@ import { useState } from 'react';
  */
 export default function SynthesePage() {
 
-    // Initialize the state hooks
-    const [isModalWarningOpen, setIsModalWarningOpen] = useState<boolean>(false);
+  // Initialize the state hooks
+  const [isModalWarningOpen, setIsModalWarningOpen] = useState<boolean>(false);
+  // Initialize the session parameters
+  const [site, setSite] = useState<string | null>(null);
 
-    return (
-        <div className="flex flex-col h-[calc(50vh)] pt-6">
-            {/* Download section */}
-            <div className="flex flex-col justify-center items-center flex-grow mb-8 text-center space-x-6">
-                <h3 className="text-xl font-semibold mb-6">Téléchargement des résultats</h3>
-                <div className="flex justify-center space-x-6">
+  // Initialize session data
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const siteData = sessionStorage.getItem("site");
+      setSite(siteData);
+    }
+  }, []);
 
-                    {/* Formatted file */}
-                    <a
-                        //href="to_be_completed" 
-                        download="to_be_completed"
-                        className="inline-flex items-center bg-gray-200 text-black py-3 px-6 rounded-md font-medium text-lg cursor-pointer hover:bg-gray-300 hover:text-white"
-                    >
-                        <FaDownload className="h-5 w-5 mr-2" /> Fichier formatté
-                    </a>
+  const handleDownload = (fileType: string) => {
+    if (site) {
+      // Ensure the selected site is parsed properly
+      const siteSelected = JSON.parse(site).value;
+      downloadFiles(siteSelected, fileType);
+    }
+  };
 
-                    {/* Qualified file */}
-                    <a
-                        //href="to_be_completed" 
-                        download="to_be_completed"
-                        className="inline-flex items-center bg-gray-200 text-black py-3 px-6 rounded-md font-medium text-lg cursor-pointer hover:bg-gray-300 hover:text-white"
-                    >
-                        <FaDownload className="h-5 w-5 mr-2" /> Fichier qualifié
-                    </a>
-                </div>
-            </div>
+  return (
+    <div className="flex flex-col h-[calc(50vh)] pt-6">
+      {/* Download section */}
+      <div className="flex flex-col justify-center items-center flex-grow mb-8 text-center space-x-6">
+        <h3 className="text-xl font-semibold mb-6">Téléchargement des résultats</h3>
+        <div className="flex justify-center space-x-6">
 
-            {/* Send button section */}
-            <div className="flex justify-center mt-auto mb-6">
-                <button
-                    className="flex items-center px-6 py-3 bg-black text-white rounded-lg hover:bg-gray-700 z-10"
-                    onClick={() => {if (setIsModalWarningOpen) {setIsModalWarningOpen(true)}}}
-                >
-                    <IoIosSend className="h-5 w-5 mr-2" /> Envoyer pour bancarisation
-                </button>
-            </div>
-
-            {/* Warning modal */}
-            {isModalWarningOpen && <WarningModal setIsModalWarningOpen={setIsModalWarningOpen} />}
+          {/* Qualified file */}
+          <button
+            onClick={() => handleDownload("qualified")}  // Replace with actual file name
+            className="inline-flex items-center bg-gray-200 text-black py-3 px-6 rounded-md font-medium text-lg cursor-pointer hover:bg-gray-300 hover:text-white"
+          >
+            <FaDownload className="h-5 w-5 mr-2" /> Fichier qualifié
+          </button>
         </div>
-    );
+      </div>
+
+      {/* Send button section */}
+      <div className="flex justify-center mt-auto mb-6">
+        <button
+          className="flex items-center px-6 py-3 bg-black text-white rounded-lg hover:bg-gray-700 z-10"
+          onClick={() => { if (setIsModalWarningOpen) { setIsModalWarningOpen(true) } }}
+        >
+          <IoIosSend className="h-5 w-5 mr-2" /> Envoyer pour bancarisation
+        </button>
+      </div>
+
+      {/* Warning modal */}
+      {isModalWarningOpen && <WarningModal setIsModalWarningOpen={setIsModalWarningOpen} />}
+    </div>
+  );
 }

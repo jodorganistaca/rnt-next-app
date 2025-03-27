@@ -2,7 +2,7 @@
 // Imports
 import { ImportTableRow, ReadTemperatureFileResponse, ErrorTypeMap } from '@/types/import';
 import { Bounce, toast } from 'react-toastify';
-import { saveFormattedFile } from './utilsServer';
+import { saveFormattedFile } from '../putDepositFiles';
 
 
 /**
@@ -370,6 +370,13 @@ export const computeFiles = async (
     api: errorAPI
   };
 
+  // We need to track progress dynamically
+  const totalFiles = files.length;
+  let filesProcessed = 0;
+
+  // Increment for each file
+  const progressIncrement = 100 / totalFiles;
+
   // Run the import routine for every file
   const promises = files.map((file) =>
     new Promise<void>(async (resolve, reject) => {
@@ -379,13 +386,11 @@ export const computeFiles = async (
       // Reject the import if an error has been detected
       if (validationError && Object.keys(errorMap).includes(validationError)) {
         errorMap[validationError as keyof ErrorTypeMap].push(file.name);
-        setProgress((prevProgress) => prevProgress + Math.round(100 / files.length));
+        // Safely update the progress (ensure it doesn't exceed 100%)
+        setProgress((prevProgress) => Math.min(prevProgress + progressIncrement, 100));
         reject(validationError);
         return;
       }
-
-      // Update the progress
-      setProgress((prevProgress) => prevProgress + Math.round(100 / 2 * files.length));
 
       // Parse the file otherwise
       const apiError = await importAPI(file, setImportedItems, siteSelected,
@@ -400,13 +405,15 @@ export const computeFiles = async (
       // Reject the import if an error in the API has been detected
       if (apiError) {
         errorMap["api"].push(file.name);
-        setProgress((prevProgress) => prevProgress + Math.round(100 / files.length));
+        // Safely update the progress (ensure it doesn't exceed 100%)
+        setProgress((prevProgress) => Math.min(prevProgress + progressIncrement, 100));
         reject("api");
         return;
       }
 
       // Update the progress and the file import state
-      setProgress((prevProgress) => prevProgress + Math.round(100 / files.length));
+      filesProcessed++;
+      setProgress((prevProgress) => Math.min((filesProcessed / totalFiles) * 100, 100));
       countValid.push(file.name);
       resolve();
     })

@@ -1,7 +1,8 @@
 'use client'
 
 // Imports
-import { getFiles, createFileFromPath, computeDailyMeans, saveQualifiedFile } from "./utilsServer";
+import { createFileFromPath, getFiles } from "../putDepositFiles";
+import { computeDailyMeans, saveQualifiedFile } from "./utilsServer";
 import Papa from 'papaparse';
 
 /**
@@ -57,6 +58,7 @@ export const qualify = async (
     // If no files are found, reject with a specific error
     if (formattedTxtFiles.length === 0) {
       reject("No files found to qualify.");
+      setNFiles(0);
       return;
     }
 
