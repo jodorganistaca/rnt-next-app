@@ -23,6 +23,7 @@ import {
   openFileContentModal, openFileErrorModal
 } from '../lib/import/handleMethods';
 import { redirectUser } from '../lib/redirect';
+import { loadFromFile, saveToFile } from '../lib/import/saveImportsLocally';
 
 /**
  * `ImportPage` is a component responsible for handling the import and processing of `.txt` files using drag-and-drop or manual file selection.
@@ -106,8 +107,12 @@ export default function ImportPage() {
   parameterDict['9079'] = 'Intensité lumineuse';
   parameterDict['0000'] = 'Conductivité';
 
-  // Get the site & station if existing in the session storage
+  // Initialize the page
   useEffect(() => {
+    // Restrict the access of the page
+    redirectUser(router);
+
+    // Retrieve the session parameters otherwise
     if (typeof window !== "undefined") {
       const sessionData = {
         "site": setSite,
@@ -123,7 +128,18 @@ export default function ImportPage() {
         const value = sessionStorage.getItem(key);
         setter(value);
       });
-    }
+    };
+
+    // Check for previously imported items
+    const useSavedData = async () => {
+      const existingData = await loadFromFile("temp/importedItems.json");
+
+      // Set imported items if existing
+      if (existingData.length !== 0) {
+        setImportedItems(existingData);
+      }
+    };
+    useSavedData();
   }, []);
 
   // Display the toast of the type errors
@@ -203,12 +219,12 @@ export default function ImportPage() {
 
     // Transfer the validation to the main layout
     setPageValid(isValid);
-  }, [importedItems]);
 
-  // Restrict the access of the page
-    useEffect(() => {
-      redirectUser(router);
-    }, []);
+    // Save the imported items into a local file
+    if (importedItems.length !== 0) {
+      saveToFile(importedItems, "temp/importedItems.json");
+    }
+  }, [importedItems]);
 
   return (
     <div>

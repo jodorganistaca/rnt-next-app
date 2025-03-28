@@ -288,7 +288,7 @@ export const importAPI = async (
     });
 
     // Call the server-side function to save the file and get the file path
-    const filePath = await saveFormattedFile(result, site);
+    const filePath = await saveFormattedFile(result, site, sessionStorage.getItem("user_date") ?? "");
 
     // Update the imported items state with the new parsed data
     setImportedItems(prevItems => [...prevItems, ...parsedData]);

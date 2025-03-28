@@ -1,8 +1,8 @@
 'use client'
 
 // Imports
-import { createFileFromPath, getFiles } from "../putDepositFiles";
-import { computeDailyMeans, saveQualifiedFile } from "./utilsServer";
+import { createFileFromPath, getFiles, saveQualifiedFile } from "../putDepositFiles";
+import { computeDailyMeans } from "./utilsServer";
 import Papa from 'papaparse';
 
 /**
@@ -50,9 +50,9 @@ export const qualify = async (
       reject("Site is required.");
       return;
     }
-    
+
     // Get the files paths
-    const formattedTxtFiles = await getFiles(site, 'formatted');
+    const formattedTxtFiles = await getFiles(site, sessionStorage.getItem("user_date") ?? "", 'formatted');
     setNFiles(formattedTxtFiles.length);
 
     // If no files are found, reject with a specific error
@@ -67,9 +67,10 @@ export const qualify = async (
       try {
         // Extract the file name from the path
         const fileName = formattedTxtFiles[i].split('/').pop();
-        console.log("get file: " + fileName);
+
         // Create the file 
         const file = await createFileFromPath(formattedTxtFiles[i]);
+
         // Create the request options
         const formdata = new FormData();
         formdata.append("file", file, fileName);
@@ -81,13 +82,13 @@ export const qualify = async (
         // Extract depth from the file name using regular expression
         const depthMatch = formattedTxtFiles[i].match(/_(\d+)\.txt$/);
         
-        let depth = 0;
+        // TO BE UPDATED
+        let depth = null;
         if (depthMatch) {
-          depth = parseInt(depthMatch[1], 10) / 100; // This will be the depth value as a string
-          console.log(`Extracted depth from file: ${depth}`);
+          depth = parseInt(depthMatch[1], 10) / 100;
         } else {
           console.error(`No depth found in the file name: ${formattedTxtFiles[i]}`);
-          continue; // Skip this file if no depth is found
+          continue;
         }
 
         // Edit the parameters code
@@ -117,22 +118,22 @@ export const qualify = async (
         }
 
         // Call the server-side function to save the file and get the file path
-        const filePath = await saveQualifiedFile(result, site);
+        const filePath = await saveQualifiedFile(result, site, sessionStorage.getItem("user_date") ?? "");
 
       } catch (error) {
         console.error("Error processing file:", formattedTxtFiles[i], error);
         reject(`Error processing file: ${formattedTxtFiles[i]}`);
         return;
       }
-
     }
 
     // Get the files paths
-    const qualifiedTxtFiles = await getFiles(site, 'qualified');
+    const qualifiedTxtFiles = await getFiles(site, sessionStorage.getItem("user_date") ?? "", 'qualified');
     for (let i = 0; i < qualifiedTxtFiles.length; i++) {
       try {
         // Create the file 
         const file = await createFileFromPath(qualifiedTxtFiles[i]);
+
         // Load and parse the CSV file
         Papa.parse(file, {
           download: true,

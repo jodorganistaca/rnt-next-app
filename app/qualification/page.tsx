@@ -1,12 +1,13 @@
 'use client'
 
 // Imports
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { qualify } from "../lib/qualification/utilsClient";
 import HighchartsTimeline from "../ui/qualification/timelinePlot";
 import CircularProgress from '@mui/material/CircularProgress';
 import { redirectUser } from "../lib/redirect";
 import { useRouter } from 'next/navigation';
+import { loadFromFile, saveToFile } from "../lib/import/saveImportsLocally";
 
 /**
  * `QualificationPage` is a React component that automates the process of qualifying temperature data files. 
@@ -50,6 +51,34 @@ export default function QualificationPage() {
   // State to track whether session data is loaded
   const [isSessionLoaded, setIsSessionLoaded] = useState<boolean>(false);
 
+  // Dynamic state variables for the plot
+  const [plotHeight, setPlotHeight] = useState<number>(0);
+  const plotContainerRef = useRef<HTMLDivElement | null>(null);
+
+  // Update the plot dimensions on window size
+  useEffect(() => {
+
+    // Set plot dimensions on container width and height
+    const handleResize = () => {
+      if (plotContainerRef.current) {
+        setPlotHeight(plotContainerRef.current.offsetHeight);
+      } else {
+        setPlotHeight(window.innerHeight * 0.6);
+      }
+    };
+
+    // Initial resize on mount
+    handleResize();
+
+    // Add event listener for window resizing
+    window.addEventListener('resize', handleResize);
+
+    // Cleanup event listener on unmount
+    return () => {
+      window.removeEventListener('resize', handleResize);
+    };
+  }, []);
+
   // Get the variables if existing in the session storage
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -68,14 +97,13 @@ export default function QualificationPage() {
     setIsSessionLoaded(true);
   }, []);
 
-
-  // Qualify the files at page loading
-  // Qualify the files once the session data is loaded
+  // Qualify the files at page loading once the session data is loaded
   useEffect(() => {
     // Ensure that the session data is loaded before calling qualify
     if (isSessionLoaded && site && siteMaxDepth && paramCodes) {
       // Get the selected site
       const siteSelected = site ? JSON.parse(site).value : '';
+
       // Call the qualify function
       qualify(
         setDailyMeans,
@@ -118,11 +146,11 @@ export default function QualificationPage() {
 
       {/* Body with the graph */}
       <main>
-        <h2 className="text-xl font-semibold text-center mb-6">Graphique des températures</h2>
+        <h2 className="text-xl font-semibold text-center mb-6">Graphique de détection automatique des erreurs</h2>
         {!dailyMeans ?
           <div className="flex justify-center"><CircularProgress color="inherit" /></div> :
-          <div>
-            <HighchartsTimeline df_daily_mean={dailyMeans} />
+          <div className="flex flex-col h-[calc(60vh)]" ref={plotContainerRef}>
+            <HighchartsTimeline df_daily_mean={dailyMeans} height={plotHeight} />
           </div>
         }
       </main>

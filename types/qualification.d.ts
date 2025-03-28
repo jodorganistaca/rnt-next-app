@@ -94,6 +94,7 @@ interface DailyMean {
  * @property {string} [negative_colour] - Optional color for negative values in the timeline.
  * @property {string} [roc_colour] - Optional color for the rate of change (ROC) in the timeline.
  * @property {string} [repetition_colour] - Optional color for repeated values in the timeline.
+ * @property {number} height - The height of the plot.
  */
 interface HighchartsTimelineProps {
     df_daily_mean: DailyMean[];
@@ -101,5 +102,6 @@ interface HighchartsTimelineProps {
     negative_colour?: string;
     roc_colour?: string;
     repetition_colour?: string;
+    height: number;
   }
   

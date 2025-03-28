@@ -71,11 +71,7 @@ export const AddStationModal: React.FC<AddStationModalProps> = ({ sitePosition, 
 
             <p>N'hésitez pas à me contacter si vous avez besoin de plus d'informations.
 
-            <p>Cordialement,</p>
-            <p>
-                ${sessionStorage.getItem("user_first_name")} ${sessionStorage.getItem("user_last_name")}<br>
-                ${sessionStorage.getItem("user_structure")}
-            </p>
+            <p>Cordialement.
         `;
   };
 

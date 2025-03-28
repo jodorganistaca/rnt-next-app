@@ -11,12 +11,7 @@ import { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.share
  */
 export function redirectUser(router: AppRouterInstance) {
     // Test the required parameters of the station page
-    const authStation = (
-        sessionStorage.getItem("user_first_name") === null ||
-        sessionStorage.getItem("user_last_name") === null ||
-        sessionStorage.getItem("user_structure") === null ||
-        sessionStorage.getItem("user_mail") === null
-    );
+    const authStation = (sessionStorage.getItem("user_mail") === null);
 
     // Test the required parameters of the campagne page
     const authCampagne = (sessionStorage.getItem("station") === null);

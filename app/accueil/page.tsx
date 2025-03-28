@@ -9,6 +9,7 @@ import WelcomePage2 from '@/content/welcomePage2.mdx'
 import { useLayout } from '../layout';
 import { useEffect, useState } from 'react';
 import { UserModal } from '../ui/header/userModal';
+import { loadFromFile, removeFile } from '../lib/import/saveImportsLocally';
 
 /**
  * @file AccueilPage.tsx
@@ -30,9 +31,6 @@ export default function AccueilPage() {
 
   // Retrieve the validation state hook and validate the page
   const { setPageValid } = useLayout();
-  const [userFirstName, setUserFirstName] = useState<string | null>(null);
-  const [userLastName, setUserLastName] = useState<string | null>(null);
-  const [userStructure, setUserStructure] = useState<string | null>(null);
   const [userMail, setUserMail] = useState<string | null>(null);
   const [isUserInfoCompleted, setIsUserInfoCompleted] = useState<boolean>(false);
 
@@ -40,9 +38,6 @@ export default function AccueilPage() {
   useEffect(() => {
     if (typeof window !== "undefined") {
       const sessionData = {
-        "user_first_name": setUserFirstName,
-        "user_last_name": setUserLastName,
-        "user_structure": setUserStructure,
         "user_mail": setUserMail
       };
 
@@ -51,10 +46,19 @@ export default function AccueilPage() {
         setter(value);
       });
     }
-  }, []);
 
-  // Update the validation boolean
-  useEffect(() => {
+    // Check for previously imported items if the user went back from the import step
+    const resetImportedItems = async () => {
+      const existingData = await loadFromFile("temp/importedItems.json");
+
+      // Remove the file if existing
+      if (existingData.length !== 0) {
+        removeFile("temp/importedItems.json");
+      }
+    };
+    resetImportedItems();
+
+    // Update the validation boolean
     const isValid = true;
 
     // Transfer the validation to the main layout
@@ -63,10 +67,10 @@ export default function AccueilPage() {
 
   // Update the user informations validation
   useEffect(() => {
-    if (userFirstName && userLastName && userStructure && userMail) {
+    if (userMail) {
       setIsUserInfoCompleted(true);
     }
-  }, [userFirstName, userLastName, userStructure, userMail]);
+  }, [userMail]);
 
   return (
     <div className="flex flex-col">

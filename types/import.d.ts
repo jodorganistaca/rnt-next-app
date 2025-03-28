@@ -15,6 +15,7 @@ import { LatLngExpression } from "leaflet";
  * @property {string} sensorSerialNumber - The serial number of the sensor used to collect the data.
  * @property {string} sensorModel - The model of the sensor used to collect the data.
  * @property {boolean} testDeviation - Presence or absence of a deviation test.
+ * @property {{[key: string]: string | number}} [testDeviationValues] - Date and value of the deviation test.
  * @property {string} detectedErrors - Errors detected during the import or processing of the file.
  * @property {string} fileContent - A string representation of the content of the file.
  * @property {DateErrorDetail[]} fileErrors - A list of detailed errors related to the file's data, represented by DateErrorDetail objects.
@@ -29,6 +30,7 @@ export interface ImportTableRow {
   sensorSerialNumber: string;
   sensorModel: string;
   testDeviation: boolean;
+  testDeviationValues?: {[key: string]: string};
   detectedErrors: string;
   fileContent: string;
   fileErrors: DateErrorDetail[];

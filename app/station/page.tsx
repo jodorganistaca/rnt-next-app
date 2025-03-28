@@ -14,6 +14,7 @@ import { AddSiteModal } from '../ui/station/addSiteModal';
 import { AddStationModal } from '../ui/station/addStationModal';
 import { useRouter } from 'next/navigation';
 import { redirectUser } from '../lib/redirect';
+import { loadFromFile, removeFile } from '../lib/import/saveImportsLocally';
 
 /**
  * Page component that renders a user interface for selecting a site and station,
@@ -238,9 +239,20 @@ export default function StationPage() {
     setPageValid(isValid);
   }, [selectedStation]);
 
-  // Restrict the access of the page
   useEffect(() => {
+    // Restrict the access of the page
     redirectUser(router);
+
+    // Check for previously imported items if the user went back from the import step
+    const resetImportedItems = async () => {
+      const existingData = await loadFromFile("temp/importedItems.json");
+
+      // Remove the file if existing
+      if (existingData.length !== 0) {
+        removeFile("temp/importedItems.json");
+      }
+    };
+    resetImportedItems();
   }, []);
 
   return (

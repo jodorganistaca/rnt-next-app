@@ -10,7 +10,7 @@ import { createFileFromPath, getFiles } from '../putDepositFiles';
 export const downloadFiles = async (site: string, fileType: string) => {
   try {
     // Get the files paths
-    const txtFiles = await getFiles(site, fileType);
+    const txtFiles = await getFiles(site, sessionStorage.getItem("user_date") ?? "", fileType);
 
     // Create a new JSZip instance
     const zip = new JSZip();

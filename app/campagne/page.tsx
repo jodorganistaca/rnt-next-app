@@ -10,6 +10,7 @@ import { useLayout } from '../layout';
 import { useRouter } from 'next/navigation';
 import { AddDeviceModal } from '../ui/campagne/addDeviceModal';
 import { redirectUser } from "../lib/redirect";
+import { loadFromFile, removeFile, saveToFile } from "../lib/import/saveImportsLocally";
 
 /**
  * CampagnePage Component
@@ -102,10 +103,22 @@ export default function CampagnePage() {
     setPageValid(isValid);
   }, [selectedStartDate, selectedEndDate, selectedStartHour, selectedEndHour, selectedSupervisor, selectedProducer]);
 
-  // Restrict the access of the page
-    useEffect(() => {
-      redirectUser(router);
-    }, []);
+
+  useEffect(() => {
+    // Restrict the access of the page
+    redirectUser(router);
+
+    // Check for previously imported items if the user went back from the import step
+    const resetImportedItems = async () => {
+      const existingData = await loadFromFile("temp/importedItems.json");
+
+      // Remove the file if existing
+      if (existingData.length !== 0) {
+        removeFile("temp/importedItems.json");
+      }
+    };
+    resetImportedItems();
+  }, []);
 
   return (
     <div className="flex items-center justify-center">
