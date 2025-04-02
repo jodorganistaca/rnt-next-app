@@ -5,14 +5,12 @@
  * @interface QualifiedTemperatureFileResponse
  * @property {string[]} df_anomalies - A list of anomalies detected during the qualification process.
  * @property {string} correct_pc - The percentage of correct values after the qualification process.
- * @property {string[]} output_filename - The name(s) of the output file(s) generated after the qualification process.
  * @property {string[]} content_qualified - The base64 encoded content of the qualified file(s).
  * @property {string[]} [error] - An optional array of error messages if any issues occurred during processing.
  */
 interface QualifiedTemperatureFileResponse{
     df_anomalies: string[];
     correct_pc: string;
-    output_filename: string[];
     content_qualified: string[];
     error?: string[];
 }

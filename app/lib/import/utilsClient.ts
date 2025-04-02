@@ -2,7 +2,7 @@
 // Imports
 import { ImportTableRow, ReadTemperatureFileResponse, ErrorTypeMap } from '@/types/import';
 import { Bounce, toast } from 'react-toastify';
-import { saveFormattedFile } from '../putDepositFiles';
+import { saveComputedFile } from '../putDepositFiles';
 
 
 /**
@@ -281,14 +281,20 @@ export const importAPI = async (
           testDeviation: false,
           sensorModel: "",
           detectedErrors: result.df_date_errors.length > 0 ? "Oui" : "Non",
-          fileContent: result.content_formated[0],
+          fileContent: result.content_formatted[0],
           fileErrors: result.df_date_errors || [],
         }
       )
     });
 
     // Call the server-side function to save the file and get the file path
-    const filePath = await saveFormattedFile(result, site, sessionStorage.getItem("user_date") ?? "");
+    const filePath = await saveComputedFile(
+      result.input_filename[0], 
+      result.content_formatted[0],
+      site, 
+      sessionStorage.getItem("user_date") ?? "",
+      'formatted'
+    );
 
     // Update the imported items state with the new parsed data
     setImportedItems(prevItems => [...prevItems, ...parsedData]);

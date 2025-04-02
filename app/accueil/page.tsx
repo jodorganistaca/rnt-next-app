@@ -10,6 +10,7 @@ import { useLayout } from '../layout';
 import { useEffect, useState } from 'react';
 import { UserModal } from '../ui/header/userModal';
 import { loadFromFile, removeFile } from '../lib/import/saveImportsLocally';
+import { removeComputedFiles } from '../lib/putDepositFiles';
 
 /**
  * @file AccueilPage.tsx
@@ -51,8 +52,18 @@ export default function AccueilPage() {
     const resetImportedItems = async () => {
       const existingData = await loadFromFile("temp/importedItems.json");
 
-      // Remove the file if existing
+      // Remove the different files if existing
       if (existingData.length !== 0) {
+        // Get the session date
+        const sessionDate = sessionStorage.getItem("user_date") ?? "";
+
+        // Iterate over each file
+        existingData.forEach(item => {
+          // Remove the computed files
+          removeComputedFiles(item.fileName, sessionDate);
+        })
+
+        // Remove the local file afterwards
         removeFile("temp/importedItems.json");
       }
     };

@@ -1,9 +1,9 @@
 'use server'
 
 // Imports
-import { ReadTemperatureFileResponse } from '@/types/import';
 import fs from 'fs';
 import path from 'path';
+import { loadFromFile, removeFile } from './import/saveImportsLocally';
 
 /**
  * Retrieves the paths of `.txt` files in a specified directory for a given site and type.
@@ -62,40 +62,44 @@ export async function createFileFromPath(filePath: string): Promise<File> {
 }
 
 /**
- * Saves the formatted file to the server and returns the file path.
+ * Saves the computed file to the server and returns the file path.
  * This function handles saving the formatted file on the server, ensuring the target directory exists
  * and writing the file after decoding it from Base64.
  * 
- * @param {ReadTemperatureFileResponse} result - The response object containing the formatted file content and filename.
+ * @param {string} filename - The name of the file to be saved.
+ * @param {string} content - The content of the file.
  * @param {string} site - The site name used to determine the directory structure.
  * @param {date} date - The date of the deposit.
- * @returns {Promise<string>} - A promise that resolves to the file path of the saved formatted file.
+ * @param {string} type - The type of file to be saved.
+ * @returns {Promise<string>} - A promise that resolves to the file path of the saved computed file.
  */
-export const saveFormattedFile = async (
-  result: ReadTemperatureFileResponse,
+export const saveComputedFile = async (
+  filename: string,
+  content: string,
   site: string,
-  date: string
+  date: string,
+  type: string
 ): Promise<string> => {
 
   // Replace spaces in the site name with underscores to ensure valid directory names
   const siteName = site.replace(/\s+/g, '_');
 
-  // Resolve the path for the directory where the formatted file will be stored
-  const formattedDirectoryPath = path.resolve(process.env.DEPOSIT_DIR ?? "", siteName, date, 'formatted');
+  // Resolve the path for the directory where the computed file will be stored
+  const computedDirectoryPath = path.resolve(process.env.DEPOSIT_DIR ?? "", siteName, date, type);
 
   // Create the full file path by joining the directory path with the output filename
-  const formattedFilePath = path.join(formattedDirectoryPath, `${date}_${result.output_filename[0]}`);
+  const computedFilePath = path.join(computedDirectoryPath, `${date}_${type}_${filename}`);
 
   try {
-    // Ensure the formatted directory exists
-    await fs.promises.mkdir(formattedDirectoryPath, { recursive: true });
+    // Ensure the computed directory exists
+    await fs.promises.mkdir(computedDirectoryPath, { recursive: true });
 
     // Decode the Base64 content and save to the file
-    const buffer = Buffer.from(result.content_formated[0], 'base64');
-    await fs.promises.writeFile(formattedFilePath, buffer);
+    const buffer = Buffer.from(content, 'base64');
+    await fs.promises.writeFile(computedFilePath, buffer);
 
     // Return the file path or any other relevant data
-    return formattedFilePath;
+    return computedFilePath;
 
   } catch (error) {
     console.error('Error creating directory or writing file:', error);
@@ -104,50 +108,42 @@ export const saveFormattedFile = async (
 };
 
 /**
- * Saves a qualified file to the server and returns its file path.
+ * Removes the computed files (qualified and formatted) associated with a given item and date.
  * 
- * This function processes the response from a server that includes a Base64-encoded file content.
- * It creates a directory for saving the qualified file (if it doesn't already exist), decodes the 
- * Base64 content, writes it to the file system, and returns the absolute path to the saved file.
+ * This function performs the following tasks:
+ * - Extracts the item file name and site name from the provided `item` object.
+ * - Constructs the paths for the qualified and formatted files based on the extracted information and the given date.
+ * - Deletes the corresponding qualified file if it exists by loading it and checking if it contains data.
+ * - Deletes the formatted file unconditionally.
  * 
- * @async
- * @function saveQualifiedFile
+ * @param {string} fileName - The file name to be removed.
+ * @param {string} date - The date string used to locate the associated files and directories.
  * 
- * @param {QualifiedTemperatureFileResponse} result - The server response that contains the qualified file's content 
- * and output filename. The content is expected to be Base64-encoded.
- * @param {string} site - The site name used to determine the directory structure where the file will be saved.
- * @param {string} date - The date of the deposit.
- * 
- * @returns {Promise<string>} A promise that resolves to the absolute file path of the saved qualified file.
- * 
- * @throws {Error} Throws an error if there is an issue with creating the directory or writing the file.
+ * @returns {Promise<void>} A promise that resolves when the files are successfully removed.
  */
-export const saveQualifiedFile = async (
-  result: QualifiedTemperatureFileResponse,
-  site: string,
-  date: string
-): Promise<string> => {
+export const removeComputedFiles = async (fileName: string, date: string) => {
+  // Get the deleted item file and site name
+  const deletedItemSite = fileName.split(/[_-]/)[0];
 
-  // Retrieve the site and the date
-  const siteName = site.replace(/\s+/g, '_');
+  // Get the qualified path
+  const qualifiedDirectoryPath = path.resolve(process.env.DEPOSIT_DIR ?? "", deletedItemSite, date, 'qualified');
+  const qualifiedFilePath = path.join(qualifiedDirectoryPath, `${date}_qualified_${fileName}`);
 
-  // Create the file path
-  const qualifiedDirectoryPath = path.resolve(process.env.DEPOSIT_DIR ?? "", siteName, date, 'qualified');
-  const qualifiedFilePath = path.join(qualifiedDirectoryPath, `${date}_${result.output_filename[0]}`);
+  // Get the formatted path
+  const formattedDirectoryPath = path.resolve(process.env.DEPOSIT_DIR ?? "", deletedItemSite, date, 'formatted');
+  const formattedFilePath = path.join(formattedDirectoryPath, `${date}_formatted_${fileName}`);
 
-  try {
-      // Ensure the qualified directory exists
-      await fs.promises.mkdir(qualifiedDirectoryPath, { recursive: true });
+  // Delete the linked qualified file
+  const deleteItemFiles = async () => {
+    const existingData = await loadFromFile(qualifiedFilePath);
 
-      // Decode the Base64 content and save to the file
-      const buffer = Buffer.from(result.content_qualified[0], 'base64');
-      await fs.promises.writeFile(qualifiedFilePath, buffer);
+    // Delete the qualified file if existing
+    if (existingData.length !== 0) {
+      removeFile(qualifiedFilePath);
+    }
+  };
+  deleteItemFiles();
 
-      // Return the file path
-      return qualifiedFilePath;
-
-  } catch (error) {
-      console.error('Error creating directory or writing file:', error);
-      throw new Error('File saving failed');
-  }
-};
+  // Delete the formatted file 
+  removeFile(formattedFilePath);
+}

@@ -11,6 +11,7 @@ import { useRouter } from 'next/navigation';
 import { AddDeviceModal } from '../ui/campagne/addDeviceModal';
 import { redirectUser } from "../lib/redirect";
 import { loadFromFile, removeFile, saveToFile } from "../lib/import/saveImportsLocally";
+import { removeComputedFiles } from "../lib/putDepositFiles";
 
 /**
  * CampagnePage Component
@@ -98,10 +99,11 @@ export default function CampagnePage() {
       (selectedEndDate && selectedEndDate !== "") &&
       (selectedStartHour && selectedStartHour !== "") &&
       (selectedEndHour && selectedEndHour !== "") &&
+      (selectedParameters && selectedParameters.length !== 0) &&
       (selectedSupervisor && selectedProducer);
     // Transfer the validation to the main layout
     setPageValid(isValid);
-  }, [selectedStartDate, selectedEndDate, selectedStartHour, selectedEndHour, selectedSupervisor, selectedProducer]);
+  }, [selectedStartDate, selectedEndDate, selectedStartHour, selectedEndHour, selectedParameters, selectedSupervisor, selectedProducer]);
 
 
   useEffect(() => {
@@ -112,12 +114,25 @@ export default function CampagnePage() {
     const resetImportedItems = async () => {
       const existingData = await loadFromFile("temp/importedItems.json");
 
-      // Remove the file if existing
+      // Remove the different files if existing
       if (existingData.length !== 0) {
+        // Get the session date
+        const sessionDate = sessionStorage.getItem("user_date") ?? "";
+
+        // Iterate over each file
+        existingData.forEach(item => {
+          // Remove the computed files
+          removeComputedFiles(item.fileName, sessionDate);
+        })
+
+        // Remove the local file afterwards
         removeFile("temp/importedItems.json");
       }
     };
     resetImportedItems();
+
+    // Initialize the parameters in the sessionStorage by default
+    sessionStorage.setItem("parametre_mesure", JSON.stringify([{ value: '1301', label: 'Température' }]));
   }, []);
 
   return (
@@ -196,7 +211,9 @@ export default function CampagnePage() {
 
             {/* Measured Parameter(s) */}
             <div>
-              <label htmlFor="select_parameter" className="block text-gray-700 font-medium">Paramètre(s) mesuré(s)</label>
+              <label htmlFor="select_parameter" className="block text-gray-700 font-medium">
+                Paramètre(s) mesuré(s) <span className="text-red-500">*</span>
+              </label>
               <label htmlFor="select_parameter" className="text-sm text-gray-400">&#9888; Seules les données de température seront qualifiées.</label>
               <Select
                 id="select_parameter"
@@ -204,12 +221,19 @@ export default function CampagnePage() {
                 isMulti
                 options={parameterOptions}
                 value={selectedParameters}
+                styles={selectedParameters.length !== 0 ? customSelectStyles : {
+                  ...customSelectStyles,
+                  control: (provided) => ({
+                    ...provided,
+                    borderColor: 'red',
+                    borderWidth: 2
+                  }),
+                }}
                 onChange={(e) => {
                   setSelectedParameters(e);
                   sessionStorage.setItem("parametre_mesure", JSON.stringify(e));
                 }}
                 placeholder="Sélectionner un ou plusieurs paramètre(s)..."
-                styles={customSelectStyles}
                 isClearable
                 isSearchable
               />

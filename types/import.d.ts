@@ -49,8 +49,7 @@ export interface ImportTableRow {
  * @property {string[]} param - The measured parameter (e.g., Temperature).
  * @property {string[]} SN - The sensor's serial number.
  * @property {string[]} errors - A list of detected errors in the file.
- * @property {string[]} output_filename - The name of the processed file.
- * @property {string[]} content_formated - The Base64-encoded content of the formatted file.
+ * @property {string[]} content_formatted - The Base64-encoded content of the formatted file.
  * @property {DateErrorDetail[]} df_date_errors - Detailed information about detected date errors.
  * @property {string[]} [error] - An error message if an error occured during the API computing (optional).
  * @property {string[]} [details] - The details of the API error (optional).
@@ -65,8 +64,7 @@ export interface ReadTemperatureFileResponse {
   param: string[];
   SN: string[];
   errors: string[];
-  output_filename: string[];
-  content_formated: string[];
+  content_formatted: string[];
   df_date_errors: DateErrorDetail[];
   error?: string[];
   details?: string[];

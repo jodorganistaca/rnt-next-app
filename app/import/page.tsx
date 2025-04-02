@@ -23,7 +23,7 @@ import {
   openFileContentModal, openFileErrorModal
 } from '../lib/import/handleMethods';
 import { redirectUser } from '../lib/redirect';
-import { loadFromFile, saveToFile } from '../lib/import/saveImportsLocally';
+import { loadFromFile, removeFile, saveToFile } from '../lib/import/saveImportsLocally';
 
 /**
  * `ImportPage` is a component responsible for handling the import and processing of `.txt` files using drag-and-drop or manual file selection.
@@ -220,9 +220,21 @@ export default function ImportPage() {
     // Transfer the validation to the main layout
     setPageValid(isValid);
 
-    // Save the imported items into a local file
+    // Save the imported items into a local file if the imported items changed
     if (importedItems.length !== 0) {
       saveToFile(importedItems, "temp/importedItems.json");
+    } else {
+      // Check for previously imported items
+      const resetImportedItems = async () => {
+        const existingData = await loadFromFile("temp/importedItems.json");
+
+        // Delete the local file if existing and if the imported items are removed by the user
+        if (existingData.length !== 0) {
+          removeFile("temp/importedItems.json");
+        }
+      };
+      resetImportedItems();
+
     }
   }, [importedItems]);
 

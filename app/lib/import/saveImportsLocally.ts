@@ -55,6 +55,7 @@ export const removeFile = async (filename: string) => {
         await fs.unlink(filename);
     } catch (err: any) {
         if (err.code === 'ENOENT') {
+            console.error('No such file:', err);
             return null;
         } else {
             console.error('Error deleting the temp session file:', err);

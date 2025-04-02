@@ -15,6 +15,7 @@ import { AddStationModal } from '../ui/station/addStationModal';
 import { useRouter } from 'next/navigation';
 import { redirectUser } from '../lib/redirect';
 import { loadFromFile, removeFile } from '../lib/import/saveImportsLocally';
+import { removeComputedFiles } from '../lib/putDepositFiles';
 
 /**
  * Page component that renders a user interface for selecting a site and station,
@@ -233,11 +234,12 @@ export default function StationPage() {
 
   // Update the validation boolean
   useEffect(() => {
-    const isValid = (selectedStation && selectedStation.value !== "") ? true : false;
+    const isValid = (selectedStation && selectedStation.value !== "") &&
+      inputLatitude && inputLongitude;
 
     // Transfer the validation to the main layout
     setPageValid(isValid);
-  }, [selectedStation]);
+  }, [selectedStation, inputLatitude, inputLongitude]);
 
   useEffect(() => {
     // Restrict the access of the page
@@ -247,8 +249,18 @@ export default function StationPage() {
     const resetImportedItems = async () => {
       const existingData = await loadFromFile("temp/importedItems.json");
 
-      // Remove the file if existing
+      // Remove the different files if existing
       if (existingData.length !== 0) {
+        // Get the session date
+        const sessionDate = sessionStorage.getItem("user_date") ?? "";
+
+        // Iterate over each file
+        existingData.forEach(item => {
+          // Remove the computed files
+          removeComputedFiles(item.fileName, sessionDate);
+        })
+
+        // Remove the local file afterwards
         removeFile("temp/importedItems.json");
       }
     };
@@ -343,11 +355,14 @@ export default function StationPage() {
 
           {/* Latitude */}
           <div>
-            <label htmlFor="latitude_station" className="block font-medium text-gray-700">Latitude du point de relève</label>
+            <label htmlFor="latitude_station" className="block font-medium text-gray-700">
+              Latitude du point de relève <span className="text-red-500">*</span>
+            </label>
             <input
+              required
               type="number"
               id="latitude_station"
-              className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
+              className={`mt-1 block w-full p-2 border-gray-300 border-2 rounded-md ${inputLatitude ? `border-gray-300` : `border-red-500`}`}
               value={inputLatitude !== null ? inputLatitude : ''}
               step={0.00001}
               min={-90}
@@ -371,11 +386,14 @@ export default function StationPage() {
 
           {/* Longitude */}
           <div>
-            <label htmlFor="longitude_station" className="block font-medium text-gray-700">Longitude du point de relève</label>
+            <label htmlFor="longitude_station" className="block font-medium text-gray-700">
+              Longitude du point de relève <span className="text-red-500">*</span>
+            </label>
             <input
+              required
               type="number"
               id="longitude_station"
-              className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
+              className={`mt-1 block w-full p-2 border-gray-300 border-2 rounded-md ${inputLongitude ? `border-gray-300` : `border-red-500`}`}
               value={inputLongitude !== null ? inputLongitude : ''}
               step={0.00001}
               min={-180}
@@ -400,7 +418,8 @@ export default function StationPage() {
 
         {/* Checkbox for the update of the coordinates */}
         <div className="mb-6">
-          <input required
+          <input
+            required
             type="checkbox"
             id="checkbox_coordinates"
             className="mt-1"
