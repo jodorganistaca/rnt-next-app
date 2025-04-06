@@ -54,17 +54,17 @@ export default function StationPage() {
   const old_point_date = sessionStorage.getItem("date_fin_point");
 
   // Initialize the variables
-  const [inputLatitude, setInputLatitude] = useState<number | null>(latitudeStation ? JSON.parse(latitudeStation) : null);
-  const [inputLongitude, setInputLongitude] = useState<number | null>(longitudeStation ? JSON.parse(longitudeStation) : null);
+  const [inputLatitude, setInputLatitude] = useState<number | null>(latitudeStation ? Number(latitudeStation) : null);
+  const [inputLongitude, setInputLongitude] = useState<number | null>(longitudeStation ? Number(longitudeStation) : null);
   const [checkboxChecked, setCheckboxChecked] = useState<boolean>(false);
   const [selectedSite, setSelectedSite] = useState<any>(site ? JSON.parse(site) : null);
   const [selectedStation, setSelectedStation] = useState<any>(station ? JSON.parse(station) : null);
-  const [selectedStartDatePoint, setSelectedStartDatePoint] = useState<string>(new_point_date ? JSON.parse(new_point_date) : (new Date()).toISOString().split('T')[0]);
-  const [selectedEndDatePoint, setSelectedEndDatePoint] = useState<string>(old_point_date ? JSON.parse(old_point_date) : (new Date()).toISOString().split('T')[0]);
+  const [selectedStartDatePoint, setSelectedStartDatePoint] = useState<string>(new_point_date ? new_point_date : (new Date()).toISOString().split('T')[0]);
+  const [selectedEndDatePoint, setSelectedEndDatePoint] = useState<string>(old_point_date ? old_point_date : (new Date()).toISOString().split('T')[0]);
   const [selectedDepth, setSelectedDepth] = useState<number | null>(null);
   const [selectedTypeDepth, setSelectedTypeDepth] = useState<string>("profondeur");
   const [position, setPosition] = useState<LatLngExpression>(latitudeStation && longitudeStation
-    ? [JSON.parse(latitudeStation), JSON.parse(longitudeStation)]
+    ? [Number(latitudeStation), Number(longitudeStation)]
     : [46.227638, 2.213749]);
   const [popupContent, setPopupContent] = useState<string>("");
   const [isModalSiteOpen, setIsModalSiteOpen] = useState<boolean>(false);
@@ -123,8 +123,8 @@ export default function StationPage() {
           setPosition([site.lat_pla, site.long_pla]);
           setInputLatitude(site.lat_pla);
           setInputLongitude(site.long_pla);
-          sessionStorage.setItem("latitude_station", JSON.stringify(site.lat_pla));
-          sessionStorage.setItem("longitude_station", JSON.stringify(site.long_pla));
+          sessionStorage.setItem("latitude_station", site.lat_pla.toString());
+          sessionStorage.setItem("longitude_station", site.long_pla.toString());
         } else {
           // Default position
           setPosition([46.227638, 2.213749]);
@@ -138,7 +138,7 @@ export default function StationPage() {
 
         // Update the maximum depth of the lake if existing
         if (site.prof_max_pla) {
-          sessionStorage.setItem("site_max_depth", JSON.stringify(site.prof_max_pla));
+          sessionStorage.setItem("site_max_depth", site.prof_max_pla.toString());
         }
       }
     } else {
@@ -167,8 +167,8 @@ export default function StationPage() {
           setPosition([station.lat_station, station.long_station]);
           setInputLatitude(station.lat_station);
           setInputLongitude(station.long_station);
-          sessionStorage.setItem("latitude_station", JSON.stringify(station.lat_station));
-          sessionStorage.setItem("longitude_station", JSON.stringify(station.long_station));
+          sessionStorage.setItem("latitude_station", station.lat_station.toString());
+          sessionStorage.setItem("longitude_station", station.long_station.toString());
         }
       }
     } else {
@@ -183,8 +183,8 @@ export default function StationPage() {
             setPosition([site.lat_pla, site.long_pla]);
             setInputLatitude(site.lat_pla);
             setInputLongitude(site.long_pla);
-            sessionStorage.setItem("latitude_station", JSON.stringify(site.lat_pla));
-            sessionStorage.setItem("longitude_station", JSON.stringify(site.long_pla));
+            sessionStorage.setItem("latitude_station", site.lat_pla.toString());
+            sessionStorage.setItem("longitude_station", site.long_pla.toString());
           } else {
             // Default position
             setPosition([46.227638, 2.213749]);
@@ -374,7 +374,7 @@ export default function StationPage() {
 
                 // Update the displayed latitude
                 setInputLatitude(newLatitude);
-                sessionStorage.setItem("latitude_station", JSON.stringify(newLatitude));
+                sessionStorage.setItem("latitude_station", newLatitude ? newLatitude.toString() : "");
 
                 // Update the latitude position of the marker
                 if (Array.isArray(position)) {
@@ -405,7 +405,7 @@ export default function StationPage() {
 
                 // Update the displayed longitude
                 setInputLongitude(newLongitude);
-                sessionStorage.setItem("longitude_station", JSON.stringify(newLongitude));
+                sessionStorage.setItem("longitude_station", newLongitude ? newLongitude.toString() : "");
 
                 // Update the longitude position of the marker
                 if (Array.isArray(position)) {
@@ -442,7 +442,7 @@ export default function StationPage() {
               value={selectedStartDatePoint}
               onChange={(e) => {
                 setSelectedStartDatePoint(e.target.value);
-                sessionStorage.setItem("date_debut_point", JSON.stringify(e.target.value));
+                sessionStorage.setItem("date_debut_point", e.target.value);
               }}
             />
           </div>
@@ -455,7 +455,7 @@ export default function StationPage() {
               value={selectedEndDatePoint}
               onChange={(e) => {
                 setSelectedEndDatePoint(e.target.value);
-                sessionStorage.setItem("date_fin_point", JSON.stringify(e.target.value));
+                sessionStorage.setItem("date_fin_point", e.target.value);
               }}
             />
           </div>
@@ -470,7 +470,7 @@ export default function StationPage() {
               id="comments_new_point"
               className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
               hidden={!checkboxChecked || !selectedStation}
-              onChange={(e) => sessionStorage.setItem("comments_new_point", JSON.stringify(e.target.value))}
+              onChange={(e) => sessionStorage.setItem("comments_new_point", e.target.value)}
             />
           </div>
         </div>}
@@ -501,7 +501,7 @@ export default function StationPage() {
               value={selectedDepth === null ? "" : selectedDepth}
               onChange={(e) => {
                 setSelectedDepth(e.target.value ? Number(e.target.value) : null);
-                sessionStorage.setItem("z_station", JSON.stringify(e.target.value))
+                sessionStorage.setItem("z_station", e.target.value ? e.target.value.toString() : "")
               }}
             />
           </div>

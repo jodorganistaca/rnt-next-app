@@ -63,39 +63,49 @@ export async function createFileFromPath(filePath: string): Promise<File> {
 
 /**
  * Saves the computed file to the server and returns the file path.
- * This function handles saving the formatted file on the server, ensuring the target directory exists
- * and writing the file after decoding it from Base64.
+ * This function handles saving the formatted, qualified and synthesis file on the server, 
+ * ensuring the target directory exists and writing the file after decoding it from Base64 or Blob.
  * 
  * @param {string} filename - The name of the file to be saved.
  * @param {string} content - The content of the file.
  * @param {string} site - The site name used to determine the directory structure.
  * @param {date} date - The date of the deposit.
- * @param {string} type - The type of file to be saved.
+ * @param {string} [type] - The type of file to be saved.
  * @returns {Promise<string>} - A promise that resolves to the file path of the saved computed file.
  */
 export const saveComputedFile = async (
   filename: string,
-  content: string,
+  content: string | ArrayBuffer,
   site: string,
   date: string,
-  type: string
+  type?: string
 ): Promise<string> => {
 
   // Replace spaces in the site name with underscores to ensure valid directory names
   const siteName = site.replace(/\s+/g, '_');
 
   // Resolve the path for the directory where the computed file will be stored
-  const computedDirectoryPath = path.resolve(process.env.DEPOSIT_DIR ?? "", siteName, date, type);
-
-  // Create the full file path by joining the directory path with the output filename
-  const computedFilePath = path.join(computedDirectoryPath, `${date}_${type}_${filename}`);
+  let computedDirectoryPath;
+  let computedFilePath;
+  if (type) {
+    computedDirectoryPath = path.resolve(process.env.DEPOSIT_DIR ?? "", siteName, date, type);
+    computedFilePath = path.join(computedDirectoryPath, `${date}_${type}_${filename}`);
+  } else {
+    computedDirectoryPath = path.resolve(process.env.DEPOSIT_DIR ?? "", siteName, date);
+    computedFilePath = path.join(computedDirectoryPath, `${date}_${filename}`);
+  }
 
   try {
     // Ensure the computed directory exists
     await fs.promises.mkdir(computedDirectoryPath, { recursive: true });
 
-    // Decode the Base64 content and save to the file
-    const buffer = Buffer.from(content, 'base64');
+    // Decode the Base64 or ArrayBuffer content and save to the file
+    let buffer;
+    if (typeof content === 'string') {
+      buffer = Buffer.from(content, 'base64');
+    } else {
+      buffer = Buffer.from(content);
+    }
     await fs.promises.writeFile(computedFilePath, buffer);
 
     // Return the file path or any other relevant data

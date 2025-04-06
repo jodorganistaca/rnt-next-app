@@ -5,7 +5,7 @@ import { FaDownload } from "react-icons/fa";
 import { IoIosSend } from "react-icons/io";
 import { WarningModal } from "../ui/synthese/warningModal";
 import { useEffect, useState } from 'react';
-import { downloadFiles } from "../lib/synthese/utilsClient";
+import { downloadFiles } from "../lib/synthese/utils";
 
 /**
  * SynthesePageComponent
@@ -20,7 +20,6 @@ export default function SynthesePage() {
 
   // Initialize the state hooks
   const [isModalWarningOpen, setIsModalWarningOpen] = useState<boolean>(false);
-  // Initialize the session parameters
   const [site, setSite] = useState<string | null>(null);
 
   // Initialize session data
@@ -48,7 +47,7 @@ export default function SynthesePage() {
 
           {/* Qualified file */}
           <button
-            onClick={() => handleDownload("qualified")}  // Replace with actual file name
+            onClick={() => handleDownload('qualified')}
             className="inline-flex items-center bg-gray-200 text-black py-3 px-6 rounded-md font-medium text-lg cursor-pointer hover:bg-gray-300 hover:text-white"
           >
             <FaDownload className="h-5 w-5 mr-2" /> Fichier qualifié

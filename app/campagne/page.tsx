@@ -62,13 +62,14 @@ export default function CampagnePage() {
   const supervisor = sessionStorage.getItem("responsable_intervention");
   const producer = sessionStorage.getItem("producteur_mesure");
   const parameters = sessionStorage.getItem("parametre_mesure");
+  const dataAccess = sessionStorage.getItem("acces_donnees");
   const comments = sessionStorage.getItem("commentaire_station");
 
   // Dynamic state variables to manage selected values and filtered producers
-  const [selectedStartDate, setSelectedStartDate] = useState<string>(startDate ? JSON.parse(startDate) : "");
-  const [selectedEndDate, setSelectedEndDate] = useState<string>(endDate ? JSON.parse(endDate) : "");
-  const [selectedStartHour, setSelectedStartHour] = useState<string>(startHour ? JSON.parse(startHour) : "");
-  const [selectedEndHour, setSelectedEndHour] = useState<string>(endHour ? JSON.parse(endHour) : "");
+  const [selectedStartDate, setSelectedStartDate] = useState<string>(startDate ? startDate : "");
+  const [selectedEndDate, setSelectedEndDate] = useState<string>(endDate ? endDate : "");
+  const [selectedStartHour, setSelectedStartHour] = useState<string>(startHour ? startHour : "");
+  const [selectedEndHour, setSelectedEndHour] = useState<string>(endHour ? endHour : "");
   const [selectedParameters, setSelectedParameters] = useState<any>(parameters ? JSON.parse(parameters) : parameterOptions[0]);
   const [newDevice, setNewDevice] = useState<any>({ value: "no", label: "Non" });
   const [newDeviceCoordinates, setNewDeviceCoordinates] = useState<any>({ value: "yes", label: "Oui" });
@@ -77,7 +78,8 @@ export default function CampagnePage() {
   const [selectedProducer, setSelectedProducer] = useState<any>(producer ? JSON.parse(producer) : null);
   const [availableProducers, setAvailableProducers] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState<string>("");
-  const [inputComments, setInputComments] = useState<string>(comments ? JSON.parse(comments) : "");
+  const [selectedAccess, setSelectedAccess] = useState<any>(dataAccess ? JSON.parse(dataAccess) : accessOptions[0]);
+  const [inputComments, setInputComments] = useState<string>(comments ? comments : "");
 
   // Update available producers based on the user's search input
   useEffect(() => {
@@ -132,7 +134,8 @@ export default function CampagnePage() {
     resetImportedItems();
 
     // Initialize the parameters in the sessionStorage by default
-    sessionStorage.setItem("parametre_mesure", JSON.stringify([{ value: '1301', label: 'Température' }]));
+    sessionStorage.setItem("parametre_mesure", JSON.stringify([parameterOptions[0]]));
+    sessionStorage.setItem("acces_donnees", JSON.stringify(accessOptions[0]));
   }, []);
 
   return (
@@ -157,7 +160,7 @@ export default function CampagnePage() {
                   value={selectedStartDate}
                   onChange={(e) => {
                     setSelectedStartDate(e.target.value);
-                    sessionStorage.setItem("jour_debut_mesure", JSON.stringify(e.target.value));
+                    sessionStorage.setItem("jour_debut_mesure", e.target.value);
                   }}
                 />
               </div>
@@ -171,7 +174,7 @@ export default function CampagnePage() {
                   value={selectedEndDate}
                   onChange={(e) => {
                     setSelectedEndDate(e.target.value);
-                    sessionStorage.setItem("jour_fin_mesure", JSON.stringify(e.target.value));
+                    sessionStorage.setItem("jour_fin_mesure", e.target.value);
                   }}
                 />
               </div>
@@ -189,7 +192,7 @@ export default function CampagnePage() {
                   value={selectedStartHour}
                   onChange={(e) => {
                     setSelectedStartHour(e.target.value);
-                    sessionStorage.setItem("heure_debut_mesure", JSON.stringify(e.target.value));
+                    sessionStorage.setItem("heure_debut_mesure", e.target.value);
                   }}
                 />
               </div>
@@ -203,7 +206,7 @@ export default function CampagnePage() {
                   value={selectedEndHour}
                   onChange={(e) => {
                     setSelectedEndHour(e.target.value);
-                    sessionStorage.setItem("heure_fin_mesure", JSON.stringify(e.target.value));
+                    sessionStorage.setItem("heure_fin_mesure", e.target.value);
                   }}
                 />
               </div>
@@ -356,9 +359,13 @@ export default function CampagnePage() {
               <Select
                 id="select_access"
                 className="mt-1 block w-full"
-                defaultValue={accessOptions[0]}
+                value={selectedAccess}
                 options={accessOptions}
                 styles={customSelectStyles}
+                onChange={(selected) => {
+                  setSelectedAccess(selected);
+                  sessionStorage.setItem("acces_donnees", JSON.stringify(selected))
+                }}
               />
             </div>
 
@@ -372,7 +379,7 @@ export default function CampagnePage() {
                 value={inputComments}
                 onChange={(e) => {
                   setInputComments(e.target.value);
-                  sessionStorage.setItem("commentaire_station", JSON.stringify(e.target.value));
+                  sessionStorage.setItem("commentaire_station", e.target.value);
                 }}
               ></textarea>
             </div>

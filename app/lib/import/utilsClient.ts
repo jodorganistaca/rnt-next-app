@@ -400,11 +400,11 @@ export const computeFiles = async (
 
       // Parse the file otherwise
       const apiError = await importAPI(file, setImportedItems, siteSelected,
-        siteMaxDepth ? JSON.parse(siteMaxDepth) : null,
-        startDate ? JSON.parse(startDate) : '',
-        endDate ? JSON.parse(endDate) : '',
-        startHour ? JSON.parse(startHour) : '',
-        endHour ? JSON.parse(endHour) : '',
+        siteMaxDepth ? Number(siteMaxDepth) : null,
+        startDate ? startDate.toString() : '',
+        endDate ? endDate.toString() : '',
+        startHour ? startHour.toString() : '',
+        endHour ? endHour.toString() : '',
         paramCodes ? JSON.parse(paramCodes) : [{ "value": "1301", "label": "Température" }]
       ).catch((error) => error);
 
