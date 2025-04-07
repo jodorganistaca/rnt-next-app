@@ -1,8 +1,9 @@
 'use client'
 
+import { ImportTableRow } from "@/types/import";
 import { decodeBase64ToUTF8 } from "../import/utilsClient";
 // Imports
-import { createFileFromPath, getFiles, saveComputedFile } from "../putDepositFiles";
+import { base64ToBlob, createFileFromPath, getFiles, saveComputedFile } from "../putDepositFiles";
 import { computeDailyMeans } from "./utilsServer";
 
 /**
@@ -39,6 +40,7 @@ export const qualify = async (
   setDailyMeans: React.Dispatch<React.SetStateAction<DailyMean[] | null>>,
   setProgress: React.Dispatch<React.SetStateAction<number>>,
   setNFiles: React.Dispatch<React.SetStateAction<number>>,
+  existingData: ImportTableRow[],
   site: string | null,
   siteMaxDepth: string | null,
   paramCodes: any[]
@@ -50,22 +52,21 @@ export const qualify = async (
       reject("Site is required.");
       return;
     }
-
-    // Get the files paths and set the number of files for the loader
-    const formattedTxtFiles = await getFiles(site, sessionStorage.getItem("user_date") ?? "", 'formatted');
-    setNFiles(formattedTxtFiles.length);
+    
+    setNFiles(existingData.length);
+    console.log('existingData ', existingData);
 
     // If no files are found, reject with a specific error
-    if (formattedTxtFiles.length === 0) {
+    if (existingData.length === 0) {
       reject("No files found to qualify.");
       setNFiles(0);
       return;
     }
 
     // Qualify every file
-    for (let i = 0; i < formattedTxtFiles.length; i++) {
+    for (let i = 0; i < existingData.length; i++) {
       try {
-        const response = await qualifyAPI(formattedTxtFiles[i], site, siteMaxDepth, paramCodes);
+        const response = await qualifyAPI(existingData[i].fileContent, existingData[i].fileName, existingData[i].profondeur, site, siteMaxDepth, paramCodes);
 
         // Check if the server response is successful (status 200-299)
         if (response) {
@@ -127,7 +128,7 @@ export const qualify = async (
 
         // Call the server-side function to save the file
         await saveComputedFile(
-          formattedTxtFiles[i].split("_").slice(2).join("_"),
+          existingData[i].fileName,
           result.content_qualified[0],
           site,
           sessionStorage.getItem("user_date") ?? "",
@@ -135,12 +136,12 @@ export const qualify = async (
         );
 
         // Update the progress state
-        const newProgress = Math.floor(((i + 1) / formattedTxtFiles.length) * 100);
+        const newProgress = Math.floor(((i + 1) / existingData.length) * 100);
         setProgress(newProgress);
 
       } catch (error) {
-        console.error("Error processing file:", formattedTxtFiles[i], error);
-        reject(`Error processing file: ${formattedTxtFiles[i]}`);
+        console.error("Error processing file:", existingData[i].fileName, error);
+        reject(`Error processing file: ${existingData[i].fileName}`);
         return;
       }
     }
@@ -167,16 +168,16 @@ export const qualify = async (
  * @returns {Promise<Response | null>} A promise that resolves to the server's response or `null` if an error occurs during file processing.
  */
 const qualifyAPI = async (
-  txtFile: string,
+  fileContent: string,
+  fileName: string,
+  profondeur: string,
   site: string | null,
   siteMaxDepth: string | null,
   paramCodes: any[]
 ) => {
-  // Extract the file name from the path
-  const fileName = txtFile.split('/').pop();
 
   // Create the file 
-  const file = await createFileFromPath(txtFile);
+  const file = await base64ToBlob(fileContent);
 
   // Create the request options
   const formdata = new FormData();
@@ -186,17 +187,12 @@ const qualifyAPI = async (
     body: formdata
   };
 
-  // Extract depth from the file name using regular expression
-  const depthMatch = txtFile.match(/_(\d+)\.txt$/);
-
-  // TO BE UPDATED
   let depth = null;
-  if (depthMatch) {
-    depth = parseInt(depthMatch[1], 10) / 100;
-  } else {
-    console.error(`No depth found in the file name: ${txtFile}`);
-    return null;
-  }
+  try {
+    depth = parseInt(profondeur, 10) / 100;
+  } catch (error) {
+    console.error(`Error processing depth: ${error}`);
+  } 
 
   // Edit the parameters code
   const editedParamCodes = paramCodes.map(param => `&cd_param_ana=${param.value}`).join('');

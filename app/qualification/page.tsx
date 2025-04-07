@@ -103,16 +103,25 @@ export default function QualificationPage() {
     if (isSessionLoaded && site && siteMaxDepth && paramCodes) {
       // Get the selected site
       const siteSelected = site ? JSON.parse(site).value : '';
+      // Define an async function inside the effect to handle the async logic
+      const fetchData = async () => {
+        const existingData = await loadFromFile("temp/importedItems.json");
+        console.log('existingData', existingData);
 
-      // Call the qualify function
-      qualify(
-        setDailyMeans,
-        setProgress,
-        setNFiles,
-        siteSelected,
-        siteMaxDepth ? JSON.parse(siteMaxDepth) : null,
-        paramCodes ? JSON.parse(paramCodes) : [{ "value": "1301", "label": "Température" }]
-      );
+        // Call the qualify function
+        qualify(
+          setDailyMeans,
+          setProgress,
+          setNFiles,
+          existingData,
+          siteSelected,
+          siteMaxDepth ? JSON.parse(siteMaxDepth) : null,
+          paramCodes ? JSON.parse(paramCodes) : [{ "value": "1301", "label": "Température" }]
+        );
+      };
+
+      // Call the fetchData function to load data asynchronously
+      fetchData();
     }
   }, [isSessionLoaded, site, siteMaxDepth, paramCodes]);
 

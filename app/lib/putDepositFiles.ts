@@ -62,6 +62,43 @@ export async function createFileFromPath(filePath: string): Promise<File> {
 }
 
 /**
+ * Converts a base64 string to a `Blob` object.
+ * 
+ * This function decodes the provided base64 string into binary data and creates a `Blob` object
+ * representing the binary content. The `Blob` object is created with the specified MIME type,
+ * which is passed as a parameter to the function.
+ * 
+ * @function base64ToBlob
+ * @param {string} base64 - The base64 encoded string to be converted into a `Blob` object.
+ * @returns {Promise<Blob>} A `Blob` object containing the decoded binary data from the base64 string.
+ */
+export async function base64ToBlob(base64: string): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    try {
+      // Decode the base64 string into a binary string
+      const byteCharacters = atob(base64);
+
+      // Create a Uint8Array to store the byte values
+      const byteArrays = new Uint8Array(byteCharacters.length);
+
+      // Populate the array with byte values from the decoded string
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteArrays[i] = byteCharacters.charCodeAt(i);
+      }
+
+      // Create a Blob from the byte array and the provided MIME type
+      const blob = new Blob([byteArrays], { type: 'text/plain' });
+
+      // Resolve the promise with the created Blob
+      resolve(blob);
+    } catch (err) {
+      // Reject the promise if any error occurs
+      reject(new Error('Invalid base64 string'));
+    }
+  });
+}
+
+/**
  * Saves the computed file to the server and returns the file path.
  * This function handles saving the formatted, qualified and synthesis file on the server, 
  * ensuring the target directory exists and writing the file after decoding it from Base64 or Blob.
