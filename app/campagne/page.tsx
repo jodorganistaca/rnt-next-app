@@ -10,6 +10,8 @@ import { useLayout } from '../layout';
 import { useRouter } from 'next/navigation';
 import { AddDeviceModal } from '../ui/campagne/addDeviceModal';
 import { redirectUser } from "../lib/redirect";
+import { SelectOption } from "@/types/campagne";
+import { ActionMeta, MultiValue } from 'react-select';
 
 /**
  * CampagnePage Component
@@ -67,12 +69,12 @@ export default function CampagnePage() {
   const [selectedEndDate, setSelectedEndDate] = useState<string>(endDate ? JSON.parse(endDate) : "");
   const [selectedStartHour, setSelectedStartHour] = useState<string>(startHour ? JSON.parse(startHour) : "");
   const [selectedEndHour, setSelectedEndHour] = useState<string>(endHour ? JSON.parse(endHour) : "");
-  const [selectedParameters, setSelectedParameters] = useState<any>(parameters ? JSON.parse(parameters) : parameterOptions[0]);
-  const [newDevice, setNewDevice] = useState<any>({ value: "no", label: "Non" });
-  const [newDeviceCoordinates, setNewDeviceCoordinates] = useState<any>({ value: "yes", label: "Oui" });
+  const [selectedParameters, setSelectedParameters] = useState<MultiValue<SelectOption>>(parameters ? JSON.parse(parameters) : parameterOptions[0]);
+  const [newDevice, setNewDevice] = useState<SelectOption>({ value: "no", label: "Non" });
+  const [newDeviceCoordinates, setNewDeviceCoordinates] = useState<SelectOption>({ value: "yes", label: "Oui" });
   const [isModalDeviceOpen, setIsModalDeviceOpen] = useState(false);
-  const [selectedSupervisor, setSelectedSupervisor] = useState<any>(supervisor ? JSON.parse(supervisor) : null);
-  const [selectedProducer, setSelectedProducer] = useState<any>(producer ? JSON.parse(producer) : null);
+  const [selectedSupervisor, setSelectedSupervisor] = useState<SelectOption | null>(supervisor ? JSON.parse(supervisor) : null);
+  const [selectedProducer, setSelectedProducer] = useState<SelectOption | null>(producer ? JSON.parse(producer) : null);
   const [availableProducers, setAvailableProducers] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [inputComments, setInputComments] = useState<string>(comments ? JSON.parse(comments) : "");
@@ -191,10 +193,11 @@ export default function CampagnePage() {
                 isMulti
                 options={parameterOptions}
                 value={selectedParameters}
-                onChange={(e) => {
-                  setSelectedParameters(e);
-                  sessionStorage.setItem("parametre_mesure", JSON.stringify(e));
-                }}
+                onChange={(newValue: unknown, actionMeta: ActionMeta<unknown>) => {
+                  const selected = newValue as MultiValue<SelectOption>; // Cast to MultiValue<SelectOption>
+                  setSelectedParameters(selected);
+                  sessionStorage.setItem("parametre_mesure", JSON.stringify(selected));
+                }} 
                 placeholder="Sélectionner un ou plusieurs paramètre(s)..."
                 styles={customSelectStyles}
                 isClearable
@@ -214,7 +217,10 @@ export default function CampagnePage() {
                   { value: "yes", label: "Oui" },
                   { value: "no", label: "Non" }
                 ]}
-                onChange={(e) => setNewDevice(e)}
+                onChange={(newValue: unknown, actionMeta: ActionMeta<unknown>) => {
+                  const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
+                  setNewDevice(selected);
+                }}
               />
             </div>
 
@@ -230,7 +236,10 @@ export default function CampagnePage() {
                   { value: "yes", label: "Oui" },
                   { value: "no", label: "Non" }
                 ]}
-                onChange={(e) => setNewDeviceCoordinates(e)}
+                onChange={(newValue: unknown, actionMeta: ActionMeta<unknown>) => {
+                  const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
+                  setNewDeviceCoordinates(selected);
+                }}
               />
             </div>}
           </div>
@@ -254,7 +263,9 @@ export default function CampagnePage() {
                 id="select_supervisor"
                 className="mt-1 block w-full"
                 value={selectedSupervisor}
-                onChange={(selected) => {
+                onChange={(newValue: unknown, actionMeta: ActionMeta<unknown>) => {
+                  // Cast the newValue to SelectOption | null
+                  const selected = newValue as SelectOption | null;
                   setSelectedSupervisor(selected);
                   sessionStorage.setItem("responsable_intervention", JSON.stringify(selected));
                 }}
@@ -287,7 +298,8 @@ export default function CampagnePage() {
                 id="select_producer"
                 className="mt-1 block w-full"
                 value={selectedProducer}
-                onChange={(selected) => {
+                onChange={(newValue: unknown, actionMeta: ActionMeta<unknown>) => {
+                  const selected = newValue as SelectOption | null;
                   setSelectedProducer(selected);
                   sessionStorage.setItem("producteur_mesure", JSON.stringify(selected));
                 }}
