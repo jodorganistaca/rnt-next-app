@@ -100,7 +100,7 @@ export async function base64ToBlob(base64: string): Promise<Blob> {
 
 /**
  * Saves the computed file to the server and returns the file path.
- * This function handles saving the formatted, qualified and synthesis file on the server, 
+ * This function handles saving the qualified and synthesis files on the server, 
  * ensuring the target directory exists and writing the file after decoding it from Base64 or Blob.
  * 
  * @param {string} filename - The name of the file to be saved.

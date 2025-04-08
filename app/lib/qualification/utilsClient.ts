@@ -1,9 +1,9 @@
 'use client'
 
+// Imports
 import { ImportTableRow } from "@/types/import";
 import { decodeBase64ToUTF8 } from "../import/utilsClient";
-// Imports
-import { base64ToBlob, createFileFromPath, getFiles, saveComputedFile } from "../putDepositFiles";
+import { base64ToBlob, saveComputedFile } from "../putDepositFiles";
 import { computeDailyMeans } from "./utilsServer";
 
 /**
@@ -30,6 +30,7 @@ import { computeDailyMeans } from "./utilsServer";
  * @param {React.Dispatch<React.SetStateAction<DailyMean[] | null>>} setDailyMeans - A setter function to update the state with daily means after processing.
  * @param {React.Dispatch<React.SetStateAction<number>>} setProgress - A setter function to update the progress as files are processed.
  * @param {React.Dispatch<React.SetStateAction<number>>} setNFiles - A setter function to update the total number of files to process.
+ * @param {ImportTableRow[]} existingData - The imported items registered as a JSON file in the project temp folder.
  * @param {string | null} site - The name of the site where the `.txt` files are located. It is required for identifying the directory and naming files.
  * @param {string | null} siteMaxDepth - The maximum depth for the site, which can be used to filter data.
  * @param {any[]} paramCodes - A list of parameter codes used for server-side filtering or processing.
@@ -52,15 +53,14 @@ export const qualify = async (
       reject("Site is required.");
       return;
     }
-    
-    setNFiles(existingData.length);
-    console.log('existingData ', existingData);
 
     // If no files are found, reject with a specific error
     if (existingData.length === 0) {
       reject("No files found to qualify.");
       setNFiles(0);
       return;
+    } else {
+      setNFiles(existingData.length);
     }
 
     // Qualify every file

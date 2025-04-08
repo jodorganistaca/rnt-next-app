@@ -7,11 +7,12 @@ import dynamic from 'next/dynamic';
 const Select = dynamic(() => import('react-select'), { ssr: false });
 import { customSelectStyles } from "../ui/customStyles";
 import { useLayout } from '../layout';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { AddDeviceModal } from '../ui/campagne/addDeviceModal';
 import { redirectUser } from "../lib/redirect";
-import { loadFromFile, removeFile, saveToFile } from "../lib/import/saveImportsLocally";
+import { loadFromFile, removeFile } from "../lib/import/saveImportsLocally";
 import { removeComputedFiles } from "../lib/putDepositFiles";
+import CircularProgress from '@mui/material/CircularProgress';
 
 /**
  * CampagnePage Component
@@ -35,9 +36,10 @@ export default function CampagnePage() {
 
   // Retrieve the current URL
   const router = useRouter();
+  const pathname = usePathname();
 
   // Fetch producers data using the custom hook
-  const { producers } = fetchData() || [];
+  const { producers, isLoading } = fetchData() || [];
 
   // Initialize constants for the layout: number of visible producers, dropdown options for parameters and access
   const numberProducers = 20;
@@ -80,6 +82,7 @@ export default function CampagnePage() {
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [selectedAccess, setSelectedAccess] = useState<any>(dataAccess ? JSON.parse(dataAccess) : accessOptions[0]);
   const [inputComments, setInputComments] = useState<string>(comments ? comments : "");
+  const [loadPage, setLoadPage] = useState(true);
 
   // Update available producers based on the user's search input
   useEffect(() => {
@@ -103,6 +106,7 @@ export default function CampagnePage() {
       (selectedEndHour && selectedEndHour !== "") &&
       (selectedParameters && selectedParameters.length !== 0) &&
       (selectedSupervisor && selectedProducer);
+
     // Transfer the validation to the main layout
     setPageValid(isValid);
   }, [selectedStartDate, selectedEndDate, selectedStartHour, selectedEndHour, selectedParameters, selectedSupervisor, selectedProducer]);
@@ -110,7 +114,11 @@ export default function CampagnePage() {
 
   useEffect(() => {
     // Restrict the access of the page
-    redirectUser(router);
+    async function checkAccess() {
+      await redirectUser(router, pathname);
+      setLoadPage(false);
+    }
+    checkAccess();
 
     // Check for previously imported items if the user went back from the import step
     const resetImportedItems = async () => {
@@ -136,259 +144,266 @@ export default function CampagnePage() {
     // Initialize the parameters in the sessionStorage by default
     sessionStorage.setItem("parametre_mesure", JSON.stringify([parameterOptions[0]]));
     sessionStorage.setItem("acces_donnees", JSON.stringify(accessOptions[0]));
-  }, []);
+  }, [router]);
 
   return (
-    <div className="flex items-center justify-center">
-      <div className="flex w-full">
+    <div>
+      {loadPage ?
+        <div className="flex justify-center mt-6"><CircularProgress color="inherit" /></div> :
+        <div className="flex items-center justify-center">
+          <div className="flex w-full">
 
-        {/* First Column - Measurement Info */}
-        <div className="flex-1 flex flex-col items-center border-r border-gray-300 p-6">
-          <h2 className="text-2xl font-semibold text-center pb-8">Information de mesures</h2>
+            {/* First Column - Measurement Info */}
+            <div className="flex-1 flex flex-col items-center border-r border-gray-300 p-6">
+              <h2 className="text-2xl font-semibold text-center pb-8">Information de mesures</h2>
 
-          <div className="w-full space-y-4">
+              <div className="w-full space-y-4">
 
-            {/* Period of Start & End */}
-            <div className="flex space-x-4">
-              <div className="w-1/2">
-                <label htmlFor="start_date" className="block text-gray-700 font-medium">Début de la période d'acquisiton <span className="text-red-500">*</span></label>
-                <input
-                  required
-                  id="start_date"
-                  type="date"
-                  className={`mt-1 w-full p-2 border-2 rounded-md ${selectedStartDate ? `border-gray-300` : `border-red-500`}`}
-                  value={selectedStartDate}
-                  onChange={(e) => {
-                    setSelectedStartDate(e.target.value);
-                    sessionStorage.setItem("jour_debut_mesure", e.target.value);
-                  }}
-                />
-              </div>
-              <div className="w-1/2">
-                <label htmlFor="end_date" className="block text-gray-700 font-medium">Fin de la période d'acquisiton <span className="text-red-500">*</span></label>
-                <input
-                  required
-                  id="end_date"
-                  type="date"
-                  className={`mt-1 w-full p-2 border-2 rounded-md ${selectedEndDate ? `border-gray-300` : `border-red-500`}`}
-                  value={selectedEndDate}
-                  onChange={(e) => {
-                    setSelectedEndDate(e.target.value);
-                    sessionStorage.setItem("jour_fin_mesure", e.target.value);
-                  }}
-                />
+                {/* Period of Start & End */}
+                <div className="flex space-x-4">
+                  <div className="w-1/2">
+                    <label htmlFor="start_date" className="block text-gray-700 font-medium">Début de la période d'acquisiton <span className="text-red-500">*</span></label>
+                    <input
+                      required
+                      id="start_date"
+                      type="date"
+                      className={`mt-1 w-full p-2 border-2 rounded-md ${selectedStartDate ? `border-gray-300` : `border-red-500`}`}
+                      value={selectedStartDate}
+                      onChange={(e) => {
+                        setSelectedStartDate(e.target.value);
+                        sessionStorage.setItem("jour_debut_mesure", e.target.value);
+                      }}
+                    />
+                  </div>
+                  <div className="w-1/2">
+                    <label htmlFor="end_date" className="block text-gray-700 font-medium">Fin de la période d'acquisiton <span className="text-red-500">*</span></label>
+                    <input
+                      required
+                      id="end_date"
+                      type="date"
+                      className={`mt-1 w-full p-2 border-2 rounded-md ${selectedEndDate ? `border-gray-300` : `border-red-500`}`}
+                      value={selectedEndDate}
+                      onChange={(e) => {
+                        setSelectedEndDate(e.target.value);
+                        sessionStorage.setItem("jour_fin_mesure", e.target.value);
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Start Hour & End Hour */}
+                <div className="flex space-x-4">
+                  <div className="w-1/2">
+                    <label htmlFor="start_hour" className="block text-gray-700 font-medium">Heure de début (UTC) <span className="text-red-500">*</span></label>
+                    <input
+                      required
+                      id="start_hour"
+                      type="time"
+                      className={`mt-1 w-full p-2 border-2 rounded-md ${selectedStartHour ? `border-gray-300` : `border-red-500`}`}
+                      value={selectedStartHour}
+                      onChange={(e) => {
+                        setSelectedStartHour(e.target.value);
+                        sessionStorage.setItem("heure_debut_mesure", e.target.value);
+                      }}
+                    />
+                  </div>
+                  <div className="w-1/2">
+                    <label htmlFor="end_hour" className="block text-gray-700 font-medium">Heure de fin (UTC) <span className="text-red-500">*</span></label>
+                    <input
+                      required
+                      id="end_hour"
+                      type="time"
+                      className={`mt-1 w-full p-2 border-2 rounded-md ${selectedEndHour ? `border-gray-300` : `border-red-500`}`}
+                      value={selectedEndHour}
+                      onChange={(e) => {
+                        setSelectedEndHour(e.target.value);
+                        sessionStorage.setItem("heure_fin_mesure", e.target.value);
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Measured Parameter(s) */}
+                <div>
+                  <label htmlFor="select_parameter" className="block text-gray-700 font-medium">
+                    Paramètre(s) mesuré(s) <span className="text-red-500">*</span>
+                  </label>
+                  <label htmlFor="select_parameter" className="text-sm text-gray-400">&#9888; Seules les données de température seront qualifiées.</label>
+                  <Select
+                    id="select_parameter"
+                    className="mt-1 block w-full"
+                    isMulti
+                    options={parameterOptions}
+                    value={selectedParameters}
+                    styles={selectedParameters.length !== 0 ? customSelectStyles : {
+                      ...customSelectStyles,
+                      control: (provided) => ({
+                        ...provided,
+                        borderColor: 'red',
+                        borderWidth: 2
+                      }),
+                    }}
+                    onChange={(e) => {
+                      setSelectedParameters(e);
+                      sessionStorage.setItem("parametre_mesure", JSON.stringify(e));
+                    }}
+                    placeholder="Sélectionner un ou plusieurs paramètre(s)..."
+                    isClearable
+                    isSearchable
+                  />
+                </div>
+
+                {/* New device used */}
+                <div>
+                  <label htmlFor="select_new_device" className="block text-gray-700 font-medium">Un dispositif a-t-il été reposé ?</label>
+                  <Select
+                    id="select_new_device"
+                    className="mt-1 block w-full"
+                    value={newDevice}
+                    styles={customSelectStyles}
+                    options={[
+                      { value: "yes", label: "Oui" },
+                      { value: "no", label: "Non" }
+                    ]}
+                    onChange={(e) => setNewDevice(e)}
+                  />
+                </div>
+
+                {/* New device used coordinates */}
+                {newDevice.value === "yes" && <div>
+                  <label htmlFor="new_device_coordinates" className="block text-gray-700 font-medium">Le dispositif a-t-il été reposé au même endroit ?</label>
+                  <Select
+                    id="new_device_coordinates"
+                    className="mt-1 block w-full"
+                    value={newDeviceCoordinates}
+                    styles={customSelectStyles}
+                    options={[
+                      { value: "yes", label: "Oui" },
+                      { value: "no", label: "Non" }
+                    ]}
+                    onChange={(e) => setNewDeviceCoordinates(e)}
+                  />
+                </div>}
               </div>
             </div>
 
-            {/* Start Hour & End Hour */}
-            <div className="flex space-x-4">
-              <div className="w-1/2">
-                <label htmlFor="start_hour" className="block text-gray-700 font-medium">Heure de début (UTC) <span className="text-red-500">*</span></label>
-                <input
-                  required
-                  id="start_hour"
-                  type="time"
-                  className={`mt-1 w-full p-2 border-2 rounded-md ${selectedStartHour ? `border-gray-300` : `border-red-500`}`}
-                  value={selectedStartHour}
-                  onChange={(e) => {
-                    setSelectedStartHour(e.target.value);
-                    sessionStorage.setItem("heure_debut_mesure", e.target.value);
-                  }}
-                />
+            {/* Device Used Coordinates */}
+            {(newDevice.value === "yes" && newDeviceCoordinates.value === "no") &&
+              <AddDeviceModal setIsModalDeviceOpen={setIsModalDeviceOpen} setNewDeviceCoordinates={setNewDeviceCoordinates} />
+            }
+
+            {/* Second Column - Data production */}
+            <div className="flex-1 flex flex-col p-6">
+              <h2 className="text-2xl font-semibold text-center pb-8">Informations du producteur</h2>
+
+              <div className="w-full space-y-4">
+
+                {/* Supervisor */}
+                <div>
+                  <label htmlFor="select_supervisor" className="block text-gray-700 font-medium">Responsable de l'intervention <span className="text-red-500">*</span></label>
+                  <Select
+                    id="select_supervisor"
+                    className="mt-1 block w-full"
+                    value={selectedSupervisor}
+                    onChange={(selected) => {
+                      setSelectedSupervisor(selected);
+                      sessionStorage.setItem("responsable_intervention", JSON.stringify(selected));
+                    }}
+                    isLoading={isLoading}
+                    placeholder="Rechercher un responsable..."
+                    styles={selectedSupervisor ? customSelectStyles : {
+                      ...customSelectStyles,
+                      control: (provided) => ({
+                        ...provided,
+                        borderColor: 'red',
+                        borderWidth: 2
+                      }),
+                    }}
+                    isSearchable
+                    isClearable
+                    onInputChange={(value) => setSearchTerm(value)}
+                    options={availableProducers.length === 0 ?
+                      producers.map(producer => ({
+                        value: producer.cd_int,
+                        label: `${producer.nom_int} (${producer.cd_int})`
+                      })).slice(0, numberProducers) :
+                      availableProducers.slice(0, numberProducers)
+                    }
+                  />
+                </div>
+
+                {/* Producer*/}
+                <div>
+                  <label htmlFor="select_producer" className="block text-gray-700 font-medium">Producteur des données <span className="text-red-500">*</span></label>
+                  <Select
+                    id="select_producer"
+                    className="mt-1 block w-full"
+                    value={selectedProducer}
+                    onChange={(selected) => {
+                      setSelectedProducer(selected);
+                      sessionStorage.setItem("producteur_mesure", JSON.stringify(selected));
+                    }}
+                    isLoading={isLoading}
+                    placeholder="Rechercher un producteur..."
+                    styles={selectedProducer ? customSelectStyles : {
+                      ...customSelectStyles,
+                      control: (provided) => ({
+                        ...provided,
+                        borderColor: 'red',
+                        borderWidth: 2
+                      }),
+                    }}
+                    isSearchable
+                    isClearable
+                    onInputChange={(value) => setSearchTerm(value)}
+                    options={availableProducers.length === 0 ?
+                      producers.map(producer => ({
+                        value: producer.cd_int,
+                        label: `${producer.nom_int} (${producer.cd_int})`
+                      })).slice(0, numberProducers) :
+                      availableProducers.slice(0, numberProducers)
+                    }
+                  />
+                </div>
+
+                {/* Data Accessibility */}
+                <div>
+                  <label htmlFor="select_access" className="block text-gray-700 font-medium">Les données peuvent-elles être rendues accessibles ?</label>
+                  <Select
+                    id="select_access"
+                    className="mt-1 block w-full"
+                    value={selectedAccess}
+                    options={accessOptions}
+                    styles={customSelectStyles}
+                    onChange={(selected) => {
+                      setSelectedAccess(selected);
+                      sessionStorage.setItem("acces_donnees", JSON.stringify(selected))
+                    }}
+                  />
+                </div>
+
+                {/* Comment (optional) */}
+                <div>
+                  <label htmlFor="comments_station" className="block text-gray-700 font-medium">Commentaire (optionnel)</label>
+                  <textarea
+                    id="comments_station"
+                    className="mt-1 block w-full p-2 border rounded-md h-24 resize-none"
+                    placeholder="Saisissez vos éventuelles remarques ici..."
+                    value={inputComments}
+                    onChange={(e) => {
+                      setInputComments(e.target.value);
+                      sessionStorage.setItem("commentaire_station", e.target.value);
+                    }}
+                  ></textarea>
+                </div>
+
               </div>
-              <div className="w-1/2">
-                <label htmlFor="end_hour" className="block text-gray-700 font-medium">Heure de fin (UTC) <span className="text-red-500">*</span></label>
-                <input
-                  required
-                  id="end_hour"
-                  type="time"
-                  className={`mt-1 w-full p-2 border-2 rounded-md ${selectedEndHour ? `border-gray-300` : `border-red-500`}`}
-                  value={selectedEndHour}
-                  onChange={(e) => {
-                    setSelectedEndHour(e.target.value);
-                    sessionStorage.setItem("heure_fin_mesure", e.target.value);
-                  }}
-                />
-              </div>
             </div>
 
-            {/* Measured Parameter(s) */}
-            <div>
-              <label htmlFor="select_parameter" className="block text-gray-700 font-medium">
-                Paramètre(s) mesuré(s) <span className="text-red-500">*</span>
-              </label>
-              <label htmlFor="select_parameter" className="text-sm text-gray-400">&#9888; Seules les données de température seront qualifiées.</label>
-              <Select
-                id="select_parameter"
-                className="mt-1 block w-full"
-                isMulti
-                options={parameterOptions}
-                value={selectedParameters}
-                styles={selectedParameters.length !== 0 ? customSelectStyles : {
-                  ...customSelectStyles,
-                  control: (provided) => ({
-                    ...provided,
-                    borderColor: 'red',
-                    borderWidth: 2
-                  }),
-                }}
-                onChange={(e) => {
-                  setSelectedParameters(e);
-                  sessionStorage.setItem("parametre_mesure", JSON.stringify(e));
-                }}
-                placeholder="Sélectionner un ou plusieurs paramètre(s)..."
-                isClearable
-                isSearchable
-              />
-            </div>
 
-            {/* New device used */}
-            <div>
-              <label htmlFor="select_new_device" className="block text-gray-700 font-medium">Un dispositif a-t-il été reposé ?</label>
-              <Select
-                id="select_new_device"
-                className="mt-1 block w-full"
-                value={newDevice}
-                styles={customSelectStyles}
-                options={[
-                  { value: "yes", label: "Oui" },
-                  { value: "no", label: "Non" }
-                ]}
-                onChange={(e) => setNewDevice(e)}
-              />
-            </div>
-
-            {/* New device used coordinates */}
-            {newDevice.value === "yes" && <div>
-              <label htmlFor="new_device_coordinates" className="block text-gray-700 font-medium">Le dispositif a-t-il été reposé au même endroit ?</label>
-              <Select
-                id="new_device_coordinates"
-                className="mt-1 block w-full"
-                value={newDeviceCoordinates}
-                styles={customSelectStyles}
-                options={[
-                  { value: "yes", label: "Oui" },
-                  { value: "no", label: "Non" }
-                ]}
-                onChange={(e) => setNewDeviceCoordinates(e)}
-              />
-            </div>}
           </div>
         </div>
-
-        {/* Device Used Coordinates */}
-        {(newDevice.value === "yes" && newDeviceCoordinates.value === "no") &&
-          <AddDeviceModal setIsModalDeviceOpen={setIsModalDeviceOpen} setNewDeviceCoordinates={setNewDeviceCoordinates} />
-        }
-
-        {/* Second Column - Data production */}
-        <div className="flex-1 flex flex-col p-6">
-          <h2 className="text-2xl font-semibold text-center pb-8">Informations du producteur</h2>
-
-          <div className="w-full space-y-4">
-
-            {/* Supervisor */}
-            <div>
-              <label htmlFor="select_supervisor" className="block text-gray-700 font-medium">Responsable de l'intervention <span className="text-red-500">*</span></label>
-              <Select
-                id="select_supervisor"
-                className="mt-1 block w-full"
-                value={selectedSupervisor}
-                onChange={(selected) => {
-                  setSelectedSupervisor(selected);
-                  sessionStorage.setItem("responsable_intervention", JSON.stringify(selected));
-                }}
-                placeholder="Rechercher un responsable..."
-                styles={selectedSupervisor ? customSelectStyles : {
-                  ...customSelectStyles,
-                  control: (provided) => ({
-                    ...provided,
-                    borderColor: 'red',
-                    borderWidth: 2
-                  }),
-                }}
-                isSearchable
-                isClearable
-                onInputChange={(value) => setSearchTerm(value)}
-                options={availableProducers.length === 0 ?
-                  producers.map(producer => ({
-                    value: producer.cd_int,
-                    label: `${producer.nom_int} (${producer.cd_int})`
-                  })).slice(0, numberProducers) :
-                  availableProducers.slice(0, numberProducers)
-                }
-              />
-            </div>
-
-            {/* Producer*/}
-            <div>
-              <label htmlFor="select_producer" className="block text-gray-700 font-medium">Producteur des données <span className="text-red-500">*</span></label>
-              <Select
-                id="select_producer"
-                className="mt-1 block w-full"
-                value={selectedProducer}
-                onChange={(selected) => {
-                  setSelectedProducer(selected);
-                  sessionStorage.setItem("producteur_mesure", JSON.stringify(selected));
-                }}
-                placeholder="Rechercher un producteur..."
-                styles={selectedProducer ? customSelectStyles : {
-                  ...customSelectStyles,
-                  control: (provided) => ({
-                    ...provided,
-                    borderColor: 'red',
-                    borderWidth: 2
-                  }),
-                }}
-                isSearchable
-                isClearable
-                onInputChange={(value) => setSearchTerm(value)}
-                options={availableProducers.length === 0 ?
-                  producers.map(producer => ({
-                    value: producer.cd_int,
-                    label: `${producer.nom_int} (${producer.cd_int})`
-                  })).slice(0, numberProducers) :
-                  availableProducers.slice(0, numberProducers)
-                }
-              />
-            </div>
-
-            {/* Data Accessibility */}
-            <div>
-              <label htmlFor="select_access" className="block text-gray-700 font-medium">Les données peuvent-elles être rendues accessibles ?</label>
-              <Select
-                id="select_access"
-                className="mt-1 block w-full"
-                value={selectedAccess}
-                options={accessOptions}
-                styles={customSelectStyles}
-                onChange={(selected) => {
-                  setSelectedAccess(selected);
-                  sessionStorage.setItem("acces_donnees", JSON.stringify(selected))
-                }}
-              />
-            </div>
-
-            {/* Comment (optional) */}
-            <div>
-              <label htmlFor="comments_station" className="block text-gray-700 font-medium">Commentaire (optionnel)</label>
-              <textarea
-                id="comments_station"
-                className="mt-1 block w-full p-2 border rounded-md h-24 resize-none"
-                placeholder="Saisissez vos éventuelles remarques ici..."
-                value={inputComments}
-                onChange={(e) => {
-                  setInputComments(e.target.value);
-                  sessionStorage.setItem("commentaire_station", e.target.value);
-                }}
-              ></textarea>
-            </div>
-
-          </div>
-        </div>
-
-
-      </div>
+      }
     </div>
   );
 }

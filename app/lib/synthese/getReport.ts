@@ -21,98 +21,45 @@ import { loadFromFile } from '../import/saveImportsLocally';
 export const computeReport = async (sessionData: { [key: string]: string }) => {
 
     // Get the logo images for the report
-    const imagePaths = [
-        'public/logo_LAQ_texte.png',
-        'public/logos_ensemble.png'
-    ];
+    const imagePaths = {
+        'laq': 'public/logo_LAQ_texte.png',
+        'logos': 'public/logos_ensemble.png'
+    };
 
     // Convert them to base 64 images
-    let base64Images: string[] = []
-    imagePaths.forEach((path) => {
-        base64Images.push(fs.readFileSync(path).toString('base64'));
+    let base64Images: { [key: string]: string } = {}
+    Object.entries(imagePaths).forEach(([name, path]) => {
+        base64Images[name] = fs.readFileSync(path).toString('base64');
     })
 
     // Get the imported items
     const importedItems = await loadFromFile("temp/importedItems.json");
     const itemTable = generateFileTable(importedItems);
 
-    return `
-<div style="display: flex; justify-content: center; align-items: center; text-align: center">   
-    <img 
-        src="data:logo_LAQ_texte.png;base64,${base64Images[0]}" 
-        height="100"
-        style="margin-right: 10px"
-    />
-    <img src="data:logos_ensemble.png;base64,${base64Images[1]}" height="100"/>
-</div>
+    // Read the MDX file for the report 
+    let mdxContent = fs.readFileSync("content/report.mdx", "utf-8");
 
-<h2 style="text-align: center; margin: 10px;">Fiche de synthèse de la qualification des données</h2>
+    // Dynamic variables
+    const reportValues: { [key: string]: any } = {
+        "base64Images": base64Images,
+        "sessionData": sessionData,
+        "itemTable": itemTable,
+    };
 
-<div style="color: darkgray; text-align: center; margin-top: 0">
-    <h4> 
-        Données qualifiées et formatées selon les codes SANDRE le <b><i>${sessionData["user_date_readable"]}</i></b> sous la version 
-        <b><i>1</i></b> de LAQ<br>
-        Gestionnaire des données : Pôle ECLA
-    </h4>
-</div>
+    // Replace the variables with the content in the markdown
+    Object.entries(reportValues).forEach(([key, value]) => {
+        if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+            Object.entries(value).forEach(([arg, content]) => {
+                if (typeof content === "string" || typeof content === "number") {
+                    mdxContent = mdxContent.replace(`{${key}.${arg}}`, String(content));
+                }
+            })
+        } else if (typeof value === "string" || typeof value === "number") {
+            mdxContent = mdxContent.replace(new RegExp(`{${key}}`, "g"), String(value));
+        }
+    });
 
-<div style="font-size: 12px; margin-bottom: 10px">
-    <br>
-    <b> Accessibilité des données : </b> ${sessionData["acces_donnees"]}<br>
-    Pour visualiser les données déposées, rendez-vous sur 
-    <a href="https://dashboard.ecla.inrae.fr/lacs-temperatures-suivi-en-continu">
-        https://dashboard.ecla.inrae.fr/lacs-temperatures-suivi-en-continu
-    </a> 
-    lorsque celles-ci auront été bancarisées.
-    Pour nous contacter : <a href="mailto:thermie-pe-aix@inrae.fr">thermie-pe-aix@inrae.fr</a>.
-</div>
-
-<h4 style="margin-bottom: 10px; margin-top: 0">
-    Informations relatives à la campagne de mesure    
-</h4>
-
-<div style="font-size: 12px; line-height: 1.6; margin-top: 0; margin-bottom: 10px">
-    <b> Responsable de l'intervention : </b> ${sessionData["responsable_intervention"]}<br>
-    <b> Producteur de données : </b> ${sessionData["producteur_mesure"]}<br>
-    <b> Adresse mail du responsable de la qualification et de la bancarisation : </b>
-    <a href=${sessionData["user_mail"]}>${sessionData["user_mail"]}</a>
-</div>
-    
-<h4 style="margin-bottom: 10px; margin-top: 0">
-    Station de mesure  
-</h4>
-
-<div style="font-size: 12px; line-height: 1.6; margin-top: 0; margin-bottom: 10px">
-    <b> Entité hydrographique / site : </b> ${sessionData["site"]}<br>
-    <b> Station :</b> ${sessionData["station"]}<br>
-    <b> Coordonnées de la station en degrés décimaux (WGS84) : </b> Latitude ${sessionData["latitude_station"]} ; Longitude ${sessionData["longitude_station"]}<br>
-</div>
-
-<h4 style="margin-bottom: 10px; margin-top: 0">
-    Paramètres sélectionnés 
-</h4>
-
-<div style="font-size: 12px; line-height: 1.6; margin-top: 0; margin-bottom: 10px">
-    <b> Période d'acquisition : </b> du ${sessionData["jour_debut_mesure"]} ${sessionData["heure_debut_mesure"]} 
-    au ${sessionData["jour_fin_mesure"]} ${sessionData["heure_fin_mesure"]}<br>
-    <b> Paramètre(s) mesuré(s) :</b> ${sessionData["parametre_mesure"]}<br>
-    <i> Sélectionné(s) parmi les choix possibles suivants : Température, Pression, Oxygène dissous, 
-    Taux de saturation en oxygène, Intensité lumineuse et Conductivité. </i><br>
-</div>
-    
-<h4 style="margin-bottom: 10px; margin-top: 0">
-    La qualification
-</h4>
-
-<div style="font-size: 12px; line-height: 1.6; margin-top: 0; margin-bottom: 10px">
-    <b> Type de qualification effectuée sur les données : </b> Qualification automatique seule<br>
-</div>
-    
-<h4 style="margin-bottom: 10px; margin-top: 0">
-    Détail des fichiers lus
-</h4>
-
-${itemTable}`;
+    return mdxContent;
 }
 
 /**

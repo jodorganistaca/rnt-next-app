@@ -15,8 +15,9 @@ import { Bounce, ToastContainer, toast } from 'react-toastify';
 import dynamic from 'next/dynamic';
 const Select = dynamic(() => import('react-select'), { ssr: false });
 import { customSelectStyles } from "../ui/customStyles";
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { CircularProgressWithLabel } from '../ui/import/circularProgress';
+import CircularProgress from '@mui/material/CircularProgress';
 import {
   handleDragIn, handleDragOut, handleDrop, handleImportClick, handleFileChange,
   handleEditClick, handleSaveClick, handleInputChange, handleDeleteRow,
@@ -49,6 +50,7 @@ export default function ImportPage() {
 
   // Retrieve the current URL
   const router = useRouter();
+  const pathname = usePathname();
 
   // Initialize the session parameters
   const [site, setSite] = useState<string | null>(null);
@@ -74,6 +76,7 @@ export default function ImportPage() {
   const [validMessage, setValidMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
+  const [loadPage, setLoadPage] = useState(true);
 
   // Verification of the workflow
   const { setPageValid } = useLayout();
@@ -110,7 +113,11 @@ export default function ImportPage() {
   // Initialize the page
   useEffect(() => {
     // Restrict the access of the page
-    redirectUser(router);
+    async function checkAccess() {
+      await redirectUser(router, pathname);
+      setLoadPage(false);
+    }
+    checkAccess();
 
     // Retrieve the session parameters otherwise
     if (typeof window !== "undefined") {
@@ -140,7 +147,7 @@ export default function ImportPage() {
       }
     };
     useSavedData();
-  }, []);
+  }, [router]);
 
   // Display the toast of the type errors
   useEffect(() => {
@@ -217,8 +224,9 @@ export default function ImportPage() {
       });
     }
 
-    // Transfer the validation to the main layout
+    // Transfer the validation to the main layout and save the status of the page to the session storage
     setPageValid(isValid);
+    sessionStorage.setItem("import_valid", JSON.stringify(isValid));
 
     // Save the imported items into a local file if the imported items changed
     if (importedItems.length !== 0) {
@@ -240,290 +248,295 @@ export default function ImportPage() {
 
   return (
     <div>
-      <div className="flex flex-col space-y-6 p-6">
-        {/* Error message for the import */}
-        <ToastContainer
-          containerId={"import_error"}
-          position="top-right"
-          autoClose={false}
-          newestOnTop={false}
-          closeOnClick
-          rtl={false}
-          pauseOnFocusLoss={false}
-          draggable
-          theme="colored"
-          transition={Bounce}
-        />
-
-        {/* Error message for the user modification */}
-        <ToastContainer
-          containerId={"user_error"}
-          position="top-center"
-          autoClose={false}
-          newestOnTop={false}
-          rtl={false}
-          pauseOnFocusLoss={false}
-          theme="colored"
-          transition={Bounce}
-        />
-
-        {/* First Row: Drag-and-Drop Area with button */}
-        <div className={`w-full h-40 border-2 border-dashed rounded-lg ${dragging ? 'border-blue-500' : 'border-gray-400'
-          } flex items-center`}
-          onDragOver={(e) => handleDragIn(e, setDragging)}
-          onDragLeave={(e) => handleDragOut(e, setDragging)}
-          onDrop={(e) => handleDrop(
-            e, site, importedItems, siteMaxDepth, startDate, endDate, startHour, endHour, paramCodes,
-            setDragging, setProgress, setImportedItems, setErrorTypeMessage, setErrorSiteMessage,
-            setErrorFormatMessage, setErrorExistMessage, setErrorAPIMessage, setValidMessage, setLoading
-          )}>
-
-          <div className="flex justify-center items-center md:ml-6 mt-4 md:mt-0 relative">
-            {/* Import Button */}
-            <button
-              className="flex items-center px-6 py-3 bg-black text-white rounded-lg hover:bg-gray-700 z-10"
-              onClick={handleImportClick}
-            >
-              <CloudArrowDownIcon className="h-5 w-5 mr-2" />
-              Importer
-            </button>
-
-            {/* Hidden file input for manual file selection */}
-            <input
-              type="file"
-              id="fileInput"
-              multiple
-              className="hidden"
-              onChange={(e) => handleFileChange(
-                e, site, importedItems, siteMaxDepth, startDate, endDate, startHour, endHour, paramCodes,
-                setProgress, setImportedItems, setErrorTypeMessage, setErrorSiteMessage, setErrorFormatMessage,
-                setErrorExistMessage, setErrorAPIMessage, setValidMessage, setLoading
-              )}
+      {loadPage ?
+        <div className="flex justify-center mt-6"><CircularProgress color="inherit" /></div> :
+        <div>
+          <div className="flex flex-col space-y-6 p-6">
+            {/* Error message for the import */}
+            <ToastContainer
+              containerId={"import_error"}
+              position="top-right"
+              autoClose={false}
+              newestOnTop={false}
+              closeOnClick
+              rtl={false}
+              pauseOnFocusLoss={false}
+              draggable
+              theme="colored"
+              transition={Bounce}
             />
-          </div>
 
-          {/* Drag-and-Drop Text */}
-          <div className='w-full h-40 flex justify-center items-center absolute left-1/2 transform -translate-x-1/2 z-0'>
-            <p className="text-gray-700 italic">Veuillez charger un ou plusieurs fichiers (.txt ou .csv)</p>
-          </div>
+            {/* Error message for the user modification */}
+            <ToastContainer
+              containerId={"user_error"}
+              position="top-center"
+              autoClose={false}
+              newestOnTop={false}
+              rtl={false}
+              pauseOnFocusLoss={false}
+              theme="colored"
+              transition={Bounce}
+            />
 
-        </div>
+            {/* First Row: Drag-and-Drop Area with button */}
+            <div className={`w-full h-40 border-2 border-dashed rounded-lg ${dragging ? 'border-blue-500' : 'border-gray-400'
+              } flex items-center`}
+              onDragOver={(e) => handleDragIn(e, setDragging)}
+              onDragLeave={(e) => handleDragOut(e, setDragging)}
+              onDrop={(e) => handleDrop(
+                e, site, importedItems, siteMaxDepth, startDate, endDate, startHour, endHour, paramCodes,
+                setDragging, setProgress, setImportedItems, setErrorTypeMessage, setErrorSiteMessage,
+                setErrorFormatMessage, setErrorExistMessage, setErrorAPIMessage, setValidMessage, setLoading
+              )}>
 
-        {/* Second Row: Table with Imported Items */}
-        <div className="overflow-auto max-h-[calc(50vh)]">
-          <table className="min-w-full table-auto border-collapse">
+              <div className="flex justify-center items-center md:ml-6 mt-4 md:mt-0 relative">
+                {/* Import Button */}
+                <button
+                  className="flex items-center px-6 py-3 bg-black text-white rounded-lg hover:bg-gray-700 z-10"
+                  onClick={handleImportClick}
+                >
+                  <CloudArrowDownIcon className="h-5 w-5 mr-2" />
+                  Importer
+                </button>
 
-            {/* Header of the table */}
-            <thead className="sticky top-0 bg-white shadow">
-              <tr>
-                <th className="border-b p-4 text-left">Nom de fichier</th>
-                <th className="border-b p-4 text-left">Entité hydrographique</th>
-                <th className="border-b p-4 text-left">Station</th>
-                <th className="border-b p-4 text-left">Emplacement du capteur (m)</th>
-                <th className="border-b p-4 text-left">Caractéristique de l’emplacement</th>
-                <th className="border-b p-4 text-left">Date et heure de début</th>
-                <th className="border-b p-4 text-left">Date et heure de fin</th>
-                <th className="border-b p-4 text-left">Fuseau horaire</th>
-                <th className="border-b p-4 text-left">Paramètre</th>
-                <th className="border-b p-4 text-left">N° de série du capteur</th>
-                <th className="border-b p-4 text-left">Modèle du capteur</th>
-                <th className="border-b p-4 text-left">Test de déviance</th>
-                <th className="border-b p-4 text-left">Erreur(s) </th>
-                <th className="border-b p-4 text-left">Éditer</th>
-                <th className="border-b p-4 text-left">Supprimer</th>
-              </tr>
-            </thead>
+                {/* Hidden file input for manual file selection */}
+                <input
+                  type="file"
+                  id="fileInput"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => handleFileChange(
+                    e, site, importedItems, siteMaxDepth, startDate, endDate, startHour, endHour, paramCodes,
+                    setProgress, setImportedItems, setErrorTypeMessage, setErrorSiteMessage, setErrorFormatMessage,
+                    setErrorExistMessage, setErrorAPIMessage, setValidMessage, setLoading
+                  )}
+                />
+              </div>
 
-            {/* Content of the table */}
-            {loading ?
-              <tbody>
-                <tr>
-                  <td colSpan={15} className="p-10 text-center italic"><CircularProgressWithLabel value={progress} /></td>
-                </tr>
-              </tbody> :
-              <tbody>
-                {importedItems.length === 0 ? (
+              {/* Drag-and-Drop Text */}
+              <div className='w-full h-40 flex justify-center items-center absolute left-1/2 transform -translate-x-1/2 z-0'>
+                <p className="text-gray-700 italic">Veuillez charger un ou plusieurs fichiers (.txt ou .csv)</p>
+              </div>
+
+            </div>
+
+            {/* Second Row: Table with Imported Items */}
+            <div className="overflow-auto max-h-[calc(50vh)]">
+              <table className="min-w-full table-auto border-collapse">
+
+                {/* Header of the table */}
+                <thead className="sticky top-0 bg-white shadow">
                   <tr>
-                    <td colSpan={15} className="p-4 text-center italic">Aucun fichier importé</td>
+                    <th className="border-b p-4 text-left">Nom de fichier</th>
+                    <th className="border-b p-4 text-left">Entité hydrographique</th>
+                    <th className="border-b p-4 text-left">Station</th>
+                    <th className="border-b p-4 text-left">Emplacement du capteur (m)</th>
+                    <th className="border-b p-4 text-left">Caractéristique de l’emplacement</th>
+                    <th className="border-b p-4 text-left">Date et heure de début</th>
+                    <th className="border-b p-4 text-left">Date et heure de fin</th>
+                    <th className="border-b p-4 text-left">Fuseau horaire</th>
+                    <th className="border-b p-4 text-left">Paramètre</th>
+                    <th className="border-b p-4 text-left">N° de série du capteur</th>
+                    <th className="border-b p-4 text-left">Modèle du capteur</th>
+                    <th className="border-b p-4 text-left">Test de déviance</th>
+                    <th className="border-b p-4 text-left">Erreur(s) </th>
+                    <th className="border-b p-4 text-left">Éditer</th>
+                    <th className="border-b p-4 text-left">Supprimer</th>
                   </tr>
-                ) : (
-                  importedItems.map((item, index) => (
-                    <tr key={index} className="odd:bg-gray-100 text-sm">
+                </thead>
 
-                      {/* File name */}
-                      <td
-                        className="border-b p-4 text-blue-600 hover:text-blue-400 hover:underline transition-all duration-300 cursor-pointer"
-                        onClick={() => {
-                          openFileContentModal(
-                            item.fileName, item.fileContent, item.parametre, item.timezone,
-                            setFileName, setFileContent, setDataType, setTimeZone, setIsModalFileOpen
-                          )
-                        }}
-                      >
-                        {item.fileName}
-                      </td>
-
-                      {/* Site name */}
-                      <td className="border-b p-4">{item.fileName.split(/[_-]/)[0]}</td>
-
-                      {/* Station name */}
-                      <td className="border-b p-4">{item.fileName.split(/_/)[0]}</td>
-
-                      {/* Editable depth */}
-                      <td className={`border-b p-4 ${item.profondeur === "" ? "bg-red-200 text-red-600" : ""}`}>
-                        {(editingIndex === index && editedRow.profondeur !== null) ? (
-                          <input
-                            type="number"
-                            value={editedRow.profondeur}
-                            min={siteMaxDepth ? siteMaxDepth : ""}
-                            onChange={(e) => handleInputChange(e, 'profondeur', editedRow, setEditedRow)}
-                            className="border rounded px-2 py-1 w-[calc(4vw)]"
-                          />
-                        ) : (item.profondeur === "" ? "N/A" : item.profondeur)
-                        }
-                      </td>
-
-                      {/* Sensor position characteristic */}
-                      <td className="border-b p-4">
-                        {
-                          item.fileName.split(/_/)[1].split(/\.(txt|csv)$/)[0].endsWith('f')
-                            ? 'Cote'
-                            : 'Profondeur'
-                        }
-                      </td>
-
-                      {/* Start date */}
-                      <td className="border-b p-4">{item.startDate}</td>
-
-                      {/* End date */}
-                      <td className="border-b p-4">{item.endDate}</td>
-
-                      {/* Editable timezone */}
-                      <td className="border-b p-4">{item.timezone}</td>
-
-                      {/* Display the selected parameters */}
-                      <td className="border-b p-4">{parameterDict[item.parametre]}</td>
-
-                      {/* Editable sensorSerialNumber */}
-                      <td className={`border-b p-4 ${item.sensorSerialNumber === "" ? "bg-red-200 text-red-600" : ""}`}>
-                        {editingIndex === index ? (
-                          <input
-                            type="text"
-                            value={editedRow.sensorSerialNumber}
-                            onChange={(e) => handleInputChange(e, 'sensorSerialNumber', editedRow, setEditedRow)}
-                            className="border rounded px-2 py-1 w-[calc(8vw)]"
-                          />
-                        ) : (item.sensorSerialNumber === "" ? "N/A" : item.sensorSerialNumber)}
-                      </td>
-
-                      {/* Editable sensorModel */}
-                      <td className={`border-b p-4 ${item.sensorModel === "" ? "bg-red-200 text-red-600" : ""}`}>
-                        {editingIndex === index ? (
-                          <Select
-                            id="select_sensor_model"
-                            className="mt-1 block w-[calc(10vw)]"
-                            menuPortalTarget={document.body}
-                            options={sensorModelOptions}
-                            value={sensorModelOptions.find(option => option.value === editedRow.sensorModel)}
-                            onChange={(e: any) => handleInputChange(e, 'sensorModel', editedRow, setEditedRow, setIsModalSensorOpen)}
-                            placeholder="Sélectionner un modèle..."
-                            styles={customSelectStyles}
-                            isSearchable
-                          />
-                        ) : (item.sensorModel === "" ? "N/A" : item.sensorModel)}
-                      </td>
-
-                      {/* Editable checkbox for the deviation test */}
-                      <td className="border-b p-4 text-center">
-                        <input
-                          type="checkbox"
-                          id="checkbox_deviation"
-                          className="mt-1"
-                          disabled={editingIndex === index ? false : true}
-                          checked={editingIndex === index ? editedRow.testDeviation : item.testDeviation}
-                          onChange={(e: any) => handleInputChange(e, 'testDeviation', editedRow, setEditedRow, setIsModalDeviationTestOpen)}
-                        />
-                      </td>
-
-                      {/* Error display */}
-                      {item.detectedErrors === 'Oui' ?
-                        <td
-                          className="border-b p-4 text-blue-600 hover:text-blue-400 hover:underline transition-all duration-300 cursor-pointer"
-                          onClick={() => {
-                            openFileErrorModal(item.fileErrors, setFileErrors, setIsModalErrorOpen)
-                          }}
-                        >
-                          {item.detectedErrors}
-                        </td>
-                        : <td className="border-b p-4">{item.detectedErrors}</td>
-                      }
-
-                      <td className="border-b p-4 text-center">
-                        {editingIndex === index ? (
-                          <button
-                            className="text-black hover:text-green-700"
-                            onClick={() => handleSaveClick(index, importedItems, editedRow, setImportedItems, setEditingIndex)}
-                          >
-                            <CheckIcon className="h-5 w-5" />
-                          </button>
-                        ) : (
-                          <button
-                            className="text-black hover:text-blue-700"
-                            onClick={() => handleEditClick(index, importedItems, setEditingIndex, setEditedRow)}
-                          >
-                            <PencilIcon className="h-5 w-5" />
-                          </button>
-                        )}
-                      </td>
-
-                      <td className="border-b p-4 text-center">
-                        <button
-                          className="text-black hover:text-red-700"
-                          onClick={() => handleDeleteRow(index, importedItems, setImportedItems)}
-                        >
-                          <TrashIcon className="h-5 w-5" />
-                        </button>
-                      </td>
-
+                {/* Content of the table */}
+                {loading ?
+                  <tbody>
+                    <tr>
+                      <td colSpan={15} className="p-10 text-center italic"><CircularProgressWithLabel value={progress} /></td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            }
+                  </tbody> :
+                  <tbody>
+                    {importedItems.length === 0 ? (
+                      <tr>
+                        <td colSpan={15} className="p-4 text-center italic">Aucun fichier importé</td>
+                      </tr>
+                    ) : (
+                      importedItems.map((item, index) => (
+                        <tr key={index} className="odd:bg-gray-100 text-sm">
 
-          </table>
+                          {/* File name */}
+                          <td
+                            className="border-b p-4 text-blue-600 hover:text-blue-400 hover:underline transition-all duration-300 cursor-pointer"
+                            onClick={() => {
+                              openFileContentModal(
+                                item.fileName, item.fileContent, item.parametre, item.timezone,
+                                setFileName, setFileContent, setDataType, setTimeZone, setIsModalFileOpen
+                              )
+                            }}
+                          >
+                            {item.fileName}
+                          </td>
+
+                          {/* Site name */}
+                          <td className="border-b p-4">{item.fileName.split(/[_-]/)[0]}</td>
+
+                          {/* Station name */}
+                          <td className="border-b p-4">{item.fileName.split(/_/)[0]}</td>
+
+                          {/* Editable depth */}
+                          <td className={`border-b p-4 ${item.profondeur === "" ? "bg-red-200 text-red-600" : ""}`}>
+                            {(editingIndex === index && editedRow.profondeur !== null) ? (
+                              <input
+                                type="number"
+                                value={editedRow.profondeur}
+                                min={siteMaxDepth ? siteMaxDepth : ""}
+                                onChange={(e) => handleInputChange(e, 'profondeur', editedRow, setEditedRow)}
+                                className="border rounded px-2 py-1 w-[calc(4vw)]"
+                              />
+                            ) : (item.profondeur === "" ? "N/A" : item.profondeur)
+                            }
+                          </td>
+
+                          {/* Sensor position characteristic */}
+                          <td className="border-b p-4">
+                            {
+                              item.fileName.split(/_/)[1].split(/\.(txt|csv)$/)[0].endsWith('f')
+                                ? 'Cote'
+                                : 'Profondeur'
+                            }
+                          </td>
+
+                          {/* Start date */}
+                          <td className="border-b p-4">{item.startDate}</td>
+
+                          {/* End date */}
+                          <td className="border-b p-4">{item.endDate}</td>
+
+                          {/* Editable timezone */}
+                          <td className="border-b p-4">{item.timezone}</td>
+
+                          {/* Display the selected parameters */}
+                          <td className="border-b p-4">{parameterDict[item.parametre]}</td>
+
+                          {/* Editable sensorSerialNumber */}
+                          <td className={`border-b p-4 ${item.sensorSerialNumber === "" ? "bg-red-200 text-red-600" : ""}`}>
+                            {editingIndex === index ? (
+                              <input
+                                type="text"
+                                value={editedRow.sensorSerialNumber}
+                                onChange={(e) => handleInputChange(e, 'sensorSerialNumber', editedRow, setEditedRow)}
+                                className="border rounded px-2 py-1 w-[calc(8vw)]"
+                              />
+                            ) : (item.sensorSerialNumber === "" ? "N/A" : item.sensorSerialNumber)}
+                          </td>
+
+                          {/* Editable sensorModel */}
+                          <td className={`border-b p-4 ${item.sensorModel === "" ? "bg-red-200 text-red-600" : ""}`}>
+                            {editingIndex === index ? (
+                              <Select
+                                id="select_sensor_model"
+                                className="mt-1 block w-[calc(10vw)]"
+                                menuPortalTarget={document.body}
+                                options={sensorModelOptions}
+                                value={sensorModelOptions.find(option => option.value === editedRow.sensorModel)}
+                                onChange={(e: any) => handleInputChange(e, 'sensorModel', editedRow, setEditedRow, setIsModalSensorOpen)}
+                                placeholder="Sélectionner un modèle..."
+                                styles={customSelectStyles}
+                                isSearchable
+                              />
+                            ) : (item.sensorModel === "" ? "N/A" : item.sensorModel)}
+                          </td>
+
+                          {/* Editable checkbox for the deviation test */}
+                          <td className="border-b p-4 text-center">
+                            <input
+                              type="checkbox"
+                              id="checkbox_deviation"
+                              className="mt-1"
+                              disabled={editingIndex === index ? false : true}
+                              checked={editingIndex === index ? editedRow.testDeviation : item.testDeviation}
+                              onChange={(e: any) => handleInputChange(e, 'testDeviation', editedRow, setEditedRow, setIsModalDeviationTestOpen)}
+                            />
+                          </td>
+
+                          {/* Error display */}
+                          {item.detectedErrors === 'Oui' ?
+                            <td
+                              className="border-b p-4 text-blue-600 hover:text-blue-400 hover:underline transition-all duration-300 cursor-pointer"
+                              onClick={() => {
+                                openFileErrorModal(item.fileErrors, setFileErrors, setIsModalErrorOpen)
+                              }}
+                            >
+                              {item.detectedErrors}
+                            </td>
+                            : <td className="border-b p-4">{item.detectedErrors}</td>
+                          }
+
+                          <td className="border-b p-4 text-center">
+                            {editingIndex === index ? (
+                              <button
+                                className="text-black hover:text-green-700"
+                                onClick={() => handleSaveClick(index, importedItems, editedRow, setImportedItems, setEditingIndex)}
+                              >
+                                <CheckIcon className="h-5 w-5" />
+                              </button>
+                            ) : (
+                              <button
+                                className="text-black hover:text-blue-700"
+                                onClick={() => handleEditClick(index, importedItems, setEditingIndex, setEditedRow)}
+                              >
+                                <PencilIcon className="h-5 w-5" />
+                              </button>
+                            )}
+                          </td>
+
+                          <td className="border-b p-4 text-center">
+                            <button
+                              className="text-black hover:text-red-700"
+                              onClick={() => handleDeleteRow(index, importedItems, setImportedItems)}
+                            >
+                              <TrashIcon className="h-5 w-5" />
+                            </button>
+                          </td>
+
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                }
+
+              </table>
+            </div>
+          </div>
+
+          {/* Modal to show file content */}
+          {isModalFileOpen && (
+            <ViewFileContentModal
+              setIsModalOpen={setIsModalFileOpen}
+              fileContent={fileContent}
+              fileName={fileName}
+              dataType={dataType}
+              timeZone={timeZone}
+            />
+          )}
+
+          {/* Modal to show file errors */}
+          {isModalErrorOpen && (
+            <ViewFileErrorModal
+              setIsModalOpen={setIsModalErrorOpen}
+              fileErrors={fileErrors}
+            />
+          )}
+
+          {/* Sensor model addition modal */}
+          {isModalSensorOpen && <AddSensorModal setIsModalSensorOpen={setIsModalSensorOpen} units={units} methods={methods} isLoading={isLoading} />}
+
+          {/* Deviance test addition modal */}
+          {isModalDeviationTestOpen &&
+            <AddDeviationTestModal
+              setIsModalDeviationTestOpen={setIsModalDeviationTestOpen}
+              setEditedRow={setEditedRow}
+              editedRow={editedRow}
+            />
+          }
         </div>
-      </div>
-
-      {/* Modal to show file content */}
-      {isModalFileOpen && (
-        <ViewFileContentModal
-          setIsModalOpen={setIsModalFileOpen}
-          fileContent={fileContent}
-          fileName={fileName}
-          dataType={dataType}
-          timeZone={timeZone}
-        />
-      )}
-
-      {/* Modal to show file errors */}
-      {isModalErrorOpen && (
-        <ViewFileErrorModal
-          setIsModalOpen={setIsModalErrorOpen}
-          fileErrors={fileErrors}
-        />
-      )}
-
-      {/* Sensor model addition modal */}
-      {isModalSensorOpen && <AddSensorModal setIsModalSensorOpen={setIsModalSensorOpen} units={units} methods={methods} isLoading={isLoading} />}
-
-      {/* Deviance test addition modal */}
-      {isModalDeviationTestOpen &&
-        <AddDeviationTestModal
-          setIsModalDeviationTestOpen={setIsModalDeviationTestOpen}
-          setEditedRow={setEditedRow}
-          editedRow={editedRow}
-        />
       }
     </div>
   );

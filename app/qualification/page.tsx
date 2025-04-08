@@ -4,10 +4,12 @@
 import { useState, useEffect, useRef } from "react";
 import { qualify } from "../lib/qualification/utilsClient";
 import HighchartsTimeline from "../ui/qualification/timelinePlot";
-import CircularProgress from '@mui/material/CircularProgress';
 import { redirectUser } from "../lib/redirect";
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { loadFromFile, saveToFile } from "../lib/import/saveImportsLocally";
+import { useLayout } from "../layout";
+import CircularProgress from '@mui/material/CircularProgress';
+import { getFiles } from "../lib/putDepositFiles";
 
 /**
  * `QualificationPage` is a React component that automates the process of qualifying temperature data files. 
@@ -35,13 +37,17 @@ import { loadFromFile, saveToFile } from "../lib/import/saveImportsLocally";
  */
 export default function QualificationPage() {
 
-  // State for th eprogress of the qualification
+  // Retrieve the current URL
+  const router = useRouter();
+  const pathname = usePathname();
+
+  // Verification of the workflow
+  const { setPageValid } = useLayout();
+
+  // State for the progress of the qualification
   const [progress, setProgress] = useState<number>(0);
   const [nFiles, setNFiles] = useState<number>(0);
   const [dailyMeans, setDailyMeans] = useState<DailyMean[] | null>(null);
-
-  // Retrieve the current URL
-  const router = useRouter();
 
   // Initialize the session parameters
   const [site, setSite] = useState<string | null>(null);
@@ -50,6 +56,7 @@ export default function QualificationPage() {
 
   // State to track whether session data is loaded
   const [isSessionLoaded, setIsSessionLoaded] = useState<boolean>(false);
+  const [loadPage, setLoadPage] = useState(true);
 
   // Dynamic state variables for the plot
   const [plotHeight, setPlotHeight] = useState<number>(0);
@@ -79,8 +86,16 @@ export default function QualificationPage() {
     };
   }, []);
 
-  // Get the variables if existing in the session storage
+  // Initialize the page
   useEffect(() => {
+    // Restrict the access of the page
+    async function checkAccess() {
+      await redirectUser(router, pathname);
+      setLoadPage(false);
+    }
+    checkAccess();
+
+    // Get the variables if existing in the session storage
     if (typeof window !== "undefined") {
       const sessionData = {
         "site": setSite,
@@ -95,7 +110,7 @@ export default function QualificationPage() {
     }
     // Once session data is loaded, set isSessionLoaded to true
     setIsSessionLoaded(true);
-  }, []);
+  }, [router]);
 
   // Qualify the files at page loading once the session data is loaded
   useEffect(() => {
@@ -103,10 +118,10 @@ export default function QualificationPage() {
     if (isSessionLoaded && site && siteMaxDepth && paramCodes) {
       // Get the selected site
       const siteSelected = site ? JSON.parse(site).value : '';
-      // Define an async function inside the effect to handle the async logic
+
+      // Fetch the qualified data
       const fetchData = async () => {
         const existingData = await loadFromFile("temp/importedItems.json");
-        console.log('existingData', existingData);
 
         // Call the qualify function
         qualify(
@@ -118,6 +133,12 @@ export default function QualificationPage() {
           siteMaxDepth ? JSON.parse(siteMaxDepth) : null,
           paramCodes ? JSON.parse(paramCodes) : [{ "value": "1301", "label": "Température" }]
         );
+        
+        // Check for the validity of the page
+        const date = sessionStorage.getItem("user_date") ?? "";
+        const qualifiedFiles = await getFiles(siteSelected, date, "qualified");
+        const isValid = (qualifiedFiles.length !== 0);
+        setPageValid(isValid);
       };
 
       // Call the fetchData function to load data asynchronously
@@ -125,44 +146,44 @@ export default function QualificationPage() {
     }
   }, [isSessionLoaded, site, siteMaxDepth, paramCodes]);
 
-  // Restrict the access of the page
-  useEffect(() => {
-    redirectUser(router);
-  }, []);
-
   return (
-    <div className="flex flex-col space-y-6 pt-6">
+    <div>
+      {loadPage ?
+        <div className="flex justify-center mt-6"><CircularProgress color="inherit" /></div> :
+        <div className="flex flex-col space-y-6 pt-6">
 
-      {/* Header with the progress bar */}
-      <header className="bg-gray-200 p-6 rounded-xl h-40">
-        <h2 className="text-lg text-gray-600 font-semibold text-center">
-          Qualification automatique des données de température
-        </h2>
-        <div className="mt-4">
-          <div className="w-full bg-white rounded-full h-10">
-            <div
-              className="text-lg bg-gray-500 h-10 rounded-full text-center text-white font-bold flex items-center justify-center"
-              style={{ width: `${progress}%` }}
-            >
-              {progress}%
+          {/* Header with the progress bar */}
+          <header className="bg-gray-200 p-6 rounded-xl h-40">
+            <h2 className="text-lg text-gray-600 font-semibold text-center">
+              Qualification automatique des données de température
+            </h2>
+            <div className="mt-4">
+              <div className="w-full bg-white rounded-full h-10">
+                <div
+                  className="text-lg bg-gray-500 h-10 rounded-full text-center text-white font-bold flex items-center justify-center"
+                  style={{ width: `${progress}%` }}
+                >
+                  {progress}%
+                </div>
+              </div>
+              <div className="text-center text-gray-600 pt-2">
+                {progress * nFiles / 100}/{nFiles} {progress * nFiles / 100 > 1 ? "fichiers contrôlés" : "fichier contrôlé"}
+              </div>
             </div>
-          </div>
-          <div className="text-center text-gray-600 pt-2">
-            {progress * nFiles / 100}/{nFiles} {progress * nFiles / 100 > 1 ? "fichiers contrôlés" : "fichier contrôlé"}
-          </div>
-        </div>
-      </header>
+          </header>
 
-      {/* Body with the graph */}
-      <main>
-        <h2 className="text-xl font-semibold text-center mb-6">Graphique de détection automatique des erreurs</h2>
-        {!dailyMeans ?
-          <div className="flex justify-center"><CircularProgress color="inherit" /></div> :
-          <div className="flex flex-col h-[calc(60vh)]" ref={plotContainerRef}>
-            <HighchartsTimeline df_daily_mean={dailyMeans} height={plotHeight} />
-          </div>
-        }
-      </main>
+          {/* Body with the graph */}
+          <main>
+            <h2 className="text-xl font-semibold text-center mb-6">Graphique de détection automatique des erreurs</h2>
+            {!dailyMeans ?
+              <div className="flex justify-center"><CircularProgress color="inherit" /></div> :
+              <div className="flex flex-col h-[calc(60vh)]" ref={plotContainerRef}>
+                <HighchartsTimeline df_daily_mean={dailyMeans} height={plotHeight} />
+              </div>
+            }
+          </main>
+        </div>
+      }
     </div>
   );
 }
