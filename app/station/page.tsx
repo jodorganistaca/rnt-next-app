@@ -12,8 +12,11 @@ import { customSelectStyles } from '../ui/customStyles';
 import { useLayout } from '../layout';
 import { AddSiteModal } from '../ui/station/addSiteModal';
 import { AddStationModal } from '../ui/station/addStationModal';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { redirectUser } from '../lib/redirect';
+import { loadFromFile, removeFile } from '../lib/import/saveImportsLocally';
+import { removeComputedFiles } from '../lib/putDepositFiles';
+import CircularProgress from '@mui/material/CircularProgress';
 
 /**
  * Page component that renders a user interface for selecting a site and station,
@@ -39,6 +42,7 @@ export default function StationPage() {
 
   // Retrieve the current URL
   const router = useRouter();
+  const pathname = usePathname();
 
   // Fetch data using the custom hook
   const { sites, stations, dates, isLoading } = fetchData();
@@ -52,21 +56,22 @@ export default function StationPage() {
   const old_point_date = sessionStorage.getItem("date_fin_point");
 
   // Initialize the variables
-  const [inputLatitude, setInputLatitude] = useState<number | null>(latitudeStation ? JSON.parse(latitudeStation) : null);
-  const [inputLongitude, setInputLongitude] = useState<number | null>(longitudeStation ? JSON.parse(longitudeStation) : null);
+  const [inputLatitude, setInputLatitude] = useState<number | null>(latitudeStation ? Number(latitudeStation) : null);
+  const [inputLongitude, setInputLongitude] = useState<number | null>(longitudeStation ? Number(longitudeStation) : null);
   const [checkboxChecked, setCheckboxChecked] = useState<boolean>(false);
   const [selectedSite, setSelectedSite] = useState<any>(site ? JSON.parse(site) : null);
   const [selectedStation, setSelectedStation] = useState<any>(station ? JSON.parse(station) : null);
-  const [selectedStartDatePoint, setSelectedStartDatePoint] = useState<string>(new_point_date ? JSON.parse(new_point_date) : (new Date()).toISOString().split('T')[0]);
-  const [selectedEndDatePoint, setSelectedEndDatePoint] = useState<string>(old_point_date ? JSON.parse(old_point_date) : (new Date()).toISOString().split('T')[0]);
+  const [selectedStartDatePoint, setSelectedStartDatePoint] = useState<string>(new_point_date ? new_point_date : (new Date()).toISOString().split('T')[0]);
+  const [selectedEndDatePoint, setSelectedEndDatePoint] = useState<string>(old_point_date ? old_point_date : (new Date()).toISOString().split('T')[0]);
   const [selectedDepth, setSelectedDepth] = useState<number | null>(null);
   const [selectedTypeDepth, setSelectedTypeDepth] = useState<string>("profondeur");
   const [position, setPosition] = useState<LatLngExpression>(latitudeStation && longitudeStation
-    ? [JSON.parse(latitudeStation), JSON.parse(longitudeStation)]
+    ? [Number(latitudeStation), Number(longitudeStation)]
     : [46.227638, 2.213749]);
   const [popupContent, setPopupContent] = useState<string>("");
   const [isModalSiteOpen, setIsModalSiteOpen] = useState<boolean>(false);
   const [isModalStationOpen, setIsModalStationOpen] = useState<boolean>(false);
+  const [loadPage, setLoadPage] = useState(true);
 
   // Filter stations based on selected site
   const filteredStations = selectedSite
@@ -121,8 +126,8 @@ export default function StationPage() {
           setPosition([site.lat_pla, site.long_pla]);
           setInputLatitude(site.lat_pla);
           setInputLongitude(site.long_pla);
-          sessionStorage.setItem("latitude_station", JSON.stringify(site.lat_pla));
-          sessionStorage.setItem("longitude_station", JSON.stringify(site.long_pla));
+          sessionStorage.setItem("latitude_station", site.lat_pla.toString());
+          sessionStorage.setItem("longitude_station", site.long_pla.toString());
         } else {
           // Default position
           setPosition([46.227638, 2.213749]);
@@ -136,7 +141,7 @@ export default function StationPage() {
 
         // Update the maximum depth of the lake if existing
         if (site.prof_max_pla) {
-          sessionStorage.setItem("site_max_depth", JSON.stringify(site.prof_max_pla));
+          sessionStorage.setItem("site_max_depth", site.prof_max_pla.toString());
         }
       }
     } else {
@@ -165,8 +170,8 @@ export default function StationPage() {
           setPosition([station.lat_station, station.long_station]);
           setInputLatitude(station.lat_station);
           setInputLongitude(station.long_station);
-          sessionStorage.setItem("latitude_station", JSON.stringify(station.lat_station));
-          sessionStorage.setItem("longitude_station", JSON.stringify(station.long_station));
+          sessionStorage.setItem("latitude_station", station.lat_station.toString());
+          sessionStorage.setItem("longitude_station", station.long_station.toString());
         }
       }
     } else {
@@ -181,8 +186,8 @@ export default function StationPage() {
             setPosition([site.lat_pla, site.long_pla]);
             setInputLatitude(site.lat_pla);
             setInputLongitude(site.long_pla);
-            sessionStorage.setItem("latitude_station", JSON.stringify(site.lat_pla));
-            sessionStorage.setItem("longitude_station", JSON.stringify(site.long_pla));
+            sessionStorage.setItem("latitude_station", site.lat_pla.toString());
+            sessionStorage.setItem("longitude_station", site.long_pla.toString());
           } else {
             // Default position
             setPosition([46.227638, 2.213749]);
@@ -232,296 +237,337 @@ export default function StationPage() {
 
   // Update the validation boolean
   useEffect(() => {
-    const isValid = (selectedStation && selectedStation.value !== "") ? true : false;
+    const isValid = (selectedStation && selectedStation.value !== "") &&
+      inputLatitude && inputLongitude;
 
     // Transfer the validation to the main layout
     setPageValid(isValid);
-  }, [selectedStation]);
+  }, [selectedStation, inputLatitude, inputLongitude]);
 
-  // Restrict the access of the page
   useEffect(() => {
-    redirectUser(router);
-  }, []);
+    // Restrict the access of the page
+    async function checkAccess() {
+      await redirectUser(router, pathname);
+      setLoadPage(false);
+    }
+    checkAccess();
+
+    // Check for previously imported items if the user went back from the import step
+    const resetImportedItems = async () => {
+      const existingData = await loadFromFile("temp/importedItems.json");
+
+      // Remove the different files if existing
+      if (existingData.length !== 0) {
+        // Get the session date
+        const sessionDate = sessionStorage.getItem("user_date") ?? "";
+
+        // Iterate over each file
+        existingData.forEach(item => {
+          // Remove the computed files
+          removeComputedFiles(item.fileName, sessionDate);
+        })
+
+        // Remove the local file afterwards
+        await removeFile("temp/importedItems.json");
+      }
+    };
+    resetImportedItems();
+  }, [router]);
 
   return (
-    <div className="flex space-x-8">
+    <div>
+      {loadPage ?
+        <div className="flex justify-center mt-6"><CircularProgress color="inherit" /></div> :
+        <div className="flex space-x-8">
 
-      {/* Information Section */}
-      <div className="w-1/2">
-        <h2 className="text-xl font-bold mb-4 text-center">Informations</h2>
-
-        {/* Site & Station selection */}
-        <div className="grid grid-cols-2 gap-4 mb-6">
-
-          {/* Site Selection */}
-          <div>
-            <label htmlFor="select_site" className="block font-medium text-gray-700">
-              Site <span className="text-red-500">*</span>
-            </label>
-            <Select
-              id="select_site"
-              className="mt-1 block w-full"
-              placeholder="Sélectionner un site..."
-              styles={(selectedSite && selectedSite.value !== "") ? customSelectStyles : {
-                ...customSelectStyles,
-                control: (provided) => ({
-                  ...provided,
-                  borderColor: 'red',
-                  borderWidth: 2
-                }),
-              }}
-              isClearable
-              value={(selectedSite && selectedSite.value === '') ? null : selectedSite}
-              isLoading={isLoading}
-              onChange={handleSiteChange}
-              options={[
-                { value: '', label: 'Ajouter un site' },
-                ...sites.map(site => ({
-                  value: site.code_lac,
-                  label: site.nom_lac
-                }))
-              ]}
-            />
-          </div>
-
-          {/* Site addition modal */}
-          {isModalSiteOpen && <AddSiteModal setIsModalSiteOpen={setIsModalSiteOpen} />}
-
-          {/* Station Selection */}
-          <div>
-            <label htmlFor="select_station" className="block font-medium text-gray-700">
-              Station théorique <span className="text-red-500">*</span>
-            </label>
-            <Select
-              id="select_station"
-              className="mt-1 block w-full"
-              placeholder="Sélectionner une station..."
-              styles={(selectedStation && selectedStation.value !== '') ? customSelectStyles : {
-                ...customSelectStyles,
-                control: (provided) => ({
-                  ...provided,
-                  borderColor: 'red',
-                  borderWidth: 2
-                }),
-              }}
-              isClearable
-              isSearchable
-              value={(selectedStation && selectedStation.value !== '') ? selectedStation : null}
-              onChange={handleStationChange}
-              options={filteredStations.length > 0 ? (
-                [{ value: '', label: 'Ajouter une station' },
-                ...filteredStations.map((station) => ({
-                  value: station.cd_station,
-                  label: station.cd_station
-                }))]
-              ) : (selectedSite && selectedSite.value !== "") ? ([
-                { value: '', label: 'Ajouter une station' }
-              ]) : ([
-                { value: "none", label: "Aucune station disponible", isDisabled: true }
-              ])}
-            />
-          </div>
-        </div>
-
-        {/* Station addition modal */}
-        {isModalStationOpen && <AddStationModal sitePosition={position} setIsModalStationOpen={setIsModalStationOpen} />}
-
-        {/* Geographical coordinates of the station */}
-        <div className="grid grid-cols-2 gap-4 mb-2">
-
-          {/* Latitude */}
-          <div>
-            <label htmlFor="latitude_station" className="block font-medium text-gray-700">Latitude du point de relève</label>
-            <input
-              type="number"
-              id="latitude_station"
-              className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
-              value={inputLatitude !== null ? inputLatitude : ''}
-              step={0.00001}
-              min={-90}
-              max={90}
-              disabled={!(checkboxChecked && selectedStation)}
-              onChange={(e) => {
-                // Retrieve the new latitude value
-                const newLatitude = e.target.value ? Number(e.target.value) : null;
-
-                // Update the displayed latitude
-                setInputLatitude(newLatitude);
-                sessionStorage.setItem("latitude_station", JSON.stringify(newLatitude));
-
-                // Update the latitude position of the marker
-                if (Array.isArray(position)) {
-                  setPosition([newLatitude ? newLatitude : position[0], position[1]]);
-                }
-              }}
-            />
-          </div>
-
-          {/* Longitude */}
-          <div>
-            <label htmlFor="longitude_station" className="block font-medium text-gray-700">Longitude du point de relève</label>
-            <input
-              type="number"
-              id="longitude_station"
-              className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
-              value={inputLongitude !== null ? inputLongitude : ''}
-              step={0.00001}
-              min={-180}
-              max={180}
-              disabled={!(checkboxChecked && selectedStation)}
-              onChange={(e) => {
-                // Retrieve the new longitude value
-                const newLongitude = e.target.value ? Number(e.target.value) : null;
-
-                // Update the displayed longitude
-                setInputLongitude(newLongitude);
-                sessionStorage.setItem("longitude_station", JSON.stringify(newLongitude));
-
-                // Update the longitude position of the marker
-                if (Array.isArray(position)) {
-                  setPosition([position[0], newLongitude !== null ? newLongitude : position[1]]);
-                }
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Checkbox for the update of the coordinates */}
-        <div className="mb-6">
-          <input required
-            type="checkbox"
-            id="checkbox_coordinates"
-            className="mt-1"
-            checked={checkboxChecked}
-            onChange={(e) => setCheckboxChecked(e.target.checked)}
-          />
-          <label htmlFor="checkbox_coordinates" className="text-sm font-medium text-gray-700 ml-2">Le point de relève a changé ?</label>
-          <br></br>
-          <label className="text-sm text-gray-400">Cochez cette case puis saisissez les nouvelles coordonnées.</label>
-        </div>
-
-        {/* Start and end dates respectively of the new and old points */}
-        {(checkboxChecked && selectedStation) && <div className="flex space-x-4 mb-6">
+          {/* Information Section */}
           <div className="w-1/2">
-            <label htmlFor='start_new_point' className="block text-gray-700 font-medium">Date de mise en service du nouveau point</label>
-            <input
-              id="start_new_point"
-              type="date"
-              className="mt-1 w-full p-2 border rounded-md"
-              value={selectedStartDatePoint}
-              onChange={(e) => {
-                setSelectedStartDatePoint(e.target.value);
-                sessionStorage.setItem("date_debut_point", JSON.stringify(e.target.value));
-              }}
-            />
+            <h2 className="text-xl font-bold mb-4 text-center">Informations</h2>
+
+            {/* Site & Station selection */}
+            <div className="grid grid-cols-2 gap-4 mb-6">
+
+              {/* Site Selection */}
+              <div>
+                <label htmlFor="select_site" className="block font-medium text-gray-700">
+                  Site <span className="text-red-500">*</span>
+                </label>
+                <Select
+                  id="select_site"
+                  className="mt-1 block w-full"
+                  placeholder="Sélectionner un site..."
+                  styles={(selectedSite && selectedSite.value !== "") ? customSelectStyles : {
+                    ...customSelectStyles,
+                    control: (provided) => ({
+                      ...provided,
+                      borderColor: 'red',
+                      borderWidth: 2
+                    }),
+                  }}
+                  isClearable
+                  value={(selectedSite && selectedSite.value === '') ? null : selectedSite}
+                  isLoading={isLoading}
+                  onChange={handleSiteChange}
+                  options={[
+                    { value: '', label: 'Ajouter un site' },
+                    ...sites.map(site => ({
+                      value: site.code_lac,
+                      label: site.nom_lac
+                    }))
+                  ]}
+                />
+              </div>
+
+              {/* Site addition modal */}
+              {isModalSiteOpen && <AddSiteModal setIsModalSiteOpen={setIsModalSiteOpen} />}
+
+              {/* Station Selection */}
+              <div>
+                <label htmlFor="select_station" className="block font-medium text-gray-700">
+                  Station théorique <span className="text-red-500">*</span>
+                </label>
+                <Select
+                  id="select_station"
+                  className="mt-1 block w-full"
+                  isLoading={isLoading}
+                  placeholder="Sélectionner une station..."
+                  styles={(selectedStation && selectedStation.value !== '') ? customSelectStyles : {
+                    ...customSelectStyles,
+                    control: (provided) => ({
+                      ...provided,
+                      borderColor: 'red',
+                      borderWidth: 2
+                    }),
+                  }}
+                  isClearable
+                  isSearchable
+                  value={(selectedStation && selectedStation.value !== '') ? selectedStation : null}
+                  onChange={handleStationChange}
+                  options={filteredStations.length > 0 ? (
+                    [{ value: '', label: 'Ajouter une station' },
+                    ...filteredStations.map((station) => ({
+                      value: station.cd_station,
+                      label: station.cd_station
+                    }))]
+                  ) : (selectedSite && selectedSite.value !== "") ? ([
+                    { value: '', label: 'Ajouter une station' }
+                  ]) : ([
+                    { value: "none", label: "Aucune station disponible", isDisabled: true }
+                  ])}
+                />
+              </div>
+            </div>
+
+            {/* Station addition modal */}
+            {isModalStationOpen && <AddStationModal sitePosition={position} setIsModalStationOpen={setIsModalStationOpen} />}
+
+            {/* Geographical coordinates of the station */}
+            <div className="grid grid-cols-2 gap-4 mb-2">
+
+              {/* Latitude */}
+              <div>
+                <label htmlFor="latitude_station" className="block font-medium text-gray-700">
+                  Latitude du point de relève <span className="text-red-500">*</span>
+                </label>
+                <input
+                  required
+                  type="number"
+                  id="latitude_station"
+                  className={`mt-1 block w-full p-2 border-gray-300 border-2 rounded-md ${inputLatitude ? `border-gray-300` : `border-red-500`}`}
+                  value={inputLatitude !== null ? inputLatitude : ''}
+                  step={0.00001}
+                  min={-90}
+                  max={90}
+                  disabled={!(checkboxChecked && selectedStation)}
+                  onChange={(e) => {
+                    // Retrieve the new latitude value
+                    const newLatitude = e.target.value ? Number(e.target.value) : null;
+
+                    // Update the displayed latitude
+                    setInputLatitude(newLatitude);
+                    sessionStorage.setItem("latitude_station", newLatitude ? newLatitude.toString() : "");
+
+                    // Update the latitude position of the marker
+                    if (Array.isArray(position)) {
+                      setPosition([newLatitude ? newLatitude : position[0], position[1]]);
+                    }
+                  }}
+                />
+              </div>
+
+              {/* Longitude */}
+              <div>
+                <label htmlFor="longitude_station" className="block font-medium text-gray-700">
+                  Longitude du point de relève <span className="text-red-500">*</span>
+                </label>
+                <input
+                  required
+                  type="number"
+                  id="longitude_station"
+                  className={`mt-1 block w-full p-2 border-gray-300 border-2 rounded-md ${inputLongitude ? `border-gray-300` : `border-red-500`}`}
+                  value={inputLongitude !== null ? inputLongitude : ''}
+                  step={0.00001}
+                  min={-180}
+                  max={180}
+                  disabled={!(checkboxChecked && selectedStation)}
+                  onChange={(e) => {
+                    // Retrieve the new longitude value
+                    const newLongitude = e.target.value ? Number(e.target.value) : null;
+
+                    // Update the displayed longitude
+                    setInputLongitude(newLongitude);
+                    sessionStorage.setItem("longitude_station", newLongitude ? newLongitude.toString() : "");
+
+                    // Update the longitude position of the marker
+                    if (Array.isArray(position)) {
+                      setPosition([position[0], newLongitude !== null ? newLongitude : position[1]]);
+                    }
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Checkbox for the update of the coordinates */}
+            <div className="mb-6">
+              <input
+                required
+                type="checkbox"
+                id="checkbox_coordinates"
+                className="mt-1"
+                checked={checkboxChecked}
+                onChange={(e) => setCheckboxChecked(e.target.checked)}
+              />
+              <label htmlFor="checkbox_coordinates" className="text-sm font-medium text-gray-700 ml-2">Le point de relève a changé ?</label>
+              <br></br>
+              <label className="text-sm text-gray-400">Cochez cette case puis saisissez les nouvelles coordonnées.</label>
+            </div>
+
+            {/* Start and end dates respectively of the new and old points */}
+            {(checkboxChecked && selectedStation) && <div className="flex space-x-4 mb-6">
+              <div className="w-1/2">
+                <label htmlFor='start_new_point' className="block text-gray-700 font-medium">Date de mise en service du nouveau point</label>
+                <input
+                  id="start_new_point"
+                  type="date"
+                  className="mt-1 w-full p-2 border rounded-md"
+                  value={selectedStartDatePoint}
+                  onChange={(e) => {
+                    setSelectedStartDatePoint(e.target.value);
+                    sessionStorage.setItem("date_debut_point", e.target.value);
+                  }}
+                />
+              </div>
+              <div className="w-1/2">
+                <label htmlFor='end_old_point' className="block text-gray-700 font-medium">Date de mise hors service du point précédent</label>
+                <input
+                  id="end_old_point"
+                  type="date"
+                  className="mt-1 w-full p-2 border rounded-md"
+                  value={selectedEndDatePoint}
+                  onChange={(e) => {
+                    setSelectedEndDatePoint(e.target.value);
+                    sessionStorage.setItem("date_fin_point", e.target.value);
+                  }}
+                />
+              </div>
+            </div>}
+
+            {/* Comments on the new point */}
+            {(checkboxChecked && selectedStation) && <div className="mb-6">
+              <div>
+                <label htmlFor="comments_new_point" className="block font-medium text-gray-700">Commentaire sur le nouveau point (optionnel)</label>
+                <input
+                  type="text"
+                  id="comments_new_point"
+                  className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
+                  hidden={!checkboxChecked || !selectedStation}
+                  onChange={(e) => sessionStorage.setItem("comments_new_point", e.target.value)}
+                />
+              </div>
+            </div>}
+
+            {/* Functionality of the system */}
+            <div className="mb-6">
+              <label htmlFor="select_functionality" className="block font-medium text-gray-700">Le matériel était-il fonctionnel au moment de la relève ?</label>
+              <Select
+                id="select_functionality"
+                className="mt-1 block w-full"
+                defaultValue={{ value: "yes", label: "Oui" }}
+                styles={customSelectStyles}
+                options={[
+                  { value: "yes", label: "Oui" },
+                  { value: "no", label: "Non" }
+                ]}
+              />
+            </div>
+
+            {/* Depth of the measures */}
+            <div className="mb-6">
+              <div>
+                <label htmlFor="depth_station" className="block font-medium text-gray-700">Côte/profondeur à la relève, en mètres (optionnel)</label>
+                <input
+                  type="number"
+                  id="depth_station"
+                  className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
+                  value={selectedDepth === null ? "" : selectedDepth}
+                  onChange={(e) => {
+                    setSelectedDepth(e.target.value ? Number(e.target.value) : null);
+                    sessionStorage.setItem("z_station", e.target.value ? e.target.value.toString() : "")
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Type of depth */}
+            {(selectedDepth !== null && selectedDepth !== 0) && <div className="mb-6">
+              <div>
+                <label htmlFor="cote_measure_type" className="block mb-1 font-medium text-gray-700">S'agit-il d'une côte ou d'une profondeur ?</label>
+                <div className="flex">
+                  <label className="flex mr-5">
+                    <input
+                      type="radio"
+                      value="cote"
+                      checked={selectedTypeDepth === 'cote'}
+                      onChange={(e) => setSelectedTypeDepth(e.target.value)}
+                      className="mr-2"
+                    />
+                    Côte
+                  </label>
+
+                  <label>
+                    <input
+                      type="radio"
+                      value="profondeur"
+                      checked={selectedTypeDepth === 'profondeur'}
+                      onChange={(e) => setSelectedTypeDepth(e.target.value)}
+                      className="mr-2"
+                    />
+                    Profondeur
+                  </label>
+                </div>
+              </div>
+            </div>}
           </div>
+
+          {/* Station visualization */}
           <div className="w-1/2">
-            <label htmlFor='end_old_point' className="block text-gray-700 font-medium">Date de mise hors service du point précédent</label>
-            <input
-              id="end_old_point"
-              type="date"
-              className="mt-1 w-full p-2 border rounded-md"
-              value={selectedEndDatePoint}
-              onChange={(e) => {
-                setSelectedEndDatePoint(e.target.value);
-                sessionStorage.setItem("date_fin_point", JSON.stringify(e.target.value));
-              }}
-            />
-          </div>
-        </div>}
+            <h2 className="text-xl font-bold mb-4 text-center">Plan d'eau</h2>
 
-        {/* Comments on the new point */}
-        {(checkboxChecked && selectedStation) && <div className="mb-6">
-          <div>
-            <label htmlFor="comments_new_point" className="block font-medium text-gray-700">Commentaire sur le nouveau point (optionnel)</label>
-            <input
-              type="text"
-              id="comments_new_point"
-              className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
-              hidden={!checkboxChecked || !selectedStation}
-              onChange={(e) => sessionStorage.setItem("comments_new_point", JSON.stringify(e.target.value))}
-            />
-          </div>
-        </div>}
-
-        {/* Functionality of the system */}
-        <div className="mb-6">
-          <label htmlFor="select_functionality" className="block font-medium text-gray-700">Le matériel était-il fonctionnel au moment de la relève ?</label>
-          <Select
-            id="select_functionality"
-            className="mt-1 block w-full"
-            defaultValue={{ value: "yes", label: "Oui" }}
-            styles={customSelectStyles}
-            options={[
-              { value: "yes", label: "Oui" },
-              { value: "no", label: "Non" }
-            ]}
-          />
-        </div>
-
-        {/* Depth of the measures */}
-        <div className="mb-6">
-          <div>
-            <label htmlFor="depth_station" className="block font-medium text-gray-700">Côte/profondeur à la relève, en mètres (optionnel)</label>
-            <input
-              type="number"
-              id="depth_station"
-              className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
-              value={selectedDepth === null ? "" : selectedDepth}
-              onChange={(e) => {
-                setSelectedDepth(e.target.value ? Number(e.target.value) : null);
-                sessionStorage.setItem("z_station", JSON.stringify(e.target.value))
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Type of depth */}
-        {(selectedDepth !== null && selectedDepth !== 0) && <div className="mb-6">
-          <div>
-            <label htmlFor="cote_measure_type" className="block mb-1 font-medium text-gray-700">S'agit-il d'une côte ou d'une profondeur ?</label>
-            <div className="flex">
-              <label className="flex mr-5">
-                <input
-                  type="radio"
-                  value="cote"
-                  checked={selectedTypeDepth === 'cote'}
-                  onChange={(e) => setSelectedTypeDepth(e.target.value)}
-                  className="mr-2"
-                />
-                Côte
-              </label>
-
-              <label>
-                <input
-                  type="radio"
-                  value="profondeur"
-                  checked={selectedTypeDepth === 'profondeur'}
-                  onChange={(e) => setSelectedTypeDepth(e.target.value)}
-                  className="mr-2"
-                />
-                Profondeur
-              </label>
+            <div className="h-[calc(60vh)] sticky">
+              {isLoading ? 
+              <div className="flex justify-center items-center h-full"><CircularProgress color="inherit" /></div> :
+              <MapComponent
+                selectedStation={selectedStation}
+                latitude={inputLatitude}
+                longitude={inputLongitude}
+                position={position}
+                popupContent={popupContent}
+                sites={sites}
+              />}
             </div>
           </div>
-        </div>}
-      </div>
-
-      {/* Station visualization */}
-      <div className="w-1/2">
-        <h2 className="text-xl font-bold mb-4 text-center">Plan d'eau</h2>
-
-        <div className="h-[calc(60vh)] sticky">
-          <MapComponent
-            selectedStation={selectedStation}
-            latitude={inputLatitude}
-            longitude={inputLongitude}
-            position={position}
-            popupContent={popupContent}
-            sites={sites}
-          />
         </div>
-      </div>
+      }
     </div>
   );
 }

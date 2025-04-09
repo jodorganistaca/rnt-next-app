@@ -2,7 +2,7 @@
 // Imports
 import { ImportTableRow, ReadTemperatureFileResponse, ErrorTypeMap } from '@/types/import';
 import { Bounce, toast } from 'react-toastify';
-import { saveFormattedFile } from './utilsServer';
+import { saveComputedFile } from '../putDepositFiles';
 
 
 /**
@@ -281,14 +281,11 @@ export const importAPI = async (
           testDeviation: false,
           sensorModel: "",
           detectedErrors: result.df_date_errors.length > 0 ? "Oui" : "Non",
-          fileContent: result.content_formated[0],
+          fileContent: result.content_formatted[0],
           fileErrors: result.df_date_errors || [],
         }
       )
     });
-
-    // Call the server-side function to save the file and get the file path
-    const filePath = await saveFormattedFile(result, site);
 
     // Update the imported items state with the new parsed data
     setImportedItems(prevItems => [...prevItems, ...parsedData]);
@@ -370,6 +367,13 @@ export const computeFiles = async (
     api: errorAPI
   };
 
+  // We need to track progress dynamically
+  const totalFiles = files.length;
+  let filesProcessed = 0;
+
+  // Increment for each file
+  const progressIncrement = 100 / totalFiles;
+
   // Run the import routine for every file
   const promises = files.map((file) =>
     new Promise<void>(async (resolve, reject) => {
@@ -379,34 +383,34 @@ export const computeFiles = async (
       // Reject the import if an error has been detected
       if (validationError && Object.keys(errorMap).includes(validationError)) {
         errorMap[validationError as keyof ErrorTypeMap].push(file.name);
-        setProgress((prevProgress) => prevProgress + Math.round(100 / files.length));
+        // Safely update the progress (ensure it doesn't exceed 100%)
+        setProgress((prevProgress) => Math.min(prevProgress + progressIncrement, 100));
         reject(validationError);
         return;
       }
 
-      // Update the progress
-      setProgress((prevProgress) => prevProgress + Math.round(100 / 2 * files.length));
-
       // Parse the file otherwise
       const apiError = await importAPI(file, setImportedItems, siteSelected,
-        siteMaxDepth ? JSON.parse(siteMaxDepth) : null,
-        startDate ? JSON.parse(startDate) : '',
-        endDate ? JSON.parse(endDate) : '',
-        startHour ? JSON.parse(startHour) : '',
-        endHour ? JSON.parse(endHour) : '',
+        siteMaxDepth ? Number(siteMaxDepth) : null,
+        startDate ? startDate.toString() : '',
+        endDate ? endDate.toString() : '',
+        startHour ? startHour.toString() : '',
+        endHour ? endHour.toString() : '',
         paramCodes ? JSON.parse(paramCodes) : [{ "value": "1301", "label": "Température" }]
       ).catch((error) => error);
 
       // Reject the import if an error in the API has been detected
       if (apiError) {
         errorMap["api"].push(file.name);
-        setProgress((prevProgress) => prevProgress + Math.round(100 / files.length));
+        // Safely update the progress (ensure it doesn't exceed 100%)
+        setProgress((prevProgress) => Math.min(prevProgress + progressIncrement, 100));
         reject("api");
         return;
       }
 
       // Update the progress and the file import state
-      setProgress((prevProgress) => prevProgress + Math.round(100 / files.length));
+      filesProcessed++;
+      setProgress((prevProgress) => Math.min((filesProcessed / totalFiles) * 100, 100));
       countValid.push(file.name);
       resolve();
     })

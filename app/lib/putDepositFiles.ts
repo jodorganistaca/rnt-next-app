@@ -1,0 +1,210 @@
+'use server'
+
+// Imports
+import fs from 'fs';
+import path from 'path';
+import { loadFromFile, removeFile } from './import/saveImportsLocally';
+
+/**
+ * Retrieves the paths of `.txt` files from a specified directory based on the given site, date, and file type.
+ * 
+ * This function constructs the directory path using the provided `site` name, `date`, and `fileType`,
+ * then reads the directory contents, filters for files with a `.txt` extension, and returns an array 
+ * of their absolute paths.
+ * 
+ * ## Workflow:
+ * 1. **Path Construction**:
+ *    - The `site` name is formatted to replace spaces with underscores.
+ *    - The directory path is built using environment variables and the provided parameters.
+ * 2. **File Retrieval**:
+ *    - Reads all files in the target directory.
+ *    - Filters out only `.txt` files.
+ *    - Returns an array of absolute file paths.
+ * 3. **Error Handling**:
+ *    - If the directory does not exist (`ENOENT` error), an empty array is returned.
+ *    - Any other errors are logged, and an empty array is returned as a fallback.
+ * 
+ * @async
+ * @function getFiles
+ * 
+ * @param {string} site - The name of the site, used to construct the directory path.
+ * @param {string} date - The date of deposit, which helps locate the correct directory.
+ * @param {string} fileType - The type of files to retrieve (e.g., `formatted`, `qualified`).
+ * 
+ * @returns {Promise<string[]>} A promise that resolves to an array of absolute `.txt` file paths.
+ */
+export const getFiles = async (site: string, date: string, fileType: string): Promise<string[]> => {
+  try {
+    // Retrieve the site and the date
+    const siteName = site.replace(/\s+/g, '_');
+  
+    // Resolve the path for the directory where the formatted file will be stored
+    const directoryPath = path.resolve(process.env.DEPOSIT_DIR ?? "", siteName, date, fileType);
+  
+    // Create the full file path by joining the directory path with the output filename
+    const files = await fs.promises.readdir(directoryPath);
+  
+    // Filter the files that have the .txt extension
+    const txtFiles = files.filter(file => path.extname(file).toLowerCase() === '.txt').map(file => `${directoryPath}/${file}`);
+  
+    return txtFiles;
+  } catch (err: any) {
+    if (err.code === 'ENOENT') {
+      return [];
+    } else {
+      console.error('Error getting the files:', err);
+      return [];
+    }
+  }
+};
+
+/**
+* Creates a `File` object from a file located at the specified path.
+* 
+* This function reads the file content at the given `filePath` as a buffer, creates a `Blob` from the buffer,
+* and then constructs a `File` object using the blob. The `File` object is created with the file's base name 
+* and a MIME type of `'text/plain'` (assuming it's a text file).
+* 
+* @async
+* @function createFileFromPath
+* @param {string} filePath - The path to the file to be read and converted into a `File` object.
+* @returns {Promise<File>} A promise that resolves to a `File` object created from the specified file.
+*/
+export async function createFileFromPath(filePath: string): Promise<File> {
+  // Read the file as a Buffer
+  const buffer = await fs.promises.readFile(filePath);
+
+  // Create a Blob from the buffer (representing binary data)
+  const blob = new Blob([buffer]);
+
+  // Create a File from the Blob (name and MIME type are defined here)
+  const file = new File([blob], path.basename(filePath), { type: 'text/plain' });
+
+  return file;
+}
+
+/**
+ * Converts a base64 string to a `Blob` object.
+ * 
+ * This function decodes the provided base64 string into binary data and creates a `Blob` object
+ * representing the binary content. The `Blob` object is created with the specified MIME type,
+ * which is passed as a parameter to the function.
+ * 
+ * @function base64ToBlob
+ * @param {string} base64 - The base64 encoded string to be converted into a `Blob` object.
+ * @returns {Promise<Blob>} A `Blob` object containing the decoded binary data from the base64 string.
+ */
+export async function base64ToBlob(base64: string): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    try {
+      // Decode the base64 string into a binary string
+      const byteCharacters = atob(base64);
+
+      // Create a Uint8Array to store the byte values
+      const byteArrays = new Uint8Array(byteCharacters.length);
+
+      // Populate the array with byte values from the decoded string
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteArrays[i] = byteCharacters.charCodeAt(i);
+      }
+
+      // Create a Blob from the byte array and the provided MIME type
+      const blob = new Blob([byteArrays], { type: 'text/plain' });
+
+      // Resolve the promise with the created Blob
+      resolve(blob);
+    } catch (err) {
+      // Reject the promise if any error occurs
+      reject(new Error('Invalid base64 string'));
+    }
+  });
+}
+
+/**
+ * Saves the computed file to the server and returns the file path.
+ * This function handles saving the qualified and synthesis files on the server, 
+ * ensuring the target directory exists and writing the file after decoding it from Base64 or Blob.
+ * 
+ * @param {string} filename - The name of the file to be saved.
+ * @param {string} content - The content of the file.
+ * @param {string} site - The site name used to determine the directory structure.
+ * @param {date} date - The date of the deposit.
+ * @param {string} [type] - The type of file to be saved.
+ * @returns {Promise<string>} - A promise that resolves to the file path of the saved computed file.
+ */
+export const saveComputedFile = async (
+  filename: string,
+  content: string | ArrayBuffer,
+  site: string,
+  date: string,
+  type?: string
+): Promise<string> => {
+
+  // Replace spaces in the site name with underscores to ensure valid directory names
+  const siteName = site.replace(/\s+/g, '_');
+
+  // Resolve the path for the directory where the computed file will be stored
+  let computedDirectoryPath;
+  let computedFilePath;
+  if (type) {
+    computedDirectoryPath = path.resolve(process.env.DEPOSIT_DIR ?? "", siteName, date, type);
+    computedFilePath = path.join(computedDirectoryPath, `${date}_${type}_${filename}`);
+  } else {
+    computedDirectoryPath = path.resolve(process.env.DEPOSIT_DIR ?? "", siteName, date);
+    computedFilePath = path.join(computedDirectoryPath, `${date}_${filename}`);
+  }
+
+  try {
+    // Ensure the computed directory exists
+    await fs.promises.mkdir(computedDirectoryPath, { recursive: true });
+
+    // Decode the Base64 or ArrayBuffer content and save to the file
+    let buffer;
+    if (typeof content === 'string') {
+      buffer = Buffer.from(content, 'base64');
+    } else {
+      buffer = Buffer.from(content);
+    }
+    await fs.promises.writeFile(computedFilePath, buffer);
+
+    // Return the file path or any other relevant data
+    return computedFilePath;
+
+  } catch (error) {
+    console.error('Error creating directory or writing file:', error);
+    throw new Error('File saving failed');
+  }
+};
+
+/**
+ * Removes the computed files (qualified) associated with a given item and date.
+ * 
+ * This function performs the following tasks:
+ * - Extracts the item file name and site name from the provided `item` object.
+ * - Constructs the paths for the qualified files based on the extracted information and the given date.
+ * - Deletes the corresponding qualified file if it exists by loading it and checking if it contains data.
+ * 
+ * @param {string} fileName - The file name to be removed.
+ * @param {string} date - The date string used to locate the associated files and directories.
+ * 
+ * @returns {Promise<void>} A promise that resolves when the files are successfully removed.
+ */
+export const removeComputedFiles = async (fileName: string, date: string) => {
+  // Get the deleted item file and site name
+  const deletedItemSite = fileName.split(/[_-]/)[0];
+
+  // Get the qualified path
+  const qualifiedDirectoryPath = path.resolve(process.env.DEPOSIT_DIR ?? "", deletedItemSite, date, 'qualified');
+  const qualifiedFilePath = path.join(qualifiedDirectoryPath, `${date}_qualified_${fileName}`);
+
+  // Delete the linked qualified file
+  const deleteItemFiles = async () => {
+    const existingData = await loadFromFile(qualifiedFilePath);
+
+    // Delete the qualified file if existing
+    if (existingData.length !== 0) {
+      await removeFile(qualifiedFilePath);
+    }
+  };
+  deleteItemFiles();
+}

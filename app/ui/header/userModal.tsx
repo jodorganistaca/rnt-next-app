@@ -16,22 +16,16 @@ import { UserModalProps } from "@/types/globals";
  * @returns JSX.Element - The rendered modal component, including a header, body, 
  * and footer with a validation button.
  */
-export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen=null, setIsUserInfoCompleted=null, exitHidden }) => {
+export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen = null, setIsUserInfoCompleted = null, exitHidden }) => {
 
     // State hooks for storing the input values
     const [showError, setShowError] = useState<boolean>(false);
-    const [userFirstName, setUserFirstName] = useState<string | null>(null);
-    const [userLastName, setUserLastName] = useState<string | null>(null);
-    const [userStructure, setUserStructure] = useState<string | null>(null);
     const [userMail, setUserMail] = useState<string | null>(null);
 
     // Get the user informations if existing in the session storage
     useEffect(() => {
         if (typeof window !== "undefined") {
             const sessionData = {
-                "user_first_name": setUserFirstName,
-                "user_last_name": setUserLastName,
-                "user_structure": setUserStructure,
                 "user_mail": setUserMail
             };
 
@@ -41,6 +35,45 @@ export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen=null, s
             });
         }
     }, []);
+
+    // Handle the click on the validate button
+    const handleValidateClick = () => {
+        if (userMail) {
+            // Check if the mail was previously registered
+            const prev_mail = sessionStorage.getItem("user_mail");
+
+            // Set the datetime of the campaign
+            if (!prev_mail) {
+                // Get current datetime
+                const now = new Date();
+
+                // Get individual components of the date
+                const day = String(now.getDate()).padStart(2, '0');
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const year = now.getFullYear();
+                const hours = String(now.getHours()).padStart(2, '0');
+                const minutes = String(now.getMinutes()).padStart(2, '0');
+
+                // Set formatted date string
+                const formattedDate = `${year}${month}${day}${hours}${minutes}`;
+                sessionStorage.setItem("user_date", formattedDate);
+            }
+
+            // Updates the user information in the session storage
+            sessionStorage.setItem("user_mail", userMail);
+
+            // Close the modal
+            setShowError(false);
+            if (setIsModalUserOpen) {
+                setIsModalUserOpen(false);
+            }
+            if (setIsUserInfoCompleted) {
+                setIsUserInfoCompleted(true);
+            }
+        } else {
+            setShowError(true);
+        }
+    }
 
     return (
         <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
@@ -54,15 +87,15 @@ export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen=null, s
                         </h3>
                         <button
                             hidden={exitHidden}
-                            onClick={() => {if (setIsModalUserOpen) {setIsModalUserOpen(false)}}}
+                            onClick={() => { if (setIsModalUserOpen) { setIsModalUserOpen(false) } }}
                             className="text-gray-400 text-xl hover:text-gray-600"
                         >
                             ✖
                         </button>
                     </div>
                     <p hidden={!exitHidden} className="text-gray-700 italic">
-                        Veuillez rentrer vos informations personnelles afin de pouvoir commencer à déposer vos données. 
-                        Ces données serviront à vous contacter en retour en cas de questions ou de demandes d'ajout de sites, 
+                        Veuillez rentrer votre adresse mail afin de pouvoir commencer à déposer vos données.
+                        Cette donnée servira à vous contacter en retour en cas de questions ou de demandes d'ajout de sites,
                         stations ou capteurs dans la base de données.
                     </p>
                 </div>
@@ -74,51 +107,6 @@ export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen=null, s
                     {showError && <div className="mb-6">
                         <span className="text-red-500">Veuillez remplir tous les champs obligatoires (*)</span>
                     </div>}
-
-                    {/* Last name of the user */}
-                    <div className='mb-6'>
-                        <label htmlFor="user_last_name" className="block font-medium text-gray-700">
-                            Nom <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                            type="text"
-                            id="user_last_name"
-                            value={userLastName ? userLastName : ""}
-                            placeholder='Entrer votre nom...'
-                            className={`mt-1 block w-full p-2 border-2 rounded-md ${userLastName ? `border-gray-300` : `border-red-500`}`}
-                            onChange={(e) => setUserLastName(e.target.value)}
-                        />
-                    </div>
-
-                    {/* First name of the user */}
-                    <div className='mb-6'>
-                        <label htmlFor="user_first_name" className="block font-medium text-gray-700">
-                            Prénom <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                            type="text"
-                            id="user_first_name"
-                            value={userFirstName ? userFirstName : ""}
-                            placeholder='Entrer votre prénom...'
-                            className={`mt-1 block w-full p-2 border-2 rounded-md ${userFirstName ? `border-gray-300` : `border-red-500`}`}
-                            onChange={(e) => setUserFirstName(e.target.value)}
-                        />
-                    </div>
-
-                    {/* Structure of the user */}
-                    <div className='mb-6'>
-                        <label htmlFor="user_structure" className="block font-medium text-gray-700">
-                            Nom de votre structure <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                            type="text"
-                            id="user_structure"
-                            value={userStructure ? userStructure : ""}
-                            placeholder='Entrer votre nom de structure...'
-                            className={`mt-1 block w-full p-2 border-2 rounded-md ${userStructure ? `border-gray-300` : `border-red-500`}`}
-                            onChange={(e) => setUserStructure(e.target.value)}
-                        />
-                    </div>
 
                     {/* Mail of the user */}
                     <div className='mb-6'>
@@ -132,6 +120,7 @@ export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen=null, s
                             placeholder='Ex: dupont@gmail.com'
                             className={`mt-1 block w-full p-2 border-2 rounded-md ${userMail ? `border-gray-300` : `border-red-500`}`}
                             onChange={(e) => setUserMail(e.target.value)}
+                            onKeyDown={(e) => {if (e.key === "Enter") {handleValidateClick()}}}
                         />
                     </div>
                 </div>
@@ -139,26 +128,7 @@ export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen=null, s
                 {/* Modal Footer */}
                 <div className="flex justify-center items-center border-t pt-5">
                     <button
-                        onClick={() => {
-                            if (userFirstName && userLastName && userStructure && userMail) {
-                                // Updates the user information in the session storage
-                                sessionStorage.setItem("user_first_name", userFirstName);
-                                sessionStorage.setItem("user_last_name", userLastName);
-                                sessionStorage.setItem("user_structure", userStructure);
-                                sessionStorage.setItem("user_mail", userMail);
-
-                                // Close the modal
-                                setShowError(false);
-                                if (setIsModalUserOpen) {
-                                    setIsModalUserOpen(false);
-                                }
-                                if (setIsUserInfoCompleted) {
-                                    setIsUserInfoCompleted(true);
-                                }
-                            } else {
-                                setShowError(true);
-                            }
-                        }}
+                        onClick={handleValidateClick}
                         className="bg-gray-300 text-black text-xl hover:text-white py-3 px-5 rounded-md font-semibold"
                     >
                         Valider

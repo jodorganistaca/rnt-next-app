@@ -15,10 +15,12 @@ import { Producer } from '@/types/campagne';
  * 
  * @returns Object - An object containing the fetched data:
  *   - `producers`: An array of producers data.
+ *   - `isLoading`: A boolean representing the loading state.
  */
 const fetchData = () => {
     // State hooks to store fetched data
     const [producers, setProducers] = useState<Producer[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
         // Function to fetch data from the APIs
@@ -28,6 +30,9 @@ const fetchData = () => {
             const producersResponse = await fetch('/api/campagnes');
             const producersData: Producer[] = await producersResponse.json();
             setProducers(producersData);
+
+            // Unset loading state
+            setIsLoading(false);
         } catch (error) {
             console.error("Error fetching data:", error);
         }
@@ -37,7 +42,7 @@ const fetchData = () => {
         fetchAPIs();
     }, []);
 
-    return { producers };
+    return { producers, isLoading };
 };
 
 export default fetchData;

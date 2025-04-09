@@ -9,30 +9,50 @@ import { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.share
  *
  * This function does not return any value. It redirects the user with the router.
  */
-export function redirectUser(router: AppRouterInstance) {
+export async function redirectUser(router: AppRouterInstance, pathname: string) {
     // Test the required parameters of the station page
     const authStation = (
-        sessionStorage.getItem("user_first_name") === null ||
-        sessionStorage.getItem("user_last_name") === null ||
-        sessionStorage.getItem("user_structure") === null ||
-        sessionStorage.getItem("user_mail") === null
+        sessionStorage.getItem("user_mail") === null &&
+        pathname !== "/accueil"
     );
 
     // Test the required parameters of the campagne page
-    const authCampagne = (sessionStorage.getItem("station") === null);
+    const authCampagne = (
+        sessionStorage.getItem("station") === null &&
+        !["/accueil", "/station"].includes(pathname)
+    );
 
     // Test the required parameters of the import page
     const authImport = (
-        sessionStorage.getItem("jour_debut_mesure") === null ||
+        (sessionStorage.getItem("jour_debut_mesure") === null ||
         sessionStorage.getItem("jour_fin_mesure") === null ||
         sessionStorage.getItem("heure_debut_mesure") === null ||
         sessionStorage.getItem("heure_fin_mesure") === null ||
         sessionStorage.getItem("responsable_intervention") === null ||
-        sessionStorage.getItem("producteur_mesure") === null
+        sessionStorage.getItem("producteur_mesure") === null) &&
+        !["/accueil", "/station", "campagne"].includes(pathname)
+    );
+
+    // Test the validity of the import page
+    const isValidImport = sessionStorage.getItem("import_valid");
+    const authQualification = (
+        (isValidImport 
+        ? JSON.parse(isValidImport) 
+        ? false : true : false) &&
+        ["/qualification", "/validation", "/synthese"].includes(pathname)
+    );
+
+    // Test the validity of the qualification page
+    const isValidQualification = sessionStorage.getItem("qualification_valid");
+    const authValidation = (
+        (isValidQualification 
+        ? JSON.parse(isValidQualification) 
+        ? false : true : false) &&
+        ["/validation", "/synthese"].includes(pathname)
     );
 
     // Redirect the user to the specific page
-    switch(true) {
+    switch (true) {
         case authStation:
             router.push('/accueil');
             break;
@@ -40,6 +60,13 @@ export function redirectUser(router: AppRouterInstance) {
             router.push('/station');
             break;
         case authImport:
-            router.push('/campagne')
+            router.push('/campagne');
+            break;
+        case authQualification:
+            router.push('/import');
+            break;
+        case authValidation:
+            router.push('qualification');
+            break;
     }
 }

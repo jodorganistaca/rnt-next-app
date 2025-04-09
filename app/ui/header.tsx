@@ -13,6 +13,7 @@ import CampagneInfo from '@/content/campagne.mdx';
 import ImportInfo from '@/content/import.mdx';
 import QualificationInfo from '@/content/qualification.mdx';
 import ValidationInfo from '@/content/validation.mdx';
+import SyntheseInfo from '@/content/synthese.mdx';
 
 /**
  * `Header` component renders a navigation header with a button that opens a modal displaying 
@@ -34,7 +35,7 @@ import ValidationInfo from '@/content/validation.mdx';
  */
 
 // Define a type for the valid slugs (pathnames)
-type Slug = 'accueil' | 'station' | 'campagne' | 'import' | 'qualification' | 'validation';
+type Slug = 'accueil' | 'station' | 'campagne' | 'import' | 'qualification' | 'validation' | 'synthese';
 
 // Map of slugs to their corresponding MDX content components
 const mdxContentMap: Record<Slug, React.ElementType> = {
@@ -44,6 +45,7 @@ const mdxContentMap: Record<Slug, React.ElementType> = {
   import: ImportInfo,
   qualification: QualificationInfo,
   validation: ValidationInfo,
+  synthese: SyntheseInfo
 };
 
 export default function Header() {
@@ -97,7 +99,7 @@ export default function Header() {
       {/* Information modal */}
       {isModalInfoOpen && (
         <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
-          <div className="bg-white rounded-lg shadow-lg max-w-lg w-full p-6">
+          <div className="bg-white rounded-lg shadow-lg max-w-2xl w-full p-6">
 
             {/* Modal Header */}
             <div className="flex justify-between items-center border-b pb-3">
