@@ -72,11 +72,7 @@ export const AddSensorModal: React.FC<AddSensorModalProps> = ({ setIsModalSensor
 
             <p>N'hésitez pas à me contacter si vous avez besoin de plus d'informations.</p>
 
-            <p>Cordialement,</p>
-            <p>
-                ${sessionStorage.getItem("user_first_name")} ${sessionStorage.getItem("user_last_name")}<br>
-                ${sessionStorage.getItem("user_structure")}
-            </p>
+            <p>Cordialement.
         `;
     };
 

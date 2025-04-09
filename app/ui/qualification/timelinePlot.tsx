@@ -29,6 +29,7 @@ const HighchartsTimeline: React.FC<HighchartsTimelineProps> = ({
     negative_colour = "#E6AB02",
     roc_colour = "#1B9E77",
     repetition_colour = "#D95F02",
+    height
 }) => {
     // Initialize the series 
     const series: any[] = [];
@@ -41,7 +42,7 @@ const HighchartsTimeline: React.FC<HighchartsTimelineProps> = ({
             y: row.depth_m,
         })),
         type: "scatter",
-        color: "#666666",
+        color: "#B3B3B3",
         marker: { enabled: true, radius: 3 },
         showInLegend: false,
     });
@@ -66,7 +67,7 @@ const HighchartsTimeline: React.FC<HighchartsTimelineProps> = ({
                 })),
             type: "scatter",
             color,
-            marker: { enabled: true, radius: 4 },
+            marker: { enabled: true, radius: 6 },
         });
     });
 
@@ -94,7 +95,8 @@ const HighchartsTimeline: React.FC<HighchartsTimelineProps> = ({
         chart: {
             zooming: {
                 type: 'xy',
-            }
+            },
+            height: height
         },
 
         // X axis settings
@@ -125,7 +127,7 @@ const HighchartsTimeline: React.FC<HighchartsTimelineProps> = ({
 
         // Plot settings
         title: { 
-            text: 'Interactive Error Timeline' 
+            text: null
         },
         tooltip: {
             shared: true,

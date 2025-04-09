@@ -1,6 +1,7 @@
 // Imports
 import { computeFiles } from "./utilsClient";
 import { ImportTableRow, DateErrorDetail } from "@/types/import";
+import { removeComputedFiles } from "../putDepositFiles";
 
 /**
  * Handles the drag event when a file enters the drop zone.
@@ -73,7 +74,7 @@ export const handleDrop = async (
 
     // Extract files from the event and process them
     const files = Array.from(e.dataTransfer.files);
-    computeFiles(
+    await computeFiles(
         files, site, importedItems, siteMaxDepth, startDate, endDate, startHour, endHour, paramCodes,
         setProgress, setImportedItems, setErrorTypeMessage, setErrorSiteMessage,
         setErrorFormatMessage, setErrorExistMessage, setErrorAPIMessage, setValidMessage, setLoading);
@@ -133,7 +134,7 @@ export const handleFileChange = async (
 
     // Extract files from the event and process them
     const files = Array.from(e.target.files || []);
-    computeFiles(
+    await computeFiles(
         files, site, importedItems, siteMaxDepth, startDate, endDate, startHour, endHour, paramCodes,
         setProgress, setImportedItems, setErrorTypeMessage, setErrorSiteMessage,
         setErrorFormatMessage, setErrorExistMessage, setErrorAPIMessage, setValidMessage, setLoading);
@@ -148,9 +149,9 @@ export const handleFileChange = async (
  * @param {React.Dispatch<React.SetStateAction<Partial<ImportTableRow>>} setEditedRow - State setter for the edited row data.
  */
 export const handleEditClick = (
-    index: number, 
-    importedItems: ImportTableRow[], 
-    setEditingIndex: React.Dispatch<React.SetStateAction<number | null>>, 
+    index: number,
+    importedItems: ImportTableRow[],
+    setEditingIndex: React.Dispatch<React.SetStateAction<number | null>>,
     setEditedRow: React.Dispatch<React.SetStateAction<Partial<ImportTableRow>>>
 ) => {
     setEditingIndex(index);
@@ -167,10 +168,10 @@ export const handleEditClick = (
  * @param {React.Dispatch<React.SetStateAction<number | null>>} setEditingIndex - State setter to exit edit mode.
  */
 export const handleSaveClick = (
-    index: number, 
-    importedItems: ImportTableRow[], 
-    editedRow: Partial<ImportTableRow>, 
-    setImportedItems: React.Dispatch<React.SetStateAction<ImportTableRow[]>>, 
+    index: number,
+    importedItems: ImportTableRow[],
+    editedRow: Partial<ImportTableRow>,
+    setImportedItems: React.Dispatch<React.SetStateAction<ImportTableRow[]>>,
     setEditingIndex: React.Dispatch<React.SetStateAction<number | null>>
 ) => {
     // Edits the imported items array
@@ -194,10 +195,10 @@ export const handleSaveClick = (
  * @param {React.Dispatch<React.SetStateAction<boolean>>} [setIsModalOpen] - State setter to manage the creation modal visibility (optional).
  */
 export const handleInputChange = (
-    e: any, 
-    key: keyof ImportTableRow, 
-    editedRow: Partial<ImportTableRow>, 
-    setEditedRow: React.Dispatch<React.SetStateAction<Partial<ImportTableRow>>>, 
+    e: any,
+    key: keyof ImportTableRow,
+    editedRow: Partial<ImportTableRow>,
+    setEditedRow: React.Dispatch<React.SetStateAction<Partial<ImportTableRow>>>,
     setIsModalOpen?: React.Dispatch<React.SetStateAction<boolean>>,
 ) => {
     // Edit the sensor model value
@@ -208,7 +209,7 @@ export const handleInputChange = (
         if (setIsModalOpen && e.value === "") {
             setIsModalOpen(true);
         }
-    // Edit the deviation test checkbox value
+        // Edit the deviation test checkbox value
     } else if (key === 'testDeviation') {
         setEditedRow({ ...editedRow, [key]: e.target.checked });
 
@@ -216,7 +217,7 @@ export const handleInputChange = (
         if (setIsModalOpen && e.target.checked) {
             setIsModalOpen(true);
         }
-    // Other fields
+        // Other fields
     } else {
         setEditedRow({ ...editedRow, [key]: e.target.value });
     }
@@ -228,11 +229,18 @@ export const handleInputChange = (
  * @param {ImportTableRow[]} importedItems - The array of imported table rows.
  * @param {React.Dispatch<React.SetStateAction<ImportTableRow[]>>} setImportedItems - State setter to update the imported items array.
  */
-export const handleDeleteRow = (
-    index: number, 
-    importedItems: ImportTableRow[], 
+export const handleDeleteRow = async (
+    index: number,
+    importedItems: ImportTableRow[],
     setImportedItems: React.Dispatch<React.SetStateAction<ImportTableRow[]>>
 ) => {
+    // Get the session date
+    const date = sessionStorage.getItem("user_date") ?? "";
+
+    // Remove the related files
+    await removeComputedFiles(importedItems[index].fileName, date);
+
+    // Update the imported items
     const newItems = [...importedItems];
     newItems.splice(index, 1);
     setImportedItems(newItems);
@@ -275,8 +283,8 @@ export const openFileContentModal = (
  * @param {React.Dispatch<React.SetStateAction<boolean>>} setIsModalErrorOpen - State setter to manage the error modal visibility.
  */
 export const openFileErrorModal = (
-    fileErrors: DateErrorDetail[], 
-    setFileErrors: React.Dispatch<React.SetStateAction<DateErrorDetail[]>>, 
+    fileErrors: DateErrorDetail[],
+    setFileErrors: React.Dispatch<React.SetStateAction<DateErrorDetail[]>>,
     setIsModalErrorOpen: React.Dispatch<React.SetStateAction<boolean>>
 ) => {
     setFileErrors(fileErrors);

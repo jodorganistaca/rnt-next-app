@@ -21,8 +21,16 @@ export const AddDeviationTestModal: React.FC<AddDeviationTestModalProps> = ({ se
 
     // State hooks for storing the input values
     const [showError, setShowError] = useState<boolean>(false);
-    const [testDate, setTestDate] = useState<string>("");
-    const [testValue, setTestValue] = useState<number | null>(null);
+    const [testDate, setTestDate] = useState<string>(
+        editedRow['testDeviationValues'] 
+        ? editedRow.testDeviationValues.date.toString() 
+        : ""
+    );
+    const [testValue, setTestValue] = useState<string>(
+        editedRow['testDeviationValues'] 
+        ? editedRow.testDeviationValues.value.toString()
+        : ""
+    );
 
     return (
         <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
@@ -82,7 +90,7 @@ export const AddDeviationTestModal: React.FC<AddDeviationTestModalProps> = ({ se
                             value={testValue ?? ''}
                             step={1}
                             className={`mt-1 block w-full p-2 border-2 rounded-md ${testValue ? `border-gray-300` : `border-red-500`}`}
-                            onChange={(e) => setTestValue(e.target.value ? parseFloat(e.target.value) : null)}
+                            onChange={(e) => setTestValue(e.target.value)}
                         />
                     </div>
                 </div>
@@ -97,6 +105,10 @@ export const AddDeviationTestModal: React.FC<AddDeviationTestModalProps> = ({ se
                             if (testDate && testValue) {
                                 setShowError(false);
                                 setIsModalDeviationTestOpen(false);
+                                setEditedRow({ ...editedRow, ['testDeviationValues']: {
+                                    date: testDate,
+                                    value: testValue
+                                }})
                             } else {
                                 setShowError(true);
                             }
