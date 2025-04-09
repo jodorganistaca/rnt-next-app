@@ -136,7 +136,7 @@ export default function CampagnePage() {
         })
 
         // Remove the local file afterwards
-        removeFile("temp/importedItems.json");
+        await removeFile("temp/importedItems.json");
       }
     };
     resetImportedItems();

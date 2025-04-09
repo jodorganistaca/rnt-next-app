@@ -24,7 +24,7 @@ import {
   openFileContentModal, openFileErrorModal
 } from '../lib/import/handleMethods';
 import { redirectUser } from '../lib/redirect';
-import { loadFromFile, removeFile, saveToFile } from '../lib/import/saveImportsLocally';
+import { loadFromFile, saveToFile } from '../lib/import/saveImportsLocally';
 
 /**
  * `ImportPage` is a component responsible for handling the import and processing of `.txt` files using drag-and-drop or manual file selection.

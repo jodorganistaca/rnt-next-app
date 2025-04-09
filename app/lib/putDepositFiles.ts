@@ -177,13 +177,12 @@ export const saveComputedFile = async (
 };
 
 /**
- * Removes the computed files (qualified and formatted) associated with a given item and date.
+ * Removes the computed files (qualified) associated with a given item and date.
  * 
  * This function performs the following tasks:
  * - Extracts the item file name and site name from the provided `item` object.
- * - Constructs the paths for the qualified and formatted files based on the extracted information and the given date.
+ * - Constructs the paths for the qualified files based on the extracted information and the given date.
  * - Deletes the corresponding qualified file if it exists by loading it and checking if it contains data.
- * - Deletes the formatted file unconditionally.
  * 
  * @param {string} fileName - The file name to be removed.
  * @param {string} date - The date string used to locate the associated files and directories.
@@ -198,21 +197,14 @@ export const removeComputedFiles = async (fileName: string, date: string) => {
   const qualifiedDirectoryPath = path.resolve(process.env.DEPOSIT_DIR ?? "", deletedItemSite, date, 'qualified');
   const qualifiedFilePath = path.join(qualifiedDirectoryPath, `${date}_qualified_${fileName}`);
 
-  // Get the formatted path
-  const formattedDirectoryPath = path.resolve(process.env.DEPOSIT_DIR ?? "", deletedItemSite, date, 'formatted');
-  const formattedFilePath = path.join(formattedDirectoryPath, `${date}_formatted_${fileName}`);
-
   // Delete the linked qualified file
   const deleteItemFiles = async () => {
     const existingData = await loadFromFile(qualifiedFilePath);
 
     // Delete the qualified file if existing
     if (existingData.length !== 0) {
-      removeFile(qualifiedFilePath);
+      await removeFile(qualifiedFilePath);
     }
   };
   deleteItemFiles();
-
-  // Delete the formatted file 
-  removeFile(formattedFilePath);
 }

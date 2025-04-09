@@ -51,11 +51,11 @@ export const computeReport = async (sessionData: { [key: string]: string }) => {
         if (typeof value === "object" && value !== null && !Array.isArray(value)) {
             Object.entries(value).forEach(([arg, content]) => {
                 if (typeof content === "string" || typeof content === "number") {
-                    mdxContent = mdxContent.replace(`{${key}.${arg}}`, String(content));
+                    mdxContent = mdxContent.replace(new RegExp(`\\{${key}\\.${arg}\\}`, "g"), String(content));
                 }
-            })
+            });
         } else if (typeof value === "string" || typeof value === "number") {
-            mdxContent = mdxContent.replace(new RegExp(`{${key}}`, "g"), String(value));
+            mdxContent = mdxContent.replace(new RegExp(`\\{${key}\\}`, "g"), String(value));
         }
     });
 

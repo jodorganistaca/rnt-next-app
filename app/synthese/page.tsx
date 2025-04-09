@@ -46,7 +46,7 @@ export default function SynthesePage() {
       setLoadPage(false);
     }
     checkAccess();
-  }, [router]);
+  }, [router, isModalWarningOpen]);
 
   const handleDownload = (fileType: string) => {
     if (site) {

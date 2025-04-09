@@ -1,7 +1,7 @@
 // Imports
 import { IoIosWarning } from "react-icons/io";
 import { WarningModalProps } from "@/types/synthese";
-import { handleGeneratePdf } from "@/app/lib/synthese/utils";
+import { handleGeneratePdf, resetUserSession } from "@/app/lib/synthese/utils";
 import { useEffect, useState } from "react";
 
 /**
@@ -107,7 +107,13 @@ export const WarningModal: React.FC<WarningModalProps> = ({ setIsModalWarningOpe
                 <div className="flex justify-center items-center border-t pt-5">
                     <button
                         className="bg-gray-300 text-black text-xl hover:text-white py-3 px-5 rounded-md font-semibold"
-                        onClick={() => {if (sessionData) {handleGeneratePdf(sessionData)}}}
+                        onClick={async () => {
+                            if (sessionData) {
+                                await handleGeneratePdf(sessionData);
+                                await resetUserSession();
+                            };
+                            setIsModalWarningOpen(false);
+                        }}
                         disabled={sessionData ? false : true}
                     >
                         Valider

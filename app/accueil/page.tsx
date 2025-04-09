@@ -64,7 +64,7 @@ export default function AccueilPage() {
         })
 
         // Remove the local file afterwards
-        removeFile("temp/importedItems.json");
+        await removeFile("temp/importedItems.json");
       }
     };
     resetImportedItems();

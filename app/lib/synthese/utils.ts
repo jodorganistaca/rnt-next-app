@@ -2,6 +2,7 @@
 import JSZip from 'jszip';
 import { createFileFromPath, getFiles, saveComputedFile } from '../putDepositFiles';
 import { computeReport } from './getReport';
+import { removeFile } from '../import/saveImportsLocally';
 
 /**
  * Downloads all `.txt` files as a zip file.
@@ -101,5 +102,23 @@ export const handleGeneratePdf = async (sessionData: { [key: string]: string }) 
     console.error("Une erreur est survenue lors de l'export de la synthèse.")
   }
 };
+
+/**
+ * Resets the user session by clearing the session storage and removing a temporary file.
+ * 
+ * This function clears all data stored in `sessionStorage`, ensuring a fresh session state.
+ * Afterward, it attempts to delete the temporary JSON file used for imported items.
+ * 
+ * @async
+ * @function resetUserSession
+ * @returns {Promise<void>} A promise that resolves once the session is cleared and the file is removed.
+ */
+export const resetUserSession = async () => {
+  // Reset the session storage
+  sessionStorage.clear();
+
+  // Remove the local file afterwards
+  await removeFile("temp/importedItems.json");
+}
 
 

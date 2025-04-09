@@ -36,6 +36,45 @@ export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen = null,
         }
     }, []);
 
+    // Handle the click on the validate button
+    const handleValidateClick = () => {
+        if (userMail) {
+            // Check if the mail was previously registered
+            const prev_mail = sessionStorage.getItem("user_mail");
+
+            // Set the datetime of the campaign
+            if (!prev_mail) {
+                // Get current datetime
+                const now = new Date();
+
+                // Get individual components of the date
+                const day = String(now.getDate()).padStart(2, '0');
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const year = now.getFullYear();
+                const hours = String(now.getHours()).padStart(2, '0');
+                const minutes = String(now.getMinutes()).padStart(2, '0');
+
+                // Set formatted date string
+                const formattedDate = `${year}${month}${day}${hours}${minutes}`;
+                sessionStorage.setItem("user_date", formattedDate);
+            }
+
+            // Updates the user information in the session storage
+            sessionStorage.setItem("user_mail", userMail);
+
+            // Close the modal
+            setShowError(false);
+            if (setIsModalUserOpen) {
+                setIsModalUserOpen(false);
+            }
+            if (setIsUserInfoCompleted) {
+                setIsUserInfoCompleted(true);
+            }
+        } else {
+            setShowError(true);
+        }
+    }
+
     return (
         <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
             <div className="bg-white rounded-lg shadow-lg max-w-lg w-full p-6">
@@ -81,6 +120,7 @@ export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen = null,
                             placeholder='Ex: dupont@gmail.com'
                             className={`mt-1 block w-full p-2 border-2 rounded-md ${userMail ? `border-gray-300` : `border-red-500`}`}
                             onChange={(e) => setUserMail(e.target.value)}
+                            onKeyDown={(e) => {if (e.key === "Enter") {handleValidateClick()}}}
                         />
                     </div>
                 </div>
@@ -88,43 +128,7 @@ export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen = null,
                 {/* Modal Footer */}
                 <div className="flex justify-center items-center border-t pt-5">
                     <button
-                        onClick={() => {
-                            if (userMail) {
-                                // Check if the mail was previously registered
-                                const prev_mail = sessionStorage.getItem("user_mail");
-
-                                // Set the datetime of the campaign
-                                if (!prev_mail) {
-                                    // Get current datetime
-                                    const now = new Date();
-
-                                    // Get individual components of the date
-                                    const day = String(now.getDate()).padStart(2, '0');
-                                    const month = String(now.getMonth() + 1).padStart(2, '0');
-                                    const year = now.getFullYear(); 
-                                    const hours = String(now.getHours()).padStart(2, '0');
-                                    const minutes = String(now.getMinutes()).padStart(2, '0');
-
-                                    // Set formatted date string
-                                    const formattedDate = `${year}${month}${day}${hours}${minutes}`;
-                                    sessionStorage.setItem("user_date", formattedDate);
-                                }
-
-                                // Updates the user information in the session storage
-                                sessionStorage.setItem("user_mail", userMail);
-
-                                // Close the modal
-                                setShowError(false);
-                                if (setIsModalUserOpen) {
-                                    setIsModalUserOpen(false);
-                                }
-                                if (setIsUserInfoCompleted) {
-                                    setIsUserInfoCompleted(true);
-                                }
-                            } else {
-                                setShowError(true);
-                            }
-                        }}
+                        onClick={handleValidateClick}
                         className="bg-gray-300 text-black text-xl hover:text-white py-3 px-5 rounded-md font-semibold"
                     >
                         Valider
