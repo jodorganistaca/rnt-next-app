@@ -1,8 +1,8 @@
 'use client'
 
 // Imports
-import fetchData from "@/app/lib/campagne/fetchData";
-import { useState, useEffect } from 'react';
+import useFetchData from "@/app/lib/campagne/fetchData";
+import { useState, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 const Select = dynamic(() => import('react-select'), { ssr: false });
 import { customSelectStyles } from "../ui/customStyles";
@@ -10,11 +10,11 @@ import { useLayout } from '../layout';
 import { useRouter, usePathname } from 'next/navigation';
 import { AddDeviceModal } from '../ui/campagne/addDeviceModal';
 import { redirectUser } from "../lib/redirect";
-import { SelectOption } from "@/types/campagne";
 import { MultiValue } from 'react-select';
 import { loadFromFile, removeFile } from "../lib/import/saveImportsLocally";
 import { removeComputedFiles } from "../lib/putDepositFiles";
 import CircularProgress from '@mui/material/CircularProgress';
+import { SelectOption } from "@/types/globals";
 
 /**
  * CampagnePage Component
@@ -41,22 +41,24 @@ export default function CampagnePage() {
   const pathname = usePathname();
 
   // Fetch producers data using the custom hook
-  const { producers, isLoading } = fetchData() || [];
+  const { producers, isLoading } = useFetchData() || [];
 
   // Initialize constants for the layout: number of visible producers, dropdown options for parameters and access
   const numberProducers = 20;
-  const parameterOptions = [
+  // Memoize the options arrays to prevent re-calculation on every render
+  const parameterOptions = useMemo(() => [
     { value: '1301', label: 'Température' },
     { value: '7520', label: 'Pression' },
     { value: '1311', label: 'Oxygène dissous' },
     { value: '1312', label: 'Taux de saturation en oxygène' },
     { value: '9079', label: 'Intensité lumineuse' },
     { value: '0000', label: 'Conductivité' }
-  ];
-  const accessOptions = [
+  ], []);
+
+  const accessOptions = useMemo(() => [
     { value: 'yes', label: 'Oui, elles sont disponibles pour tous' },
     { value: 'no', label: 'Non, il faut contacter le fournisseur pour les obtenir' },
-  ];
+  ], []);
 
   // Get the site & station if existing in the session storage
   const startDate = sessionStorage.getItem("jour_debut_mesure");
@@ -81,7 +83,7 @@ export default function CampagnePage() {
   const [selectedProducer, setSelectedProducer] = useState<SelectOption | null>(producer ? JSON.parse(producer) : null);
   const [availableProducers, setAvailableProducers] = useState<SelectOption[]>([]);
   const [searchTerm, setSearchTerm] = useState<string>("");
-  const [selectedAccess, setSelectedAccess] = useState<any>(dataAccess ? JSON.parse(dataAccess) : accessOptions[0]);
+  const [selectedAccess, setSelectedAccess] = useState<SelectOption>(dataAccess ? JSON.parse(dataAccess) : accessOptions[0]);
   const [inputComments, setInputComments] = useState<string>(comments ? comments : "");
   const [loadPage, setLoadPage] = useState(true);
 
@@ -101,17 +103,21 @@ export default function CampagnePage() {
 
   // Update the validation boolean
   useEffect(() => {
-    const isValid = (selectedStartDate && selectedStartDate !== "") &&
-      (selectedEndDate && selectedEndDate !== "") &&
-      (selectedStartHour && selectedStartHour !== "") &&
-      (selectedEndHour && selectedEndHour !== "") &&
-      (selectedParameters && selectedParameters.length !== 0) &&
-      (selectedSupervisor && selectedProducer);
-
+    // Check if all required fields are filled
+    const isValid = !!(selectedStartDate && selectedEndDate && selectedStartHour && selectedEndHour && selectedParameters && selectedParameters.length > 0 && selectedSupervisor && selectedProducer);
+  
     // Transfer the validation to the main layout
     setPageValid(isValid);
-  }, [selectedStartDate, selectedEndDate, selectedStartHour, selectedEndHour, selectedParameters, selectedSupervisor, selectedProducer, setPageValid]);
-
+  }, [
+    selectedStartDate,
+    selectedEndDate,
+    selectedStartHour,
+    selectedEndHour,
+    selectedParameters,
+    selectedSupervisor,
+    selectedProducer,
+    setPageValid,
+  ]);
 
   useEffect(() => {
     // Restrict the access of the page
@@ -145,7 +151,7 @@ export default function CampagnePage() {
     // Initialize the parameters in the sessionStorage by default
     sessionStorage.setItem("parametre_mesure", JSON.stringify([parameterOptions[0]]));
     sessionStorage.setItem("acces_donnees", JSON.stringify(accessOptions[0]));
-  }, [router]);
+  }, [router, accessOptions, parameterOptions, pathname]);
 
   return (
     <div>
@@ -308,7 +314,7 @@ export default function CampagnePage() {
 
                 {/* Supervisor */}
                 <div>
-                  <label htmlFor="select_supervisor" className="block text-gray-700 font-medium">Responsable de l'intervention <span className="text-red-500">*</span></label>
+                  <label htmlFor="select_supervisor" className="block text-gray-700 font-medium">Responsable de l&apos;intervention <span className="text-red-500">*</span></label>
                   <Select
                     id="select_supervisor"
                     className="mt-1 block w-full"
@@ -386,9 +392,10 @@ export default function CampagnePage() {
                     value={selectedAccess}
                     options={accessOptions}
                     styles={customSelectStyles}
-                    onChange={(selected) => {
+                    onChange={(newValue: unknown) => {
+                      const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
                       setSelectedAccess(selected);
-                      sessionStorage.setItem("acces_donnees", JSON.stringify(selected))
+                      sessionStorage.setItem("acces_donnees", JSON.stringify(selected));
                     }}
                   />
                 </div>

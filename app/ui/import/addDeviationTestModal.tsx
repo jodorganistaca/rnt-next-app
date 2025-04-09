@@ -98,7 +98,7 @@ export const AddDeviationTestModal: React.FC<AddDeviationTestModalProps> = ({ se
                 {/* Modal Footer */}
                 <div className="flex flex-col justify-center items-center border-t pt-5">
                     <span className="text-red-500 pb-4 text-center">
-                        ⚠️ Vérifiez l'exactitude des données saisies.
+                        ⚠️ Vérifiez l&apos;exactitude des données saisies.
                     </span>
                     <button
                         onClick={() => {

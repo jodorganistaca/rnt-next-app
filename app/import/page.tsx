@@ -4,7 +4,7 @@
 import { CloudArrowDownIcon, TrashIcon, PencilIcon, CheckIcon } from '@heroicons/react/24/solid';
 import { useState, useEffect } from 'react';
 import { checkConsistency, showToast } from '../lib/import/utilsClient';
-import fetchData from '../lib/import/fetchData';
+import useFetchData from '../lib/import/fetchData';
 import { DateErrorDetail, ImportTableRow } from '@/types/import';
 import { ViewFileContentModal } from '@/app/ui/import/fileContentModal';
 import { ViewFileErrorModal } from '../ui/import/fileErrorModal';
@@ -25,6 +25,7 @@ import {
 } from '../lib/import/handleMethods';
 import { redirectUser } from '../lib/redirect';
 import { loadFromFile, saveToFile } from '../lib/import/saveImportsLocally';
+import { SelectOption } from '@/types/globals';
 
 /**
  * `ImportPage` is a component responsible for handling the import and processing of `.txt` files using drag-and-drop or manual file selection.
@@ -46,7 +47,7 @@ import { loadFromFile, saveToFile } from '../lib/import/saveImportsLocally';
 export default function ImportPage() {
 
   // Fetch sensors data using the custom hook
-  const { sensors, units, methods, isLoading } = fetchData();
+  const { sensors, units, methods, isLoading } = useFetchData();
 
   // Retrieve the current URL
   const router = useRouter();
@@ -102,7 +103,7 @@ export default function ImportPage() {
   ];
 
   // Correspondances of the parameters names and codes
-  const parameterDict: { [key: string]: any } = {};
+  const parameterDict: { [key: string]: string } = {};
   parameterDict['1301'] = 'Température';
   parameterDict['7520'] = 'Pression';
   parameterDict['1311'] = 'Oxygène dissous';
@@ -117,8 +118,9 @@ export default function ImportPage() {
       await redirectUser(router, pathname);
       setLoadPage(false);
     }
+  
     checkAccess();
-
+  
     // Retrieve the session parameters otherwise
     if (typeof window !== "undefined") {
       const sessionData = {
@@ -130,24 +132,27 @@ export default function ImportPage() {
         "parametre_mesure": setParamCodes,
         "site_max_depth": setSiteMaxDepth
       };
-
+  
       Object.entries(sessionData).forEach(([key, setter]) => {
         const value = sessionStorage.getItem(key);
         setter(value);
       });
-    };
-
+    }
+  
     // Check for previously imported items
-    const useSavedData = async () => {
+    const loadSavedData = async () => {
       const existingData = await loadFromFile("temp/importedItems.json");
-
+  
       // Set imported items if existing
       if (existingData.length !== 0) {
         setImportedItems(existingData);
       }
     };
-    useSavedData();
-  }, [router]);
+  
+    // Call the async function
+    loadSavedData();
+  
+  }, [router, pathname]); // Dependencies to rerun the effect
 
   // Display the toast of the type errors
   useEffect(() => {
@@ -232,7 +237,7 @@ export default function ImportPage() {
     if (importedItems.length !== 0) {
       saveToFile(importedItems, "temp/importedItems.json");
     }
-  }, [importedItems]);
+  }, [importedItems, setPageValid]);
 
   return (
     <div>
@@ -424,7 +429,10 @@ export default function ImportPage() {
                                 menuPortalTarget={document.body}
                                 options={sensorModelOptions}
                                 value={sensorModelOptions.find(option => option.value === editedRow.sensorModel)}
-                                onChange={(e: any) => handleInputChange(e, 'sensorModel', editedRow, setEditedRow, setIsModalSensorOpen)}
+                                onChange={(newValue: unknown) => {
+                                  const selected = newValue as SelectOption;
+                                  handleInputChange(selected, 'sensorModel', editedRow, setEditedRow, setIsModalSensorOpen);
+                                }}
                                 placeholder="Sélectionner un modèle..."
                                 styles={customSelectStyles}
                                 isSearchable
@@ -440,7 +448,10 @@ export default function ImportPage() {
                               className="mt-1"
                               disabled={editingIndex === index ? false : true}
                               checked={editingIndex === index ? editedRow.testDeviation : item.testDeviation}
-                              onChange={(e: any) => handleInputChange(e, 'testDeviation', editedRow, setEditedRow, setIsModalDeviationTestOpen)}
+                              onChange={(newValue: unknown) => {
+                                const selected = newValue as React.ChangeEvent<HTMLInputElement | HTMLSelectElement>;
+                                handleInputChange(selected, 'testDeviation', editedRow, setEditedRow, setIsModalDeviationTestOpen);
+                              }}
                             />
                           </td>
 

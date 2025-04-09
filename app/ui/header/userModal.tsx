@@ -95,7 +95,7 @@ export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen = null,
                     </div>
                     <p hidden={!exitHidden} className="text-gray-700 italic">
                         Veuillez rentrer votre adresse mail afin de pouvoir commencer à déposer vos données.
-                        Cette donnée servira à vous contacter en retour en cas de questions ou de demandes d'ajout de sites,
+                        Cette donnée servira à vous contacter en retour en cas de questions ou de demandes d&apos;ajout de sites,
                         stations ou capteurs dans la base de données.
                     </p>
                 </div>

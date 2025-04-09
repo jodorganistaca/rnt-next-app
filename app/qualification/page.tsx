@@ -6,7 +6,7 @@ import { qualify } from "../lib/qualification/utilsClient";
 import HighchartsTimeline from "../ui/qualification/timelinePlot";
 import { redirectUser } from "../lib/redirect";
 import { useRouter, usePathname } from 'next/navigation';
-import { loadFromFile, saveToFile } from "../lib/import/saveImportsLocally";
+import { loadFromFile } from "../lib/import/saveImportsLocally";
 import { useLayout } from "../layout";
 import CircularProgress from '@mui/material/CircularProgress';
 import { getFiles } from "../lib/putDepositFiles";

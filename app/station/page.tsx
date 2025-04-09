@@ -6,7 +6,7 @@ import dynamic from 'next/dynamic';
 const MapComponent = dynamic(() => import('@/app/ui/station/mapComponent'), { ssr: false });
 import { LatLngExpression } from 'leaflet';
 import ReactDOMServer from 'react-dom/server';
-import fetchData from '@/app/lib/station/fetchData';
+import useFetchData from '@/app/lib/station/fetchData';
 const Select = dynamic(() => import('react-select'), { ssr: false });
 import { customSelectStyles } from '../ui/customStyles';
 import { useLayout } from '../layout';
@@ -45,7 +45,7 @@ export default function StationPage() {
   const pathname = usePathname();
 
   // Fetch data using the custom hook
-  const { sites, stations, dates, isLoading } = fetchData();
+  const { sites, stations, dates, isLoading } = useFetchData();
 
   // Get the site & station if existing in the session storage
   const site = sessionStorage.getItem("site");
@@ -521,7 +521,7 @@ export default function StationPage() {
             {/* Type of depth */}
             {(selectedDepth !== null && selectedDepth !== 0) && <div className="mb-6">
               <div>
-                <label htmlFor="cote_measure_type" className="block mb-1 font-medium text-gray-700">S'agit-il d'une côte ou d'une profondeur ?</label>
+                <label htmlFor="cote_measure_type" className="block mb-1 font-medium text-gray-700">S&apos;agit-il d&apos;une côte ou d&apos;une profondeur ?</label>
                 <div className="flex">
                   <label className="flex mr-5">
                     <input
@@ -551,7 +551,7 @@ export default function StationPage() {
 
           {/* Station visualization */}
           <div className="w-1/2">
-            <h2 className="text-xl font-bold mb-4 text-center">Plan d'eau</h2>
+            <h2 className="text-xl font-bold mb-4 text-center">Plan d&apos;eau</h2>
 
             <div className="h-[calc(60vh)] sticky">
               {isLoading ? 

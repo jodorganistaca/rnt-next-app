@@ -2,6 +2,7 @@
 import { computeFiles } from "./utilsClient";
 import { ImportTableRow, DateErrorDetail } from "@/types/import";
 import { removeComputedFiles } from "../putDepositFiles";
+import { SelectOption } from "@/types/globals";
 
 /**
  * Handles the drag event when a file enters the drop zone.
@@ -195,31 +196,34 @@ export const handleSaveClick = (
  * @param {React.Dispatch<React.SetStateAction<boolean>>} [setIsModalOpen] - State setter to manage the creation modal visibility (optional).
  */
 export const handleInputChange = (
-    e: any,
+    e: SelectOption | React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
     key: keyof ImportTableRow,
     editedRow: Partial<ImportTableRow>,
     setEditedRow: React.Dispatch<React.SetStateAction<Partial<ImportTableRow>>>,
     setIsModalOpen?: React.Dispatch<React.SetStateAction<boolean>>,
 ) => {
-    // Edit the sensor model value
-    if (key === 'sensorModel') {
+    // Handle sensor model (react-select)
+    if (key === 'sensorModel' && 'value' in e) {
+        // If it's a react-select change (SelectOption), use e.value
         setEditedRow({ ...editedRow, [key]: e.value });
 
-        // Open a modal for the sensor model creation 
         if (setIsModalOpen && e.value === "") {
             setIsModalOpen(true);
         }
-        // Edit the deviation test checkbox value
-    } else if (key === 'testDeviation') {
-        setEditedRow({ ...editedRow, [key]: e.target.checked });
+    } else if (key === 'testDeviation' && 'target' in e) {
+        // Check if it's an HTMLInputElement (checkbox)
+        if (e.target instanceof HTMLInputElement && e.target.type === 'checkbox') {
+            setEditedRow({ ...editedRow, [key]: e.target.checked });
+        }
 
-        // Open a modal for the deviation test creation 
-        if (setIsModalOpen && e.target.checked) {
+        if (setIsModalOpen && e.target instanceof HTMLInputElement && e.target.checked) {
             setIsModalOpen(true);
         }
-        // Other fields
-    } else {
-        setEditedRow({ ...editedRow, [key]: e.target.value });
+    } else if ('target' in e) {
+        // Handle other input types (text inputs, select elements, etc.)
+        if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) {
+            setEditedRow({ ...editedRow, [key]: e.target.value });
+        }
     }
 };
 

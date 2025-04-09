@@ -2,8 +2,6 @@
 // Imports
 import { ImportTableRow, ReadTemperatureFileResponse, ErrorTypeMap } from '@/types/import';
 import { Bounce, toast } from 'react-toastify';
-import { saveComputedFile } from '../putDepositFiles';
-
 
 /**
  * Validates a file based on specific criteria.
@@ -251,7 +249,7 @@ export const importAPI = async (
     }
 
     // Prepare the parsed data to be added to the imported items list
-    let parsedData: ImportTableRow[] = [];
+    const parsedData: ImportTableRow[] = [];
 
     // Iterate over each parameter
     result.param.forEach((p) => {
@@ -351,12 +349,12 @@ export const computeFiles = async (
   const siteSelected = site ? JSON.parse(site).value : '';
 
   // Initialize the error arrays
-  let countValid: string[] = [];
-  let errorType: string[] = [];
-  let errorSite: string[] = [];
-  let errorFormat: string[] = [];
-  let errorExist: string[] = [];
-  let errorAPI: string[] = [];
+  const countValid: string[] = [];
+  const errorType: string[] = [];
+  const errorSite: string[] = [];
+  const errorFormat: string[] = [];
+  const errorExist: string[] = [];
+  const errorAPI: string[] = [];
 
   // Map the error arrays
   const errorMap: ErrorTypeMap = {
@@ -410,7 +408,7 @@ export const computeFiles = async (
 
       // Update the progress and the file import state
       filesProcessed++;
-      setProgress((prevProgress) => Math.min((filesProcessed / totalFiles) * 100, 100));
+      setProgress(() => Math.min((filesProcessed / totalFiles) * 100, 100));
       countValid.push(file.name);
       resolve();
     })
@@ -432,7 +430,7 @@ export const computeFiles = async (
       setValidMessage(`${countValid.length} fichier${countValid.length === 1 ? " a été lu" : "s ont été lus"} avec succès : ${countValid.join(", ")}`);
     }
   } catch (error) {
-    console.log("An unexpected error occured");
+    console.log("An unexpected error occured:", error);
   } finally {
     setLoading(false);
   }

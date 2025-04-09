@@ -5,7 +5,7 @@ import { Producer } from '@/types/campagne';
 /**
  * Custom hook for fetching data from the API related to producers.
  * 
- * This hook handles the fetching the following dataset:
+ * This hook handles fetching the following dataset:
  * - Producer: Retrieves information about data producers from the `/api/campagnes` endpoint.
  * 
  * The fetched data is stored in local state variables using the `useState` hook, 
@@ -17,7 +17,7 @@ import { Producer } from '@/types/campagne';
  *   - `producers`: An array of producers data.
  *   - `isLoading`: A boolean representing the loading state.
  */
-const fetchData = () => {
+const useFetchData = () => {
     // State hooks to store fetched data
     const [producers, setProducers] = useState<Producer[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -45,4 +45,4 @@ const fetchData = () => {
     return { producers, isLoading };
 };
 
-export default fetchData;
+export default useFetchData;

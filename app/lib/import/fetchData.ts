@@ -21,7 +21,7 @@ import { Sensor, Unit, Method } from '@/types/import';
  *   - `methods`: An array of methods data.
  *   - `isLoading`: A boolean representing the loading state.
  */
-const fetchData = () => {
+const useFetchData = () => {
     // State hooks to store fetched data
     const [sensors, setSensors] = useState<Sensor[]>([]);
     const [units, setUnits] = useState<Unit[]>([]);
@@ -61,4 +61,4 @@ const fetchData = () => {
     return { sensors, units, methods, isLoading };
 };
 
-export default fetchData;
+export default useFetchData;

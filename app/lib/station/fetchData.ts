@@ -21,7 +21,7 @@ import { Site, SiteThermie, Station, LastStationDate } from '@/types/station';
  *   - `dates`: An array of last station date data.
  *   - `isLoading`: A boolean representing the loading state.
  */
-const fetchData = () => {
+const useFetchData = () => {
     // State hooks to store fetched data
     const [sites, setSites] = useState<Site[]>([]);
     const [stations, setStations] = useState<Station[]>([]);
@@ -88,4 +88,4 @@ const fetchData = () => {
     return { sites, stations, dates, isLoading };
 };
 
-export default fetchData;
+export default useFetchData;

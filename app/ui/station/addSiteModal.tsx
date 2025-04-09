@@ -125,7 +125,7 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({ setIsModalSiteOpen }
                         {/* Code of the site */}
                         <div className='mb-6'>
                             <label htmlFor="code_new_site" className="block font-medium text-gray-700">
-                                Code du site tel qu'il apparaît dans les noms de fichiers <span className="text-red-500">*</span>
+                                Code du site tel qu&apos;il apparaît dans les noms de fichiers <span className="text-red-500">*</span>
                             </label>
                             <input
                                 type="text"

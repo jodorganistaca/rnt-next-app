@@ -202,7 +202,7 @@ export const AddStationModal: React.FC<AddStationModalProps> = ({ sitePosition, 
             {/* Stop date input if station is not active */}
             {newStationActivity.value === "no" && <div className='mb-6'>
               <label htmlFor="new_station_end" className="block text-gray-700 font-medium">
-                Date d'arrêt de la station <span className="text-red-500">*</span>
+                Date d&apos;arrêt de la station <span className="text-red-500">*</span>
               </label>
               <input
                 type="date"

@@ -22,8 +22,3 @@ export interface Producer {
 export interface AddDeviceModalProps {
     setNewDeviceCoordinates: (value: any) => void;
 }
-
-interface SelectOption {
-    value: string;
-    label: string;
-}
