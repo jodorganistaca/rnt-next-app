@@ -7,35 +7,42 @@ import { base64ToBlob, saveComputedFile } from "../putDepositFiles";
 import { computeDailyMeans } from "./utilsServer";
 
 /**
- * Processes and qualifies each `.txt` file by sending it to a server for qualification.
- * 
- * This function retrieves `.txt` files from a specified site, processes each file by sending it 
- * to a server for qualification, and updates the progress after each file is processed. It also 
- * parses and handles the server's response, which includes any errors or results from the file qualification.
- * 
- * The function performs the following steps:
- * 1. Retrieves the paths of `.txt` files using `getFiles()`.
- * 2. For each file:
- *    - Creates a `File` object from the file path.
- *    - Prepares a `POST` request with the file attached and sends it to the server.
- *    - Extracts additional data (like depth) from the file name.
- *    - Processes the server's response for file qualification.
- *    - Updates the progress based on the number of files processed.
- * 
- * Once all files are processed, it handles parsing qualified files into structured data for further processing.
- * 
+ * Processes and qualifies each `.txt` file by sending it to a server for validation.
+ *
+ * This function retrieves `.txt` files from a specified site, processes them individually
+ * by sending their content to an API for qualification, and updates the progress in real-time.
+ * It also parses and handles the server's response, extracting structured data and computing 
+ * daily means for further analysis.
+ *
+ * ## Workflow:
+ * 1. **Validation**: Checks if a valid `site` is provided and if there are files to process.
+ * 2. **Processing Each File**:
+ *    - Sends file content to the API with metadata (depth, site, etc.).
+ *    - Validates the API response and handles potential errors.
+ *    - Decodes and structures the qualified content into a usable format.
+ *    - Computes and stores daily mean values from the qualified data.
+ *    - Saves the processed file for future reference.
+ * 3. **Progress Updates**:
+ *    - Updates the progress state dynamically.
+ *    - Resolves when all files are processed successfully.
+ *
+ * ## Error Handling:
+ * - If the `site` is not provided, the function rejects immediately.
+ * - If no files are available, it sets `setNFiles(0)` and rejects the process.
+ * - Any API errors or issues during processing trigger a rejection.
+ *
  * @async
  * @function qualify
- * 
- * @param {React.Dispatch<React.SetStateAction<DailyMean[] | null>>} setDailyMeans - A setter function to update the state with daily means after processing.
- * @param {React.Dispatch<React.SetStateAction<number>>} setProgress - A setter function to update the progress as files are processed.
- * @param {React.Dispatch<React.SetStateAction<number>>} setNFiles - A setter function to update the total number of files to process.
- * @param {ImportTableRow[]} existingData - The imported items registered as a JSON file in the project temp folder.
- * @param {string | null} site - The name of the site where the `.txt` files are located. It is required for identifying the directory and naming files.
- * @param {string | null} siteMaxDepth - The maximum depth for the site, which can be used to filter data.
- * @param {any[]} paramCodes - A list of parameter codes used for server-side filtering or processing.
- * 
- * @returns {Promise<void>} A promise that resolves when all files have been processed, and the progress state has been updated.
+ *
+ * @param {React.Dispatch<React.SetStateAction<DailyMean[] | null>>} setDailyMeans - Updates the state with computed daily mean values.
+ * @param {React.Dispatch<React.SetStateAction<number>>} setProgress - Updates the progress percentage as files are processed.
+ * @param {React.Dispatch<React.SetStateAction<number>>} setNFiles - Sets the total number of files to be processed.
+ * @param {ImportTableRow[]} existingData - List of imported `.txt` files, including their content and metadata.
+ * @param {string | null} site - The site identifier, used for directory and naming conventions.
+ * @param {string | null} siteMaxDepth - The maximum depth of the site, useful for data filtering.
+ * @param {any[]} paramCodes - List of parameter codes for filtering or specific processing needs.
+ *
+ * @returns {Promise<void>} Resolves when all files have been processed, updating the state accordingly.
  */
 export const qualify = async (
   setDailyMeans: React.Dispatch<React.SetStateAction<DailyMean[] | null>>,

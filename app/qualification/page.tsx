@@ -123,22 +123,25 @@ export default function QualificationPage() {
       const fetchData = async () => {
         const existingData = await loadFromFile("temp/importedItems.json");
 
-        // Call the qualify function
-        qualify(
-          setDailyMeans,
-          setProgress,
-          setNFiles,
-          existingData,
-          siteSelected,
-          siteMaxDepth ? JSON.parse(siteMaxDepth) : null,
-          paramCodes ? JSON.parse(paramCodes) : [{ "value": "1301", "label": "Température" }]
-        );
-        
-        // Check for the validity of the page
-        const date = sessionStorage.getItem("user_date") ?? "";
-        const qualifiedFiles = await getFiles(siteSelected, date, "qualified");
-        const isValid = (qualifiedFiles.length !== 0);
-        setPageValid(isValid);
+        // Check if the importedItems are empty
+        if (existingData.length !== 0) {
+          // Call the qualify function
+          await qualify(
+            setDailyMeans,
+            setProgress,
+            setNFiles,
+            existingData,
+            siteSelected,
+            siteMaxDepth ? JSON.parse(siteMaxDepth) : null,
+            paramCodes ? JSON.parse(paramCodes) : [{ "value": "1301", "label": "Température" }]
+          );
+          
+          // Check for the validity of the page
+          const date = sessionStorage.getItem("user_date") ?? "";
+          const qualifiedFiles = await getFiles(siteSelected, date, "qualified");
+          const isValid = (qualifiedFiles.length !== 0);
+          setPageValid(isValid);
+        }
       };
 
       // Call the fetchData function to load data asynchronously
@@ -167,7 +170,7 @@ export default function QualificationPage() {
                 </div>
               </div>
               <div className="text-center text-gray-600 pt-2">
-                {progress * nFiles / 100}/{nFiles} {progress * nFiles / 100 > 1 ? "fichiers contrôlés" : "fichier contrôlé"}
+                {Math.round(progress * nFiles / 100)}/{nFiles} {Math.round(progress * nFiles / 100) > 1 ? "fichiers contrôlés" : "fichier contrôlé"}
               </div>
             </div>
           </header>

@@ -6,34 +6,56 @@ import path from 'path';
 import { loadFromFile, removeFile } from './import/saveImportsLocally';
 
 /**
- * Retrieves the paths of `.txt` files in a specified directory for a given site and type.
+ * Retrieves the paths of `.txt` files from a specified directory based on the given site, date, and file type.
  * 
- * This function reads the contents of a directory based on the provided site name and type,
- * filters for files with a `.txt` extension, and returns an array of their absolute file paths.
+ * This function constructs the directory path using the provided `site` name, `date`, and `fileType`,
+ * then reads the directory contents, filters for files with a `.txt` extension, and returns an array 
+ * of their absolute paths.
+ * 
+ * ## Workflow:
+ * 1. **Path Construction**:
+ *    - The `site` name is formatted to replace spaces with underscores.
+ *    - The directory path is built using environment variables and the provided parameters.
+ * 2. **File Retrieval**:
+ *    - Reads all files in the target directory.
+ *    - Filters out only `.txt` files.
+ *    - Returns an array of absolute file paths.
+ * 3. **Error Handling**:
+ *    - If the directory does not exist (`ENOENT` error), an empty array is returned.
+ *    - Any other errors are logged, and an empty array is returned as a fallback.
  * 
  * @async
  * @function getFiles
  * 
- * @param {string} site - The name of the site to retrieve files for. This will be used to construct the directory path.
- * @param {string} date - The date of the deposit.
- * @param {string} fileType - The type of the files (e.g., `formatted` or `qualified`) to look for within the `temp/{site}` directory.
+ * @param {string} site - The name of the site, used to construct the directory path.
+ * @param {string} date - The date of deposit, which helps locate the correct directory.
+ * @param {string} fileType - The type of files to retrieve (e.g., `formatted`, `qualified`).
  * 
- * @returns {Promise<string[]>} A promise that resolves to an array of file paths that have the `.txt` extension.
+ * @returns {Promise<string[]>} A promise that resolves to an array of absolute `.txt` file paths.
  */
 export const getFiles = async (site: string, date: string, fileType: string): Promise<string[]> => {
-  // Retrieve the site and the date
-  const siteName = site.replace(/\s+/g, '_');
-
-  // Resolve the path for the directory where the formatted file will be stored
-  const directoryPath = path.resolve(process.env.DEPOSIT_DIR ?? "", siteName, date, fileType);
-
-  // Create the full file path by joining the directory path with the output filename
-  const files = await fs.promises.readdir(directoryPath);
-
-  // Filter the files that have the .txt extension
-  const txtFiles = files.filter(file => path.extname(file).toLowerCase() === '.txt').map(file => `${directoryPath}/${file}`);
-
-  return txtFiles;
+  try {
+    // Retrieve the site and the date
+    const siteName = site.replace(/\s+/g, '_');
+  
+    // Resolve the path for the directory where the formatted file will be stored
+    const directoryPath = path.resolve(process.env.DEPOSIT_DIR ?? "", siteName, date, fileType);
+  
+    // Create the full file path by joining the directory path with the output filename
+    const files = await fs.promises.readdir(directoryPath);
+  
+    // Filter the files that have the .txt extension
+    const txtFiles = files.filter(file => path.extname(file).toLowerCase() === '.txt').map(file => `${directoryPath}/${file}`);
+  
+    return txtFiles;
+  } catch (err: any) {
+    if (err.code === 'ENOENT') {
+      return [];
+    } else {
+      console.error('Error getting the files:', err);
+      return [];
+    }
+  }
 };
 
 /**

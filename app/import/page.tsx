@@ -231,18 +231,6 @@ export default function ImportPage() {
     // Save the imported items into a local file if the imported items changed
     if (importedItems.length !== 0) {
       saveToFile(importedItems, "temp/importedItems.json");
-    } else {
-      // Check for previously imported items
-      const resetImportedItems = async () => {
-        const existingData = await loadFromFile("temp/importedItems.json");
-
-        // Delete the local file if existing and if the imported items are removed by the user
-        if (existingData.length !== 0) {
-          removeFile("temp/importedItems.json");
-        }
-      };
-      resetImportedItems();
-
     }
   }, [importedItems]);
 
