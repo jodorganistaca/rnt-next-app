@@ -11,7 +11,7 @@ import { useRouter } from 'next/navigation';
 import { AddDeviceModal } from '../ui/campagne/addDeviceModal';
 import { redirectUser } from "../lib/redirect";
 import { SelectOption } from "@/types/campagne";
-import { ActionMeta, MultiValue } from 'react-select';
+import { MultiValue } from 'react-select';
 
 /**
  * CampagnePage Component
@@ -72,10 +72,9 @@ export default function CampagnePage() {
   const [selectedParameters, setSelectedParameters] = useState<MultiValue<SelectOption>>(parameters ? JSON.parse(parameters) : parameterOptions[0]);
   const [newDevice, setNewDevice] = useState<SelectOption>({ value: "no", label: "Non" });
   const [newDeviceCoordinates, setNewDeviceCoordinates] = useState<SelectOption>({ value: "yes", label: "Oui" });
-  const [isModalDeviceOpen, setIsModalDeviceOpen] = useState(false);
   const [selectedSupervisor, setSelectedSupervisor] = useState<SelectOption | null>(supervisor ? JSON.parse(supervisor) : null);
   const [selectedProducer, setSelectedProducer] = useState<SelectOption | null>(producer ? JSON.parse(producer) : null);
-  const [availableProducers, setAvailableProducers] = useState<any[]>([]);
+  const [availableProducers, setAvailableProducers] = useState<SelectOption[]>([]);
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [inputComments, setInputComments] = useState<string>(comments ? JSON.parse(comments) : "");
 
@@ -91,7 +90,7 @@ export default function CampagnePage() {
       value: producer.cd_int,
       label: `${producer.nom_int} (${producer.cd_int})`
     })));
-  }, [searchTerm]);
+  }, [searchTerm, producers]);
 
   // Update the validation boolean
   useEffect(() => {
@@ -102,12 +101,12 @@ export default function CampagnePage() {
       (selectedSupervisor && selectedProducer);
     // Transfer the validation to the main layout
     setPageValid(isValid);
-  }, [selectedStartDate, selectedEndDate, selectedStartHour, selectedEndHour, selectedSupervisor, selectedProducer]);
+  }, [selectedStartDate, selectedEndDate, selectedStartHour, selectedEndHour, selectedSupervisor, selectedProducer, setPageValid]);
 
   // Restrict the access of the page
     useEffect(() => {
       redirectUser(router);
-    }, []);
+    }, [router]);
 
   return (
     <div className="flex items-center justify-center">
@@ -122,7 +121,7 @@ export default function CampagnePage() {
             {/* Period of Start & End */}
             <div className="flex space-x-4">
               <div className="w-1/2">
-                <label htmlFor="start_date" className="block text-gray-700 font-medium">Début de la période d'acquisiton <span className="text-red-500">*</span></label>
+                <label htmlFor="start_date" className="block text-gray-700 font-medium">Début de la période d&apos;acquisiton <span className="text-red-500">*</span></label>
                 <input
                   required
                   id="start_date"
@@ -136,7 +135,7 @@ export default function CampagnePage() {
                 />
               </div>
               <div className="w-1/2">
-                <label htmlFor="end_date" className="block text-gray-700 font-medium">Fin de la période d'acquisiton <span className="text-red-500">*</span></label>
+                <label htmlFor="end_date" className="block text-gray-700 font-medium">Fin de la période d&apos;acquisiton <span className="text-red-500">*</span></label>
                 <input
                   required
                   id="end_date"
@@ -193,7 +192,7 @@ export default function CampagnePage() {
                 isMulti
                 options={parameterOptions}
                 value={selectedParameters}
-                onChange={(newValue: unknown, actionMeta: ActionMeta<unknown>) => {
+                onChange={(newValue: unknown) => {
                   const selected = newValue as MultiValue<SelectOption>; // Cast to MultiValue<SelectOption>
                   setSelectedParameters(selected);
                   sessionStorage.setItem("parametre_mesure", JSON.stringify(selected));
@@ -217,7 +216,7 @@ export default function CampagnePage() {
                   { value: "yes", label: "Oui" },
                   { value: "no", label: "Non" }
                 ]}
-                onChange={(newValue: unknown, actionMeta: ActionMeta<unknown>) => {
+                onChange={(newValue: unknown) => {
                   const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
                   setNewDevice(selected);
                 }}
@@ -236,7 +235,7 @@ export default function CampagnePage() {
                   { value: "yes", label: "Oui" },
                   { value: "no", label: "Non" }
                 ]}
-                onChange={(newValue: unknown, actionMeta: ActionMeta<unknown>) => {
+                onChange={(newValue: unknown) => {
                   const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
                   setNewDeviceCoordinates(selected);
                 }}
@@ -247,7 +246,7 @@ export default function CampagnePage() {
 
         {/* Device Used Coordinates */}
         {(newDevice.value === "yes" && newDeviceCoordinates.value === "no") &&
-          <AddDeviceModal setIsModalDeviceOpen={setIsModalDeviceOpen} setNewDeviceCoordinates={setNewDeviceCoordinates} />
+          <AddDeviceModal setNewDeviceCoordinates={setNewDeviceCoordinates} />
         }
 
         {/* Second Column - Data production */}
@@ -258,12 +257,12 @@ export default function CampagnePage() {
 
             {/* Supervisor */}
             <div>
-              <label htmlFor="select_supervisor" className="block text-gray-700 font-medium">Responsable de l'intervention <span className="text-red-500">*</span></label>
+              <label htmlFor="select_supervisor" className="block text-gray-700 font-medium">Responsable de l&apos;intervention <span className="text-red-500">*</span></label>
               <Select
                 id="select_supervisor"
                 className="mt-1 block w-full"
                 value={selectedSupervisor}
-                onChange={(newValue: unknown, actionMeta: ActionMeta<unknown>) => {
+                onChange={(newValue: unknown) => {
                   // Cast the newValue to SelectOption | null
                   const selected = newValue as SelectOption | null;
                   setSelectedSupervisor(selected);
@@ -298,7 +297,7 @@ export default function CampagnePage() {
                 id="select_producer"
                 className="mt-1 block w-full"
                 value={selectedProducer}
-                onChange={(newValue: unknown, actionMeta: ActionMeta<unknown>) => {
+                onChange={(newValue: unknown) => {
                   const selected = newValue as SelectOption | null;
                   setSelectedProducer(selected);
                   sessionStorage.setItem("producteur_mesure", JSON.stringify(selected));

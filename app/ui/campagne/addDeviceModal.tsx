@@ -17,7 +17,7 @@ import { LatLngExpression } from 'leaflet';
  * 
  * @returns JSX.Element - The rendered modal component for adding a new device.
  */
-export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setIsModalDeviceOpen, setNewDeviceCoordinates }) => {
+export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setNewDeviceCoordinates }) => {
 
     // State hooks for storing the input values
     const [showError, setShowError] = useState<boolean>(false);
@@ -68,7 +68,6 @@ export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setIsModalDevice
                     <button
                         onClick={() => {
                             setShowError(false);
-                            setIsModalDeviceOpen(false);
                             setNewDeviceCoordinates({ value: "yes", label: "Oui" })
                         }}
                         className="text-gray-400 text-xl hover:text-gray-600"
@@ -168,7 +167,6 @@ export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setIsModalDevice
                         onClick={() => {
                             if (newDeviceLatitude && newDeviceLongitude && newDeviceDepth) {
                                 setShowError(false);
-                                setIsModalDeviceOpen(false);
                                 sendEmail({
                                     email: "alexandre.vergnaud@inrae.fr",
                                     sendTo: "thermie-pe-aix@inrae.fr",

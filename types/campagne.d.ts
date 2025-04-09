@@ -20,7 +20,6 @@ export interface Producer {
  * @property {Function} setNewDeviceCoordinates - A function that updates the value of the associated dropdown.
  */
 export interface AddDeviceModalProps {
-    setIsModalDeviceOpen: (value: boolean) => void;
     setNewDeviceCoordinates: (value: any) => void;
 }
 
