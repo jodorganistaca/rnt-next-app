@@ -7,6 +7,7 @@ import { customSelectStyles } from '../customStyles';
 import { sendEmail } from "@/app/lib/mail";
 import MapComponentModal from '../mapComponentModal';
 import { LatLngExpression } from 'leaflet';
+import { SelectOption } from '@/types/globals';
 
 /**
  * `AddStationModal` is a React functional component that provides a form for adding a new station.
@@ -28,7 +29,7 @@ export const AddStationModal: React.FC<AddStationModalProps> = ({ sitePosition, 
   const [newStationLatitude, setNewStationLatitude] = useState<number | null>(Array.isArray(sitePosition) ? sitePosition[0] : null);
   const [newStationLongitude, setNewStationLongitude] = useState<number | null>(Array.isArray(sitePosition) ? sitePosition[1] : null);
   const [newStationDate, setNewStationDate] = useState<string>("");
-  const [newStationActivity, setNewStationActivity] = useState<any>({ value: "yes", label: "Oui" });
+  const [newStationActivity, setNewStationActivity] = useState<SelectOption>({ value: "yes", label: "Oui" });
   const [oldStationDate, setOldStationDate] = useState<string>("");
   const [newStationComments, setNewStationComments] = useState<string>("");
   const [newStationPosition, setNewStationPosition] = useState<LatLngExpression>(sitePosition);
@@ -195,7 +196,10 @@ export const AddStationModal: React.FC<AddStationModalProps> = ({ sitePosition, 
                   { value: "yes", label: "Oui" },
                   { value: "no", label: "Non" }
                 ]}
-                onChange={(selected: any) => setNewStationActivity(selected)}
+                onChange={(newValue: unknown) => {
+                  const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
+                  setNewStationActivity(selected);
+                }}
               />
             </div>
 

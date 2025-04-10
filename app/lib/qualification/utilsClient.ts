@@ -5,6 +5,7 @@ import { ImportTableRow } from "@/types/import";
 import { decodeBase64ToUTF8 } from "../import/utilsClient";
 import { base64ToBlob, saveComputedFile } from "../putDepositFiles";
 import { computeDailyMeans } from "./utilsServer";
+import { ParamCode } from "@/types/globals";
 
 /**
  * Processes and qualifies each `.txt` file by sending it to a server for validation.
@@ -40,7 +41,7 @@ import { computeDailyMeans } from "./utilsServer";
  * @param {ImportTableRow[]} existingData - List of imported `.txt` files, including their content and metadata.
  * @param {string | null} site - The site identifier, used for directory and naming conventions.
  * @param {string | null} siteMaxDepth - The maximum depth of the site, useful for data filtering.
- * @param {any[]} paramCodes - List of parameter codes for filtering or specific processing needs.
+ * @param {ParamCode[]} paramCodes - List of parameter codes for filtering or specific processing needs.
  *
  * @returns {Promise<void>} Resolves when all files have been processed, updating the state accordingly.
  */
@@ -51,7 +52,7 @@ export const qualify = async (
   existingData: ImportTableRow[],
   site: string | null,
   siteMaxDepth: string | null,
-  paramCodes: any[]
+  paramCodes: ParamCode[]
 ): Promise<void> => {
   return new Promise<void>(async (resolve, reject) => {
 
@@ -96,11 +97,11 @@ export const qualify = async (
         }
 
         // Structure the qualified content to compute the plot
-        const rawData: any[] = decodeBase64ToUTF8(result.content_qualified[0]).split('\n');
+        const rawData: string[] = decodeBase64ToUTF8(result.content_qualified[0]).split('\n');
         const headers = rawData[0].split(';');
         const data = rawData.slice(1).map(row => row.split(';'));
-        const structuredData = data.map((row: any) => {
-          return row.reduce((obj: any, value: any, index: number) => {
+        const structuredData = data.map((row: string[]) => {
+          return row.reduce((obj: Record<string, string>, value: string, index: number) => {
             const key = headers[index];
             obj[key] = value;
             return obj;
@@ -170,7 +171,7 @@ export const qualify = async (
  * @param {string} txtFile - The path to the `.txt` file to be sent for qualification.
  * @param {string | null} site - The name of the site for which the file is being processed.
  * @param {string | null} siteMaxDepth - The maximum depth of the site, which may be used to filter the data.
- * @param {any[]} paramCodes - A list of parameter codes used in the qualification process.
+ * @param {ParamCode[]} paramCodes - A list of parameter codes used in the qualification process.
  * 
  * @returns {Promise<Response | null>} A promise that resolves to the server's response or `null` if an error occurs during file processing.
  */
@@ -180,7 +181,7 @@ const qualifyAPI = async (
   profondeur: string,
   site: string | null,
   siteMaxDepth: string | null,
-  paramCodes: any[]
+  paramCodes: ParamCode[]
 ) => {
 
   // Create the file 

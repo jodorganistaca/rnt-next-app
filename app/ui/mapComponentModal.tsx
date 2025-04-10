@@ -23,81 +23,81 @@ import ReactDOMServer from 'react-dom/server';
  * @returns {JSX.Element} The rendered map with the marker, popup, and dynamic zoom and center actions.
  */
 const MapComponentModal: React.FC<MapComponentModalProps> = ({ position }: MapComponentModalProps) => {
-  
-    // Reference to the marker, which will be manipulated directly
-    const markerRef = useRef<L.Marker | null>(null);
 
-    // Custom GPS pin icon for the marker
-    const svgIcon = ReactDOMServer.renderToStaticMarkup(<MdLocationPin size={32} color="red" />);
-    const gpsPinIcon = new L.Icon({
-        iconUrl: 'data:image/svg+xml;base64,' + btoa(svgIcon),
-        iconSize: [32, 32],
-        iconAnchor: [16, 32],
-        popupAnchor: [0, -32],
-    });
+  // Reference to the marker, which will be manipulated directly
+  const markerRef = useRef<L.Marker | null>(null);
 
-    // Custom map actions to update the map based on changes in the position
-    const MapActions = () => {
+  // Custom GPS pin icon for the marker
+  const svgIcon = ReactDOMServer.renderToStaticMarkup(<MdLocationPin size={32} color="red" />);
+  const gpsPinIcon = new L.Icon({
+    iconUrl: 'data:image/svg+xml;base64,' + btoa(svgIcon),
+    iconSize: [32, 32],
+    iconAnchor: [16, 32],
+    popupAnchor: [0, -32],
+  });
 
-        // Get the map instance using the useMap hook
-        const map = useMap();
+  // Custom map actions to update the map based on changes in the position
+  const MapActions = () => {
 
-        useEffect(() => {
-        if (map) {
+    // Get the map instance using the useMap hook
+    const map = useMap();
 
-            // If a position is settled
-            if (position) {
+    useEffect(() => {
+      if (map) {
 
-                // Create a new marker at the specified position if not existing
-                if (!markerRef.current) {
-                    markerRef.current = L.marker(position, { icon: gpsPinIcon }).addTo(map);
-                } else {
-                    // If the marker already exists, update its position
-                    markerRef.current.setLatLng(position);
-                }
+        // If a position is settled
+        if (position) {
 
-                // Set the zoom level to 15 when a site is selected
-                map.setZoom(15);
+          // Create a new marker at the specified position if not existing
+          if (!markerRef.current) {
+            markerRef.current = L.marker(position, { icon: gpsPinIcon }).addTo(map);
+          } else {
+            // If the marker already exists, update its position
+            markerRef.current.setLatLng(position);
+          }
 
-                // Update the map's center to the new position
-                map.setView(position, map.getZoom());
-            } else {
-                // Remove the marker if it exists
-                if (markerRef.current) {
-                    map.removeLayer(markerRef.current);
-                    markerRef.current = null;
-                }
+          // Set the zoom level to 15 when a site is selected
+          map.setZoom(15);
 
-                // If no site is selected, set the zoom level to 5 (wide view)
-                map.setZoom(5);
+          // Update the map's center to the new position
+          map.setView(position, map.getZoom());
+        } else {
+          // Remove the marker if it exists
+          if (markerRef.current) {
+            map.removeLayer(markerRef.current);
+            markerRef.current = null;
+          }
 
-                // Update the map's center to the center of France
-                map.setView([46.227638, 2.213749], map.getZoom());
-            }
+          // If no site is selected, set the zoom level to 5 (wide view)
+          map.setZoom(5);
+
+          // Update the map's center to the center of France
+          map.setView([46.227638, 2.213749], map.getZoom());
         }
-        }, [map, position]);
+      }
+    }, [map]);
 
-        return null;
-    };
+    return null;
+  };
 
   return (
     <MapContainer
-        center={position ? position : [46.227638, 2.213749]}
-        style={{ width: '100%', height: '100%' }}
+      center={position ? position : [46.227638, 2.213749]}
+      style={{ width: '100%', height: '100%' }}
     >
-        {/* OpenStreetMap tile layer */}
-        <TileLayer
+      {/* OpenStreetMap tile layer */}
+      <TileLayer
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         attribution="&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors <br> <a href='https://www.flaticon.com/free-icons/gps' title='gps icons'>Gps icons created by Freepik - Flaticon</a>"
-        />
+      />
 
-        {/* Marker */}
-        {(position) && (
-            <Marker position={position} icon={gpsPinIcon}/>
-        )}
+      {/* Marker */}
+      {(position) && (
+        <Marker position={position} icon={gpsPinIcon} />
+      )}
 
-        {/* Use the custom map actions */}
-        <MapActions/>
+      {/* Use the custom map actions */}
+      <MapActions />
     </MapContainer>
   );
 };

@@ -37,22 +37,23 @@ export const getFiles = async (site: string, date: string, fileType: string): Pr
   try {
     // Retrieve the site and the date
     const siteName = site.replace(/\s+/g, '_');
-  
+
     // Resolve the path for the directory where the formatted file will be stored
     const directoryPath = path.resolve(process.env.DEPOSIT_DIR ?? "", siteName, date, fileType);
-  
+
     // Create the full file path by joining the directory path with the output filename
     const files = await fs.promises.readdir(directoryPath);
-  
+
     // Filter the files that have the .txt extension
     const txtFiles = files.filter(file => path.extname(file).toLowerCase() === '.txt').map(file => `${directoryPath}/${file}`);
-  
+
     return txtFiles;
-  } catch (err: any) {
-    if (err.code === 'ENOENT') {
+  } catch (err) {
+    const error = err as NodeJS.ErrnoException;
+    if (error.code === 'ENOENT') {
       return [];
     } else {
-      console.error('Error getting the files:', err);
+      console.error('Error getting the files:', error);
       return [];
     }
   }
@@ -114,6 +115,11 @@ export async function base64ToBlob(base64: string): Promise<Blob> {
       // Resolve the promise with the created Blob
       resolve(blob);
     } catch (err) {
+      if (err instanceof Error) {
+        console.error('base64ToBlob error:', err.message);
+      } else {
+        console.error('base64ToBlob error: Unknown error occurred');
+      }
       // Reject the promise if any error occurs
       reject(new Error('Invalid base64 string'));
     }

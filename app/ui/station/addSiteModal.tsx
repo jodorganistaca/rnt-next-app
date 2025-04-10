@@ -110,7 +110,7 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({ setIsModalSiteOpen }
                         {/* Name of the site */}
                         <div className='mb-6'>
                             <label htmlFor="name_new_site" className="block font-medium text-gray-700">
-                                Nom du plan d'eau (selon Carthage 2017) <span className="text-red-500">*</span>
+                                Nom du plan d&apos;eau (selon Carthage 2017) <span className="text-red-500">*</span>
                             </label>
                             <input
                                 type="text"
@@ -140,7 +140,7 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({ setIsModalSiteOpen }
                         {/* SANDRE code of the site */}
                         <div className='mb-6'>
                             <label htmlFor="sandre_new_site" className="block font-medium text-gray-700">
-                                Code Sandre du plan d'eau <span className="text-red-500">*</span>
+                                Code Sandre du plan d&apos;eau <span className="text-red-500">*</span>
                             </label>
                             <input
                                 type="text"

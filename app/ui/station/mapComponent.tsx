@@ -90,7 +90,7 @@ const MapComponent: React.FC<MapComponentProps> = ({ selectedStation, latitude, 
                 // Update the map's center to the new position.
                 map.setView(position, map.getZoom());
             }
-        }, [map, position, popupContent]);
+        }, [map]);
 
         return null;
     };

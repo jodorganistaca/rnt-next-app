@@ -32,7 +32,7 @@ const HighchartsTimeline: React.FC<HighchartsTimelineProps> = ({
     height
 }) => {
     // Initialize the series 
-    const series: any[] = [];
+    const series: Highcharts.SeriesScatterOptions[] = [];
 
     // Base Timeline (all data)
     series.push({

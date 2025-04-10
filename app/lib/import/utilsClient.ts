@@ -1,5 +1,6 @@
 
 // Imports
+import { ParamCode } from '@/types/globals';
 import { ImportTableRow, ReadTemperatureFileResponse, ErrorTypeMap } from '@/types/import';
 import { Bounce, toast } from 'react-toastify';
 
@@ -190,7 +191,7 @@ export const showToast = (
  * @param {string} endDate - The end date for the data to be parsed.
  * @param {string} startHour - The start hour for the data to be parsed.
  * @param {string} endHour - The end hour for the data to be parsed.
- * @param {any[]} paramCodes - An array of parameter codes to be included in the request for file parsing.
+ * @param {ParamCode[]} paramCodes - An array of parameter codes to be included in the request for file parsing.
  * 
  * @returns {Promise<void>} A Promise that resolves if the file is valid and rejects with an error type if invalid.
  *          Possible error types are: "type" (wrong file extension), "site" (incorrect site name in the file),
@@ -205,7 +206,7 @@ export const importAPI = async (
   endDate: string,
   startHour: string,
   endHour: string,
-  paramCodes: any[]
+  paramCodes: ParamCode[]
 ) => {
 
   return new Promise<void>(async (resolve, reject) => {

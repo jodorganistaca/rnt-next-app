@@ -38,3 +38,13 @@ interface SelectOption {
 interface LayoutContextType {
   setPageValid: (isValid: boolean) => void;
 }
+
+/**
+ * Represents a parameter code used in the CSV import process.
+ *
+ * @interface ParamCode
+ * @property {string} value - The value of the parameter code (e.g., sensor type or data identifier).
+ */
+interface ParamCode {
+  value: string;
+}

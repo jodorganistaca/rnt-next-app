@@ -17,6 +17,7 @@ import { redirectUser } from '../lib/redirect';
 import { loadFromFile, removeFile } from '../lib/import/saveImportsLocally';
 import { removeComputedFiles } from '../lib/putDepositFiles';
 import CircularProgress from '@mui/material/CircularProgress';
+import { SelectOption } from '@/types/globals';
 
 /**
  * Page component that renders a user interface for selecting a site and station,
@@ -59,8 +60,8 @@ export default function StationPage() {
   const [inputLatitude, setInputLatitude] = useState<number | null>(latitudeStation ? Number(latitudeStation) : null);
   const [inputLongitude, setInputLongitude] = useState<number | null>(longitudeStation ? Number(longitudeStation) : null);
   const [checkboxChecked, setCheckboxChecked] = useState<boolean>(false);
-  const [selectedSite, setSelectedSite] = useState<any>(site ? JSON.parse(site) : null);
-  const [selectedStation, setSelectedStation] = useState<any>(station ? JSON.parse(station) : null);
+  const [selectedSite, setSelectedSite] = useState<SelectOption | null>(site ? JSON.parse(site) : null);
+  const [selectedStation, setSelectedStation] = useState<SelectOption | null>(station ? JSON.parse(station) : null);
   const [selectedStartDatePoint, setSelectedStartDatePoint] = useState<string>(new_point_date ? new_point_date : (new Date()).toISOString().split('T')[0]);
   const [selectedEndDatePoint, setSelectedEndDatePoint] = useState<string>(old_point_date ? old_point_date : (new Date()).toISOString().split('T')[0]);
   const [selectedDepth, setSelectedDepth] = useState<number | null>(null);
@@ -85,11 +86,11 @@ export default function StationPage() {
     : "Aucune donnée";
 
   // Update the site value or add a new site
-  const handleSiteChange = (selected: any) => {
+  const handleSiteChange = (selected: SelectOption | null) => {
 
     // Set the constants values
     setSelectedSite(selected);
-    setSelectedStation("");
+    setSelectedStation(null);
     sessionStorage.setItem("site", selected ? JSON.stringify(selected) : "");
     sessionStorage.setItem("station", "");
 
@@ -102,7 +103,7 @@ export default function StationPage() {
   }
 
   // Update the station value or add a new station
-  const handleStationChange = (selected: any) => {
+  const handleStationChange = (selected: SelectOption | null) => {
 
     // Set the constants values
     setSelectedStation(selected);
@@ -155,7 +156,7 @@ export default function StationPage() {
       sessionStorage.removeItem("longitude_station");
       sessionStorage.removeItem("site_max_depth");
     }
-  }, [selectedSite]);
+  }, [selectedSite, sites]);
 
   // Update latitude and longitude when the selected station changes
   useEffect(() => {
@@ -210,7 +211,7 @@ export default function StationPage() {
         sessionStorage.removeItem("longitude_station");
       }
     }
-  }, [selectedStation]);
+  }, [selectedStation, selectedSite, sites, stations]);
 
   // Update the popup content whenever any value changes
   useEffect(() => {
@@ -241,8 +242,8 @@ export default function StationPage() {
       inputLatitude && inputLongitude;
 
     // Transfer the validation to the main layout
-    setPageValid(isValid);
-  }, [selectedStation, inputLatitude, inputLongitude]);
+    setPageValid(Boolean(isValid));
+  }, [selectedStation, inputLatitude, inputLongitude, setPageValid]);
 
   useEffect(() => {
     // Restrict the access of the page
@@ -272,7 +273,7 @@ export default function StationPage() {
       }
     };
     resetImportedItems();
-  }, [router]);
+  }, [router, pathname]);
 
   return (
     <div>
@@ -307,7 +308,10 @@ export default function StationPage() {
                   isClearable
                   value={(selectedSite && selectedSite.value === '') ? null : selectedSite}
                   isLoading={isLoading}
-                  onChange={handleSiteChange}
+                  onChange={(newValue: unknown) => {
+                    const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
+                    handleSiteChange(selected);
+                  }}
                   options={[
                     { value: '', label: 'Ajouter un site' },
                     ...sites.map(site => ({
@@ -342,7 +346,10 @@ export default function StationPage() {
                   isClearable
                   isSearchable
                   value={(selectedStation && selectedStation.value !== '') ? selectedStation : null}
-                  onChange={handleStationChange}
+                  onChange={(newValue: unknown) => {
+                    const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
+                    handleStationChange(selected);
+                  }}
                   options={filteredStations.length > 0 ? (
                     [{ value: '', label: 'Ajouter une station' },
                     ...filteredStations.map((station) => ({
@@ -557,7 +564,7 @@ export default function StationPage() {
               {isLoading ? 
               <div className="flex justify-center items-center h-full"><CircularProgress color="inherit" /></div> :
               <MapComponent
-                selectedStation={selectedStation}
+                selectedStation={selectedStation ? selectedStation : null}
                 latitude={inputLatitude}
                 longitude={inputLongitude}
                 position={position}

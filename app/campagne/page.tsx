@@ -276,7 +276,7 @@ export default function CampagnePage() {
                     onChange={(newValue: unknown) => {
                       const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
                       setNewDevice(selected);
-                    }}    
+                    }}
                   />
                 </div>
 

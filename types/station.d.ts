@@ -69,7 +69,7 @@ export interface LastStationDate {
  * @property {Site[]} sites - An array of all available sites to display on the map. Each site includes a unique code, name, and location (latitude and longitude).
  */
 export interface MapComponentProps {
-    selectedStation: { value: string, label: string };
+    selectedStation: SelectOption | null;
     latitude: number | null;
     longitude: number | null;
     position: LatLngExpression;
