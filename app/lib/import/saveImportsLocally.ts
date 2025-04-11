@@ -59,8 +59,12 @@ export const saveToFile = async (data: ImportTableRow[], filename: string): Prom
  * object includes a `code` and `message` property; otherwise, returns `false`.
  */
 function hasErrorCode(error: unknown): error is { code: string; message: string } {
-    return typeof error === 'object' && error !== null && 'code' in error && typeof (error as any).code === 'string';
-}
+    if (typeof error === 'object' && error !== null) {
+      const maybeError = error as Record<string, unknown>;
+      return typeof maybeError.code === 'string' && typeof maybeError.message === 'string';
+    }
+    return false;
+  }
 
 /**
  * Loads an array of `ImportTableRow` objects from a JSON file.

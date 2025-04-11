@@ -23,6 +23,9 @@ RUN corepack enable
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
+# Copy the .env file
+COPY .env .env
+
 # Build the Next.js application (typescript supported)
 RUN pnpm build
 

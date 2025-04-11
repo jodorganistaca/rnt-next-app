@@ -1,16 +1,12 @@
 // Imports
 import React, { useEffect, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MapComponentProps } from '@/types/station';
 import { MdLocationPin } from "react-icons/md";
 import { IoPin } from "react-icons/io5";
 import ReactDOMServer from 'react-dom/server';
-let L: typeof import('leaflet');
-
-if (typeof window !== 'undefined') {
-  L = require('leaflet');
-}
 
 /**
  * MapComponent renders a Leaflet map with a marker and its popup.
