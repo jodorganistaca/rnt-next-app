@@ -10,7 +10,7 @@ import { Pool } from 'pg';
  * @returns {Pool} - A PostgreSQL connection pool instance configured with the appropriate credentials.
  */
 export function getPool(dbName: string): Pool {
-    const isPlando = dbName === 'plando';
+    const isPlando = dbName === 'bd_plando';
 
     return new Pool({
         host: process.env.DB_HOST,
