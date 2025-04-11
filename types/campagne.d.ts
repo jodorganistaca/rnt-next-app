@@ -15,7 +15,6 @@ export interface Producer {
  * Props for the AddDeviceModal.
  * 
  * @interface AddDeviceModalProps
- * @property {Function} setIsModalDeviceOpen - A function that sets the visibility of the modal. 
  * It takes a boolean value indicating whether the modal should be open (true) or closed (false).
  * @property {Function} setNewDeviceCoordinates - A function that updates the value of the associated dropdown.
  */

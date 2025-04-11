@@ -74,7 +74,7 @@ export default function AccueilPage() {
 
     // Transfer the validation to the main layout
     setPageValid(isValid);
-  }, [setPageValid]);  // Add setPageValid to the dependencies array
+  }, [setPageValid]); 
 
   // Update the user informations validation
   useEffect(() => {

@@ -207,9 +207,11 @@ export const handleInputChange = (
         // If it's a react-select change (SelectOption), use e.value
         setEditedRow({ ...editedRow, [key]: e.value });
 
+        // Open a modal for the sensor model creation 
         if (setIsModalOpen && e.value === "") {
             setIsModalOpen(true);
         }
+    // Edit the deviation test checkbox value
     } else if (key === 'testDeviation' && 'target' in e) {
         // Check if it's an HTMLInputElement (checkbox)
         if (e.target instanceof HTMLInputElement && e.target.type === 'checkbox') {

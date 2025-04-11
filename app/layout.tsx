@@ -12,7 +12,7 @@ import { LayoutContextType } from '@/types/globals';
 
 // Default value for the context (fallback value)
 const defaultLayoutContext: LayoutContextType = {
-  setPageValid: () => {}, // No-op function as fallback
+  setPageValid: () => {},
 };
 
 // Context creation with the default value

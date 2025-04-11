@@ -11,7 +11,6 @@ import { LatLngExpression } from 'leaflet';
  * and the depth of the device. When the form is completed, an email is sent with the provided details.
  * 
  * @param {object} props - Component properties
- * @param {function} props.setIsModalSiteOpen - A function to control the visibility of the modal. 
  * This function is called with a boolean value indicating whether the modal should be open or closed.
  * @param {function} props.setNewDeviceCoordinates - A function to control the value of the coordinates choice in the Campagne page.
  * 

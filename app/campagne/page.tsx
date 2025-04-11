@@ -103,11 +103,15 @@ export default function CampagnePage() {
 
   // Update the validation boolean
   useEffect(() => {
-    // Check if all required fields are filled
-    const isValid = !!(selectedStartDate && selectedEndDate && selectedStartHour && selectedEndHour && selectedParameters && selectedParameters.length > 0 && selectedSupervisor && selectedProducer);
-  
+    const isValid = (selectedStartDate && selectedStartDate !== "") &&
+      (selectedEndDate && selectedEndDate !== "") &&
+      (selectedStartHour && selectedStartHour !== "") &&
+      (selectedEndHour && selectedEndHour !== "") &&
+      (selectedParameters && selectedParameters.length !== 0) &&
+      (selectedSupervisor && selectedProducer);
+
     // Transfer the validation to the main layout
-    setPageValid(isValid);
+    setPageValid(Boolean(isValid));
   }, [
     selectedStartDate,
     selectedEndDate,

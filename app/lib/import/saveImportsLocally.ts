@@ -6,6 +6,12 @@ import { ImportTableRow } from '@/types/import';
 
 /**
  * Custom error type for errors with a code property (typically for file system errors in Node.js).
+ * 
+ * @class FileError
+ * @extends {Error}
+ * 
+ * @param {string} message - The error message to describe the error.
+ * @param {string} [code] - Optional error code (e.g., 'ENOENT') related to file system errors.
  */
 class FileError extends Error {
     code?: string;
@@ -41,6 +47,22 @@ export const saveToFile = async (data: ImportTableRow[], filename: string): Prom
 };
 
 /**
+ * Type guard function that checks whether the provided error object
+ * includes a `code` and `message` property, typically seen in Node.js errors
+ * such as those thrown by the `fs` module (e.g., ENOENT).
+ *
+ * This function ensures type safety when accessing error properties by
+ * narrowing the type from `unknown` to a more specific structure.
+ *
+ * @param {unknown} error - The error object to be checked.
+ * @returns {error is { code: string; message: string }} - Returns `true` if the error
+ * object includes a `code` and `message` property; otherwise, returns `false`.
+ */
+function hasErrorCode(error: unknown): error is { code: string; message: string } {
+    return typeof error === 'object' && error !== null && 'code' in error && typeof (error as any).code === 'string';
+}
+
+/**
  * Loads an array of `ImportTableRow` objects from a JSON file.
  * 
  * @param {string} filename - The name of the file to read data from.
@@ -53,9 +75,9 @@ export const loadFromFile = async (filename: string): Promise<ImportTableRow[]> 
         return JSON.parse(fileData) as ImportTableRow[];
     } catch (err: unknown) {
         // Type narrowing to check if it's a Node.js FileError
-        if (err instanceof FileError && err.code === 'ENOENT') {
+        if (hasErrorCode(err) && err.code === 'ENOENT') {
             return [];
-        } else if (err instanceof Error) {
+        }  else if (err instanceof Error) {
             console.error('Error reading the temp session file:', err.message);
         } else {
             console.error('Unknown error occurred while reading the file:', err);
