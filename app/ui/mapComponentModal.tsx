@@ -8,21 +8,17 @@ import { MdLocationPin } from "react-icons/md";
 import ReactDOMServer from 'react-dom/server';
 
 /**
- * `MapComponentModal` is a React functional component that renders a Leaflet map. It displays a marker 
- * at a specified geographic location, centers the map on that position, and adjusts the zoom level.
- * If a location is provided, a custom GPS pin marker is placed on the map, and the map will zoom in 
- * to the selected site. If no position is provided, the map will display a default view centered 
- * on France with a lower zoom level.
- * 
+ * `MapComponentModal` is a React component that renders a Leaflet map centered on a given geographic location.
+ * If `mapLatitude` and `mapLongitude` are provided, it displays a custom marker at that location and zooms in.
+ * Otherwise, it defaults to showing a zoomed-out view centered on France.
+ *
  * @component
- * @param {MapComponentModalProps} props - The props object for the MapComponentModal.
- * @param {LatLngExpression} props.position - The latitude and longitude for the marker's position.
- *   If `position` is provided, the map will center on that location and place a marker there.
- *   If not provided, the map will be centered on France with a zoom level of 5.
- * 
- * @returns {JSX.Element} The rendered map with the marker, popup, and dynamic zoom and center actions.
+ * @param {MapComponentModalProps} props - Component props.
+ * @param {number | null} props.mapLatitude - The latitude to center the map and place the marker. If null, no marker is shown.
+ * @param {number | null} props.mapLongitude - The longitude to center the map and place the marker. If null, no marker is shown.
+ * @returns {JSX.Element} A Leaflet map with optional marker and automatic zoom and centering behavior.
  */
-const MapComponentModal: React.FC<MapComponentModalProps> = ({ position }: MapComponentModalProps) => {
+const MapComponentModal: React.FC<MapComponentModalProps> = ({ mapLatitude, mapLongitude }: MapComponentModalProps) => {
 
   // Reference to the marker, which will be manipulated directly
   const markerRef = useRef<L.Marker | null>(null);
@@ -46,21 +42,21 @@ const MapComponentModal: React.FC<MapComponentModalProps> = ({ position }: MapCo
       if (map) {
 
         // If a position is settled
-        if (position) {
+        if (mapLatitude && mapLongitude) {
 
           // Create a new marker at the specified position if not existing
           if (!markerRef.current) {
-            markerRef.current = L.marker(position, { icon: gpsPinIcon }).addTo(map);
+            markerRef.current = L.marker([mapLatitude,mapLongitude], { icon: gpsPinIcon }).addTo(map);
           } else {
             // If the marker already exists, update its position
-            markerRef.current.setLatLng(position);
+            markerRef.current.setLatLng([mapLatitude,mapLongitude]);
           }
 
           // Set the zoom level to 15 when a site is selected
           map.setZoom(15);
 
           // Update the map's center to the new position
-          map.setView(position, map.getZoom());
+          map.setView([mapLatitude,mapLongitude], map.getZoom());
         } else {
           // Remove the marker if it exists
           if (markerRef.current) {
@@ -82,7 +78,7 @@ const MapComponentModal: React.FC<MapComponentModalProps> = ({ position }: MapCo
 
   return (
     <MapContainer
-      center={position ? position : [46.227638, 2.213749]}
+      center={(mapLatitude && mapLongitude) ? [mapLatitude,mapLongitude] : [46.227638, 2.213749]}
       style={{ width: '100%', height: '100%' }}
     >
       {/* OpenStreetMap tile layer */}
@@ -92,8 +88,8 @@ const MapComponentModal: React.FC<MapComponentModalProps> = ({ position }: MapCo
       />
 
       {/* Marker */}
-      {(position) && (
-        <Marker position={position} icon={gpsPinIcon} />
+      {(mapLatitude && mapLongitude) && (
+        <Marker position={[mapLatitude,mapLongitude]} icon={gpsPinIcon} />
       )}
 
       {/* Use the custom map actions */}

@@ -5,8 +5,7 @@ const Select = dynamic(() => import('react-select'), { ssr: false });
 import { AddStationModalProps } from "@/types/import";
 import { customSelectStyles } from '../customStyles';
 import { sendEmail } from "@/app/lib/mail";
-import MapComponentModal from '../mapComponentModal';
-import { LatLngExpression } from 'leaflet';
+const MapComponentModal = dynamic(() => import('@/app/ui/mapComponentModal'), { ssr: false });
 import { SelectOption } from '@/types/globals';
 
 /**
@@ -32,7 +31,6 @@ export const AddStationModal: React.FC<AddStationModalProps> = ({ sitePosition, 
   const [newStationActivity, setNewStationActivity] = useState<SelectOption>({ value: "yes", label: "Oui" });
   const [oldStationDate, setOldStationDate] = useState<string>("");
   const [newStationComments, setNewStationComments] = useState<string>("");
-  const [newStationPosition, setNewStationPosition] = useState<LatLngExpression>(sitePosition);
 
   /**
    * Generates the email template to be sent upon successful form submission.
@@ -124,15 +122,6 @@ export const AddStationModal: React.FC<AddStationModalProps> = ({ sitePosition, 
 
                   // Update the displayed latitude
                   setNewStationLatitude(newLatitude);
-
-                  // Update the latitude position of the marker
-                  if (newLatitude && newStationLongitude) {
-                    if (Array.isArray(newStationPosition)) {
-                      setNewStationPosition([newLatitude, newStationPosition[1]]);
-                    }
-                  } else {
-                    setNewStationPosition(sitePosition);
-                  }
                 }}
               />
             </div>
@@ -157,15 +146,6 @@ export const AddStationModal: React.FC<AddStationModalProps> = ({ sitePosition, 
 
                   // Update the displayed longitude
                   setNewStationLongitude(newLongitude);
-
-                  // Update the longitude position of the marker
-                  if (newStationLatitude && newLongitude) {
-                    if (Array.isArray(newStationPosition)) {
-                      setNewStationPosition([newStationPosition[0], newLongitude]);
-                    }
-                  } else {
-                    setNewStationPosition(sitePosition);
-                  }
                 }}
               />
             </div>
@@ -232,7 +212,7 @@ export const AddStationModal: React.FC<AddStationModalProps> = ({ sitePosition, 
 
           {/* Map for the latitude and longitude selection */}
           <div className='w-2/3 sticky pb-4'>
-            <MapComponentModal position={newStationPosition} />
+            <MapComponentModal mapLatitude={newStationLatitude} mapLongitude={newStationLongitude} />
           </div>
 
         </div>

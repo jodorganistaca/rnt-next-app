@@ -18,31 +18,31 @@ import { Producer } from '@/types/campagne';
  *   - `isLoading`: A boolean representing the loading state.
  */
 const useFetchData = () => {
-    // State hooks to store fetched data
-    const [producers, setProducers] = useState<Producer[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+  // State hooks to store fetched data
+  const [producers, setProducers] = useState<Producer[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-    useEffect(() => {
-        // Function to fetch data from the APIs
-        const fetchAPIs = async () => {
-        try {
-            // Fetching producers data
-            const producersResponse = await fetch('/api/campagnes');
-            const producersData: Producer[] = await producersResponse.json();
-            setProducers(producersData);
+  useEffect(() => {
+    // Function to fetch data from the APIs
+    const fetchAPIs = async () => {
+      try {
+        // Fetching producers data
+        const producersResponse = await fetch('/api/campagnes');
+        const producersData: Producer[] = await producersResponse.json();
+        setProducers(producersData);
 
-            // Unset loading state
-            setIsLoading(false);
-        } catch (error) {
-            console.error("Error fetching data:", error);
-        }
-        };
-        
-        // Trigger the fetching of data on mount
-        fetchAPIs();
-    }, []);
+        // Unset loading state
+        setIsLoading(false);
+      } catch (error) {
+        console.error("Error fetching data:", error);
+      }
+    };
 
-    return { producers, isLoading };
+    // Trigger the fetching of data on mount
+    fetchAPIs();
+  }, []);
+
+  return { producers, isLoading };
 };
 
 export default useFetchData;

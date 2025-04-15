@@ -76,5 +76,12 @@ export default function RootLayout({
 
 // Context access hook
 export const useLayout = () => {
-  return useContext(LayoutContext);
+  const context = useContext(LayoutContext);
+  // Add fallback to prevent breaking in pages like /_not-found
+  if (!context) {
+    console.warn("useLayout called outside LayoutContext. Returning fallback.");
+    return { setPageValid: () => {} };
+  }
+
+  return context;
 };

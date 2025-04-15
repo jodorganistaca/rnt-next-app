@@ -17,20 +17,19 @@ import ReactDOMServer from 'react-dom/server';
  * @param {MapComponentProps} props - The props for the MapComponent.
  * @returns JSX.Element - A Leaflet map containing the marker, popup, and map actions.
  */
-const MapComponent: React.FC<MapComponentProps> = ({ selectedStation, latitude, longitude, position, popupContent, sites }: MapComponentProps) => {
+const MapComponent: React.FC<MapComponentProps> = ({ selectedStation, latitude, longitude, mapLatitude, mapLongitude, popupContent, sites }: MapComponentProps) => {
 
   // Reference to the marker, which will be manipulated directly.
   const markerRef = useRef<L.Marker | null>(null);
-
   // Custom GPS pin icon for the marker of the sites.
   const svgIconSite = ReactDOMServer.renderToStaticMarkup(<MdLocationPin size={32} color="red" />);
   const gpsPinIconSite = new L.Icon({
-    iconUrl: 'data:image/svg+xml;base64,' + btoa(svgIconSite),
-    iconSize: [32, 32],
-    iconAnchor: [16, 32],
-    popupAnchor: [0, -32],
+      iconUrl: 'data:image/svg+xml;base64,' + btoa(svgIconSite),
+      iconSize: [32, 32],
+      iconAnchor: [16, 32],
+      popupAnchor: [0, -32],
   });
-
+    
   // Custom GPS pin icon for the marker of the stations.
   const svgIconStation = ReactDOMServer.renderToStaticMarkup(<IoPin size={32} color="red" />);
   const gpsPinIconStation = new L.Icon({
@@ -55,10 +54,10 @@ const MapComponent: React.FC<MapComponentProps> = ({ selectedStation, latitude, 
           if (selectedStation) {
             // Create a new marker at the specified position if not existing.
             if (!markerRef.current) {
-              markerRef.current = L.marker(position, { icon: gpsPinIconStation }).addTo(map);
+              markerRef.current = L.marker([mapLatitude,mapLongitude], { icon: gpsPinIconStation }).addTo(map);
             } else {
               // If the marker already exists, update its position.
-              markerRef.current.setLatLng(position);
+              markerRef.current.setLatLng([mapLatitude,mapLongitude]);
             }
 
             // Bind the popup content to the marker and open it.
@@ -88,7 +87,7 @@ const MapComponent: React.FC<MapComponentProps> = ({ selectedStation, latitude, 
         }
 
         // Update the map's center to the new position.
-        map.setView(position, map.getZoom());
+        map.setView([mapLatitude,mapLongitude], map.getZoom());
       }
     }, [map]);
 
@@ -97,7 +96,7 @@ const MapComponent: React.FC<MapComponentProps> = ({ selectedStation, latitude, 
 
   return (
     <MapContainer
-      center={position}
+      center={[mapLatitude,mapLongitude]}
       style={{ width: '100%', height: '100%' }}
     >
       {/* OpenStreetMap tile layer */}
@@ -124,7 +123,7 @@ const MapComponent: React.FC<MapComponentProps> = ({ selectedStation, latitude, 
 
       {/* Marker with popup */}
       {(selectedStation && latitude && longitude) && (
-        <Marker position={position} icon={gpsPinIconStation}>
+        <Marker position={[mapLatitude,mapLongitude]} icon={gpsPinIconStation}>
           <Popup>
             <div dangerouslySetInnerHTML={{ __html: popupContent }} />
           </Popup>
@@ -134,6 +133,7 @@ const MapComponent: React.FC<MapComponentProps> = ({ selectedStation, latitude, 
       {/* Use the custom map actions */}
       <MapActions />
     </MapContainer>
+    // <div/>
   );
 };
 

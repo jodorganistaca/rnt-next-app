@@ -40,6 +40,16 @@ export default function CampagnePage() {
   const router = useRouter();
   const pathname = usePathname();
 
+  // Initialize the session parameters
+  const [selectedStartDate, setSelectedStartDate] = useState<string | null>(null);
+  const [selectedEndDate, setSelectedEndDate] = useState<string | null>(null);
+  const [selectedStartHour, setSelectedStartHour] = useState<string | null>(null);
+  const [selectedEndHour, setSelectedEndHour] = useState<string | null>(null);
+  const [selectedSupervisor, setSelectedSupervisor] = useState<SelectOption | null>(null);
+  const [selectedProducer, setSelectedProducer] = useState<SelectOption | null>(null);
+  const [selectedParameters, setSelectedParameters] = useState<MultiValue<SelectOption> | null>(null);
+  const [inputComments, setInputComments] = useState<string | null>(null);
+
   // Fetch producers data using the custom hook
   const { producers, isLoading } = useFetchData() || [];
 
@@ -59,70 +69,16 @@ export default function CampagnePage() {
     { value: 'yes', label: 'Oui, elles sont disponibles pour tous' },
     { value: 'no', label: 'Non, il faut contacter le fournisseur pour les obtenir' },
   ], []);
-
-  // Get the site & station if existing in the session storage
-  const startDate = sessionStorage.getItem("jour_debut_mesure");
-  const endDate = sessionStorage.getItem("jour_fin_mesure");
-  const startHour = sessionStorage.getItem("heure_debut_mesure");
-  const endHour = sessionStorage.getItem("heure_fin_mesure");
-  const supervisor = sessionStorage.getItem("responsable_intervention");
-  const producer = sessionStorage.getItem("producteur_mesure");
-  const parameters = sessionStorage.getItem("parametre_mesure");
-  const dataAccess = sessionStorage.getItem("acces_donnees");
-  const comments = sessionStorage.getItem("commentaire_station");
-
+  
   // Dynamic state variables to manage selected values and filtered producers
-  const [selectedStartDate, setSelectedStartDate] = useState<string>(startDate ? startDate : "");
-  const [selectedEndDate, setSelectedEndDate] = useState<string>(endDate ? endDate : "");
-  const [selectedStartHour, setSelectedStartHour] = useState<string>(startHour ? startHour : "");
-  const [selectedEndHour, setSelectedEndHour] = useState<string>(endHour ? endHour : "");
-  const [selectedParameters, setSelectedParameters] = useState<MultiValue<SelectOption>>(parameters ? JSON.parse(parameters) : parameterOptions[0]);
   const [newDevice, setNewDevice] = useState<SelectOption>({ value: "no", label: "Non" });
   const [newDeviceCoordinates, setNewDeviceCoordinates] = useState<SelectOption>({ value: "yes", label: "Oui" });
-  const [selectedSupervisor, setSelectedSupervisor] = useState<SelectOption | null>(supervisor ? JSON.parse(supervisor) : null);
-  const [selectedProducer, setSelectedProducer] = useState<SelectOption | null>(producer ? JSON.parse(producer) : null);
   const [availableProducers, setAvailableProducers] = useState<SelectOption[]>([]);
   const [searchTerm, setSearchTerm] = useState<string>("");
-  const [selectedAccess, setSelectedAccess] = useState<SelectOption>(dataAccess ? JSON.parse(dataAccess) : accessOptions[0]);
-  const [inputComments, setInputComments] = useState<string>(comments ? comments : "");
+  const [selectedAccess, setSelectedAccess] = useState<SelectOption>({ value: "yes", label: "Oui, elles sont disponibles pour tous" });
   const [loadPage, setLoadPage] = useState(true);
-
-  // Update available producers based on the user's search input
-  useEffect(() => {
-    // Filter producers by the search term entered by the user
-    const filteredProducers = producers.filter((producer) =>
-      producer.nom_int.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-
-    // Map filtered producers to options suitable for the Select component
-    setAvailableProducers(filteredProducers.map(producer => ({
-      value: producer.cd_int,
-      label: `${producer.nom_int} (${producer.cd_int})`
-    })));
-  }, [searchTerm, producers]);
-
-  // Update the validation boolean
-  useEffect(() => {
-    const isValid = (selectedStartDate && selectedStartDate !== "") &&
-      (selectedEndDate && selectedEndDate !== "") &&
-      (selectedStartHour && selectedStartHour !== "") &&
-      (selectedEndHour && selectedEndHour !== "") &&
-      (selectedParameters && selectedParameters.length !== 0) &&
-      (selectedSupervisor && selectedProducer);
-
-    // Transfer the validation to the main layout
-    setPageValid(Boolean(isValid));
-  }, [
-    selectedStartDate,
-    selectedEndDate,
-    selectedStartHour,
-    selectedEndHour,
-    selectedParameters,
-    selectedSupervisor,
-    selectedProducer,
-    setPageValid,
-  ]);
-
+  
+  // Initialize the page
   useEffect(() => {
     // Restrict the access of the page
     async function checkAccess() {
@@ -130,6 +86,24 @@ export default function CampagnePage() {
       setLoadPage(false);
     }
     checkAccess();
+
+    // Retrieve the session parameters otherwise
+    if (typeof window !== "undefined") {
+      setSelectedStartDate(sessionStorage.getItem("jour_debut_mesure"));
+      setSelectedEndDate(sessionStorage.getItem("jour_fin_mesure"));
+      setSelectedStartHour(sessionStorage.getItem("heure_debut_mesure"));
+      setSelectedEndHour(sessionStorage.getItem("heure_fin_mesure"));
+      setInputComments(sessionStorage.getItem("commentaire_station"));
+
+      const supervisor = sessionStorage.getItem("responsable_intervention");
+      if (supervisor) setSelectedSupervisor(JSON.parse(supervisor));
+  
+      const producer = sessionStorage.getItem("producteur_mesure");
+      if (producer) setSelectedProducer(JSON.parse(producer));
+  
+      const parameters = sessionStorage.getItem("parametre_mesure");
+      if (parameters) setSelectedParameters(JSON.parse(parameters));
+    }
 
     // Check for previously imported items if the user went back from the import step
     const resetImportedItems = async () => {
@@ -157,6 +131,35 @@ export default function CampagnePage() {
     sessionStorage.setItem("acces_donnees", JSON.stringify(accessOptions[0]));
   }, [router, accessOptions, parameterOptions, pathname]);
 
+  // Update available producers based on the user's search input
+  useEffect(() => {
+    // Filter producers by the search term entered by the user
+    const filteredProducers = producers.filter((producer) =>
+      producer.nom_int.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    // Map filtered producers to options suitable for the Select component
+    setAvailableProducers(filteredProducers.map(producer => ({
+      value: producer.cd_int,
+      label: `${producer.nom_int} (${producer.cd_int})`
+    })));
+  }, [searchTerm, producers]);
+
+  // Update the validation boolean
+  useEffect(() => {
+    const isValid = (selectedStartDate && selectedStartDate !== "") &&
+      (selectedEndDate && selectedEndDate !== "") &&
+      (selectedStartHour && selectedStartHour !== "") &&
+      (selectedEndHour && selectedEndHour !== "") &&
+      (selectedParameters && selectedParameters.length !== 0) &&
+      (selectedSupervisor && selectedProducer);
+
+    // Transfer the validation to the main layout
+    setPageValid(Boolean(isValid));
+  }, [
+    selectedStartDate, selectedEndDate, selectedStartHour, selectedEndHour, selectedParameters, selectedSupervisor, selectedProducer, setPageValid,
+  ]);
+
   return (
     <div>
       {loadPage ?
@@ -179,7 +182,7 @@ export default function CampagnePage() {
                       id="start_date"
                       type="date"
                       className={`mt-1 w-full p-2 border-2 rounded-md ${selectedStartDate ? `border-gray-300` : `border-red-500`}`}
-                      value={selectedStartDate}
+                      value={selectedStartDate ? selectedStartDate : ""}
                       onChange={(e) => {
                         setSelectedStartDate(e.target.value);
                         sessionStorage.setItem("jour_debut_mesure", e.target.value);
@@ -193,7 +196,7 @@ export default function CampagnePage() {
                       id="end_date"
                       type="date"
                       className={`mt-1 w-full p-2 border-2 rounded-md ${selectedEndDate ? `border-gray-300` : `border-red-500`}`}
-                      value={selectedEndDate}
+                      value={selectedEndDate ? selectedEndDate : ""}
                       onChange={(e) => {
                         setSelectedEndDate(e.target.value);
                         sessionStorage.setItem("jour_fin_mesure", e.target.value);
@@ -211,7 +214,7 @@ export default function CampagnePage() {
                       id="start_hour"
                       type="time"
                       className={`mt-1 w-full p-2 border-2 rounded-md ${selectedStartHour ? `border-gray-300` : `border-red-500`}`}
-                      value={selectedStartHour}
+                      value={selectedStartHour ? selectedStartHour : ""}
                       onChange={(e) => {
                         setSelectedStartHour(e.target.value);
                         sessionStorage.setItem("heure_debut_mesure", e.target.value);
@@ -225,7 +228,7 @@ export default function CampagnePage() {
                       id="end_hour"
                       type="time"
                       className={`mt-1 w-full p-2 border-2 rounded-md ${selectedEndHour ? `border-gray-300` : `border-red-500`}`}
-                      value={selectedEndHour}
+                      value={selectedEndHour ? selectedEndHour : ""}
                       onChange={(e) => {
                         setSelectedEndHour(e.target.value);
                         sessionStorage.setItem("heure_fin_mesure", e.target.value);
@@ -246,7 +249,7 @@ export default function CampagnePage() {
                     isMulti
                     options={parameterOptions}
                     value={selectedParameters}
-                    styles={selectedParameters.length !== 0 ? customSelectStyles : {
+                    styles={selectedParameters && selectedParameters.length !== 0 ? customSelectStyles : {
                       ...customSelectStyles,
                       control: (provided) => ({
                         ...provided,
@@ -411,7 +414,7 @@ export default function CampagnePage() {
                     id="comments_station"
                     className="mt-1 block w-full p-2 border rounded-md h-24 resize-none"
                     placeholder="Saisissez vos éventuelles remarques ici..."
-                    value={inputComments}
+                    value={inputComments ? inputComments : ""}
                     onChange={(e) => {
                       setInputComments(e.target.value);
                       sessionStorage.setItem("commentaire_station", e.target.value);
