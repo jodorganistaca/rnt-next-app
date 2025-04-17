@@ -3,6 +3,7 @@
 // Imports 
 import fs from 'fs/promises';
 import { ImportTableRow } from '@/types/import';
+import path from 'path';
 
 /**
  * Custom error type for errors with a code property (typically for file system errors in Node.js).
@@ -32,8 +33,9 @@ class FileError extends Error {
  */
 export const saveToFile = async (data: ImportTableRow[], filename: string): Promise<void> => {
     try {
+        const filePath = path.resolve(process.env.DEPOSIT_DIR ?? "", filename);
         // Attempt to write the file
-        await fs.writeFile(filename, JSON.stringify(data, null, 2), 'utf-8');
+        await fs.writeFile(filePath, JSON.stringify(data, null, 2), 'utf-8');
     } catch (err: unknown) {
         // Type narrowing to check if it's a Node.js FileError
         if (err instanceof FileError) {

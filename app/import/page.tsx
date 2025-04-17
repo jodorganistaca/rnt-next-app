@@ -235,7 +235,7 @@ export default function ImportPage() {
 
     // Save the imported items into a local file if the imported items changed
     if (importedItems.length !== 0) {
-      saveToFile(importedItems, "temp/importedItems.json");
+      saveToFile(importedItems, "importedItems.json");
     }
   }, [importedItems, setPageValid]);
 
