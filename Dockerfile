@@ -26,6 +26,9 @@ COPY . .
 # Copy the .env file
 COPY .env .env
 
+# Copy content folder
+COPY content /app/content
+
 # Build the Next.js application (typescript supported)
 RUN pnpm build
 

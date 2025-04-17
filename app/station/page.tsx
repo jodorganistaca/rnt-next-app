@@ -113,7 +113,7 @@ export default function StationPage() {
 
     // Check for previously imported items if the user went back from the import step
     const resetImportedItems = async () => {
-      const existingData = await loadFromFile("temp/importedItems.json");
+      const existingData = await loadFromFile("importedItems.json");
 
       // Remove the different files if existing
       if (existingData.length !== 0) {
@@ -127,7 +127,7 @@ export default function StationPage() {
         })
 
         // Remove the local file afterwards
-        await removeFile("temp/importedItems.json");
+        await removeFile("importedItems.json");
       }
     };
     resetImportedItems();

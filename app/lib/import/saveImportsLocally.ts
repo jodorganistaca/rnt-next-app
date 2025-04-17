@@ -76,8 +76,9 @@ function hasErrorCode(error: unknown): error is { code: string; message: string 
  */
 export const loadFromFile = async (filename: string): Promise<ImportTableRow[]> => {
     try {
+        const filePath = path.resolve(process.env.DEPOSIT_DIR ?? "", filename);
         // Attempt to read the file
-        const fileData = await fs.readFile(filename, 'utf-8');
+        const fileData = await fs.readFile(filePath, 'utf-8');
         return JSON.parse(fileData) as ImportTableRow[];
     } catch (err: unknown) {
         // Type narrowing to check if it's a Node.js FileError
@@ -101,8 +102,9 @@ export const loadFromFile = async (filename: string): Promise<ImportTableRow[]> 
  */
 export const removeFile = async (filename: string): Promise<void | null> => {
     try {
+        const filePath = path.resolve(process.env.DEPOSIT_DIR ?? "", filename);
         // Attempt to delete the file
-        await fs.unlink(filename);
+        await fs.unlink(filePath);
     } catch (err: unknown) {
         // Type narrowing to check if it's a Node.js Error
         if (err instanceof FileError && err.code === 'ENOENT') {

@@ -121,7 +121,7 @@ export default function QualificationPage() {
 
       // Fetch the qualified data
       const fetchData = async () => {
-        const existingData = await loadFromFile("temp/importedItems.json");
+        const existingData = await loadFromFile("importedItems.json");
 
         // Check if the importedItems are empty
         if (existingData.length !== 0) {

@@ -141,7 +141,7 @@ export default function ImportPage() {
   
     // Check for previously imported items
     const loadSavedData = async () => {
-      const existingData = await loadFromFile("temp/importedItems.json");
+      const existingData = await loadFromFile("importedItems.json");
   
       // Set imported items if existing
       if (existingData.length !== 0) {
