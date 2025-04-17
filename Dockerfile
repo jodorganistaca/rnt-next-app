@@ -26,9 +26,6 @@ COPY . .
 # Copy the .env file
 COPY .env .env
 
-# Copy content folder
-COPY content /app/content
-
 # Build the Next.js application (typescript supported)
 RUN pnpm build
 
@@ -43,10 +40,10 @@ ENV NODE_ENV=production
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
-COPY --from=builder /app/public ./public
-
 # Automatically leverage output traces to reduce image size
 # https://nextjs.org/docs/advanced-features/output-file-tracing
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/content ./content
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 

@@ -4,6 +4,7 @@
 import { ImportTableRow } from '@/types/import';
 import fs from 'fs';
 import { loadFromFile } from '../import/saveImportsLocally';
+import path from 'path';
 
 /**
  * Generates a report by processing session data and generating necessary assets.
@@ -35,9 +36,10 @@ export const computeReport = async (sessionData: { [key: string]: string }) => {
     // Get the imported items
     const importedItems = await loadFromFile("importedItems.json");
     const itemTable = generateFileTable(importedItems);
-
+    
     // Read the MDX file for the report 
-    let mdxContent = fs.readFileSync("content/report.mdx", "utf-8");
+    const reportPath = path.resolve(process.cwd(), "content", "report.mdx");
+    let mdxContent = fs.readFileSync(reportPath, "utf-8");
 
     // Dynamic variables to replace in the MDX content
     const reportValues: Record<string, string | number | Record<string, string | number>> = {

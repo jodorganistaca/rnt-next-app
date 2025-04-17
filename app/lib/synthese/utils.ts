@@ -122,7 +122,7 @@ export const resetUserSession = async () => {
   sessionStorage.clear();
 
   // Remove the local file afterwards
-  await removeFile("temp/importedItems.json");
+  await removeFile("importedItems.json");
 }
 
 
