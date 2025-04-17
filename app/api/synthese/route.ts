@@ -29,7 +29,12 @@ export async function POST(req: Request): Promise<NextResponse> {
     const htmlContent = await marked(markdown);
 
     // Render the PDF with puppetteer
-    const browser = await puppeteer.launch();
+    const isProduction = process.env.NODE_ENV === "production";
+
+    const browser = await puppeteer.launch({
+      executablePath: isProduction ? '/usr/bin/chromium-browser' : undefined,
+      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    });
     const page = await browser.newPage();
 
     // Set the PDF width, height and content

@@ -36,6 +36,17 @@ WORKDIR /app
 # Set environment variable for production
 ENV NODE_ENV=production
 
+# Add Chromium + required dependencies
+RUN apk add --no-cache \
+  chromium \
+  nss \
+  freetype \
+  freetype-dev \
+  harfbuzz \
+  ca-certificates \
+  ttf-freefont \
+  && rm -rf /var/cache/*
+
 # Create a non-root user for security
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
