@@ -43,7 +43,7 @@ export async function POST(req: Request): Promise<NextResponse> {
       headless: true,
       timeout: 90000,
       protocolTimeout: 120000,
-      // dumpio: true, //For debug
+      dumpio: false,
     })
     
     const page = await browser.newPage();
