@@ -5,7 +5,6 @@ import CircularProgress, {
 } from '@mui/material/CircularProgress';
 import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
-import { oswald, roboto } from '../fonts';
 
 // Source : https://mui.com/material-ui/react-progress/?srsltid=AfmBOooL-Ydh4BKacJuLa6Vi8BZtQNBjdtLMlyr_aGYGDi26QQkVDJxZ
 export function CircularProgressWithLabel(

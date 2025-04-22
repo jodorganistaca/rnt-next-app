@@ -8,9 +8,15 @@ import Stepper from './ui/stepper';
 import Pagination from './ui/pagination';
 import Header from './ui/header';
 import { createContext, useContext } from 'react';
+import { LayoutContextType } from '@/types/globals';
 
-// Context creation
-const LayoutContext = createContext<any>(null);
+// Default value for the context (fallback value)
+const defaultLayoutContext: LayoutContextType = {
+  setPageValid: () => {},
+};
+
+// Context creation with the default value
+const LayoutContext = createContext<LayoutContextType>(defaultLayoutContext);
 
 /**
  * RootLayout component that defines the general layout structure for the app.
@@ -63,13 +69,19 @@ export default function RootLayout({
             </div>
           </main>
         </body>
-
       </html>
     </LayoutContext.Provider>
   );
 }
 
-//Context access hook
+// Context access hook
 export const useLayout = () => {
-  return useContext(LayoutContext);
+  const context = useContext(LayoutContext);
+  // Add fallback to prevent breaking in pages like /_not-found
+  if (!context) {
+    console.warn("useLayout called outside LayoutContext. Returning fallback.");
+    return { setPageValid: () => {} };
+  }
+
+  return context;
 };

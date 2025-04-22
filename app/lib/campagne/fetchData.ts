@@ -5,7 +5,7 @@ import { Producer } from '@/types/campagne';
 /**
  * Custom hook for fetching data from the API related to producers.
  * 
- * This hook handles the fetching the following dataset:
+ * This hook handles fetching the following dataset:
  * - Producer: Retrieves information about data producers from the `/api/campagnes` endpoint.
  * 
  * The fetched data is stored in local state variables using the `useState` hook, 
@@ -17,32 +17,32 @@ import { Producer } from '@/types/campagne';
  *   - `producers`: An array of producers data.
  *   - `isLoading`: A boolean representing the loading state.
  */
-const fetchData = () => {
-    // State hooks to store fetched data
-    const [producers, setProducers] = useState<Producer[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+const useFetchData = () => {
+  // State hooks to store fetched data
+  const [producers, setProducers] = useState<Producer[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-    useEffect(() => {
-        // Function to fetch data from the APIs
-        const fetchAPIs = async () => {
-        try {
-            // Fetching producers data
-            const producersResponse = await fetch('/api/campagnes');
-            const producersData: Producer[] = await producersResponse.json();
-            setProducers(producersData);
+  useEffect(() => {
+    // Function to fetch data from the APIs
+    const fetchAPIs = async () => {
+      try {
+        // Fetching producers data
+        const producersResponse = await fetch('/api/campagnes');
+        const producersData: Producer[] = await producersResponse.json();
+        setProducers(producersData);
 
-            // Unset loading state
-            setIsLoading(false);
-        } catch (error) {
-            console.error("Error fetching data:", error);
-        }
-        };
-        
-        // Trigger the fetching of data on mount
-        fetchAPIs();
-    }, []);
+        // Unset loading state
+        setIsLoading(false);
+      } catch (error) {
+        console.error("Error fetching data:", error);
+      }
+    };
 
-    return { producers, isLoading };
+    // Trigger the fetching of data on mount
+    fetchAPIs();
+  }, []);
+
+  return { producers, isLoading };
 };
 
-export default fetchData;
+export default useFetchData;

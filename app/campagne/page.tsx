@@ -1,8 +1,8 @@
 'use client'
 
 // Imports
-import fetchData from "@/app/lib/campagne/fetchData";
-import { useState, useEffect } from 'react';
+import useFetchData from "@/app/lib/campagne/fetchData";
+import { useState, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 const Select = dynamic(() => import('react-select'), { ssr: false });
 import { customSelectStyles } from "../ui/customStyles";
@@ -10,9 +10,11 @@ import { useLayout } from '../layout';
 import { useRouter, usePathname } from 'next/navigation';
 import { AddDeviceModal } from '../ui/campagne/addDeviceModal';
 import { redirectUser } from "../lib/redirect";
+import { MultiValue } from 'react-select';
 import { loadFromFile, removeFile } from "../lib/import/saveImportsLocally";
 import { removeComputedFiles } from "../lib/putDepositFiles";
 import CircularProgress from '@mui/material/CircularProgress';
+import { SelectOption } from "@/types/globals";
 
 /**
  * CampagnePage Component
@@ -38,80 +40,45 @@ export default function CampagnePage() {
   const router = useRouter();
   const pathname = usePathname();
 
+  // Initialize the session parameters
+  const [selectedStartDate, setSelectedStartDate] = useState<string | null>(null);
+  const [selectedEndDate, setSelectedEndDate] = useState<string | null>(null);
+  const [selectedStartHour, setSelectedStartHour] = useState<string | null>(null);
+  const [selectedEndHour, setSelectedEndHour] = useState<string | null>(null);
+  const [selectedSupervisor, setSelectedSupervisor] = useState<SelectOption | null>(null);
+  const [selectedProducer, setSelectedProducer] = useState<SelectOption | null>(null);
+  const [selectedParameters, setSelectedParameters] = useState<MultiValue<SelectOption> | null>(null);
+  const [inputComments, setInputComments] = useState<string | null>(null);
+
   // Fetch producers data using the custom hook
-  const { producers, isLoading } = fetchData() || [];
+  const { producers, isLoading } = useFetchData() || [];
 
   // Initialize constants for the layout: number of visible producers, dropdown options for parameters and access
   const numberProducers = 20;
-  const parameterOptions = [
+  // Memoize the options arrays to prevent re-calculation on every render
+  const parameterOptions = useMemo(() => [
     { value: '1301', label: 'Température' },
     { value: '7520', label: 'Pression' },
     { value: '1311', label: 'Oxygène dissous' },
     { value: '1312', label: 'Taux de saturation en oxygène' },
     { value: '9079', label: 'Intensité lumineuse' },
     { value: '0000', label: 'Conductivité' }
-  ];
-  const accessOptions = [
+  ], []);
+
+  const accessOptions = useMemo(() => [
     { value: 'yes', label: 'Oui, elles sont disponibles pour tous' },
     { value: 'no', label: 'Non, il faut contacter le fournisseur pour les obtenir' },
-  ];
-
-  // Get the site & station if existing in the session storage
-  const startDate = sessionStorage.getItem("jour_debut_mesure");
-  const endDate = sessionStorage.getItem("jour_fin_mesure");
-  const startHour = sessionStorage.getItem("heure_debut_mesure");
-  const endHour = sessionStorage.getItem("heure_fin_mesure");
-  const supervisor = sessionStorage.getItem("responsable_intervention");
-  const producer = sessionStorage.getItem("producteur_mesure");
-  const parameters = sessionStorage.getItem("parametre_mesure");
-  const dataAccess = sessionStorage.getItem("acces_donnees");
-  const comments = sessionStorage.getItem("commentaire_station");
-
+  ], []);
+  
   // Dynamic state variables to manage selected values and filtered producers
-  const [selectedStartDate, setSelectedStartDate] = useState<string>(startDate ? startDate : "");
-  const [selectedEndDate, setSelectedEndDate] = useState<string>(endDate ? endDate : "");
-  const [selectedStartHour, setSelectedStartHour] = useState<string>(startHour ? startHour : "");
-  const [selectedEndHour, setSelectedEndHour] = useState<string>(endHour ? endHour : "");
-  const [selectedParameters, setSelectedParameters] = useState<any>(parameters ? JSON.parse(parameters) : parameterOptions[0]);
-  const [newDevice, setNewDevice] = useState<any>({ value: "no", label: "Non" });
-  const [newDeviceCoordinates, setNewDeviceCoordinates] = useState<any>({ value: "yes", label: "Oui" });
-  const [isModalDeviceOpen, setIsModalDeviceOpen] = useState(false);
-  const [selectedSupervisor, setSelectedSupervisor] = useState<any>(supervisor ? JSON.parse(supervisor) : null);
-  const [selectedProducer, setSelectedProducer] = useState<any>(producer ? JSON.parse(producer) : null);
-  const [availableProducers, setAvailableProducers] = useState<any[]>([]);
+  const [newDevice, setNewDevice] = useState<SelectOption>({ value: "no", label: "Non" });
+  const [newDeviceCoordinates, setNewDeviceCoordinates] = useState<SelectOption>({ value: "yes", label: "Oui" });
+  const [availableProducers, setAvailableProducers] = useState<SelectOption[]>([]);
   const [searchTerm, setSearchTerm] = useState<string>("");
-  const [selectedAccess, setSelectedAccess] = useState<any>(dataAccess ? JSON.parse(dataAccess) : accessOptions[0]);
-  const [inputComments, setInputComments] = useState<string>(comments ? comments : "");
+  const [selectedAccess, setSelectedAccess] = useState<SelectOption>({ value: "yes", label: "Oui, elles sont disponibles pour tous" });
   const [loadPage, setLoadPage] = useState(true);
-
-  // Update available producers based on the user's search input
-  useEffect(() => {
-    // Filter producers by the search term entered by the user
-    const filteredProducers = producers.filter((producer) =>
-      producer.nom_int.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-
-    // Map filtered producers to options suitable for the Select component
-    setAvailableProducers(filteredProducers.map(producer => ({
-      value: producer.cd_int,
-      label: `${producer.nom_int} (${producer.cd_int})`
-    })));
-  }, [searchTerm]);
-
-  // Update the validation boolean
-  useEffect(() => {
-    const isValid = (selectedStartDate && selectedStartDate !== "") &&
-      (selectedEndDate && selectedEndDate !== "") &&
-      (selectedStartHour && selectedStartHour !== "") &&
-      (selectedEndHour && selectedEndHour !== "") &&
-      (selectedParameters && selectedParameters.length !== 0) &&
-      (selectedSupervisor && selectedProducer);
-
-    // Transfer the validation to the main layout
-    setPageValid(isValid);
-  }, [selectedStartDate, selectedEndDate, selectedStartHour, selectedEndHour, selectedParameters, selectedSupervisor, selectedProducer]);
-
-
+  
+  // Initialize the page
   useEffect(() => {
     // Restrict the access of the page
     async function checkAccess() {
@@ -120,9 +87,27 @@ export default function CampagnePage() {
     }
     checkAccess();
 
+    // Retrieve the session parameters otherwise
+    if (typeof window !== "undefined") {
+      setSelectedStartDate(sessionStorage.getItem("jour_debut_mesure"));
+      setSelectedEndDate(sessionStorage.getItem("jour_fin_mesure"));
+      setSelectedStartHour(sessionStorage.getItem("heure_debut_mesure"));
+      setSelectedEndHour(sessionStorage.getItem("heure_fin_mesure"));
+      setInputComments(sessionStorage.getItem("commentaire_station"));
+
+      const supervisor = sessionStorage.getItem("responsable_intervention");
+      if (supervisor) setSelectedSupervisor(JSON.parse(supervisor));
+  
+      const producer = sessionStorage.getItem("producteur_mesure");
+      if (producer) setSelectedProducer(JSON.parse(producer));
+  
+      const parameters = sessionStorage.getItem("parametre_mesure");
+      if (parameters) setSelectedParameters(JSON.parse(parameters));
+    }
+
     // Check for previously imported items if the user went back from the import step
     const resetImportedItems = async () => {
-      const existingData = await loadFromFile("temp/importedItems.json");
+      const existingData = await loadFromFile("importedItems.json");
 
       // Remove the different files if existing
       if (existingData.length !== 0) {
@@ -136,7 +121,7 @@ export default function CampagnePage() {
         })
 
         // Remove the local file afterwards
-        await removeFile("temp/importedItems.json");
+        await removeFile("importedItems.json");
       }
     };
     resetImportedItems();
@@ -144,7 +129,36 @@ export default function CampagnePage() {
     // Initialize the parameters in the sessionStorage by default
     sessionStorage.setItem("parametre_mesure", JSON.stringify([parameterOptions[0]]));
     sessionStorage.setItem("acces_donnees", JSON.stringify(accessOptions[0]));
-  }, [router]);
+  }, [router, accessOptions, parameterOptions, pathname]);
+
+  // Update available producers based on the user's search input
+  useEffect(() => {
+    // Filter producers by the search term entered by the user
+    const filteredProducers = producers.filter((producer) =>
+      producer.nom_int.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    // Map filtered producers to options suitable for the Select component
+    setAvailableProducers(filteredProducers.map(producer => ({
+      value: producer.cd_int,
+      label: `${producer.nom_int} (${producer.cd_int})`
+    })));
+  }, [searchTerm, producers]);
+
+  // Update the validation boolean
+  useEffect(() => {
+    const isValid = (selectedStartDate && selectedStartDate !== "") &&
+      (selectedEndDate && selectedEndDate !== "") &&
+      (selectedStartHour && selectedStartHour !== "") &&
+      (selectedEndHour && selectedEndHour !== "") &&
+      (selectedParameters && selectedParameters.length !== 0) &&
+      (selectedSupervisor && selectedProducer);
+
+    // Transfer the validation to the main layout
+    setPageValid(Boolean(isValid));
+  }, [
+    selectedStartDate, selectedEndDate, selectedStartHour, selectedEndHour, selectedParameters, selectedSupervisor, selectedProducer, setPageValid,
+  ]);
 
   return (
     <div>
@@ -162,13 +176,13 @@ export default function CampagnePage() {
                 {/* Period of Start & End */}
                 <div className="flex space-x-4">
                   <div className="w-1/2">
-                    <label htmlFor="start_date" className="block text-gray-700 font-medium">Début de la période d'acquisiton <span className="text-red-500">*</span></label>
+                    <label htmlFor="start_date" className="block text-gray-700 font-medium">Début de la période d&apos;acquisiton <span className="text-red-500">*</span></label>
                     <input
                       required
                       id="start_date"
                       type="date"
                       className={`mt-1 w-full p-2 border-2 rounded-md ${selectedStartDate ? `border-gray-300` : `border-red-500`}`}
-                      value={selectedStartDate}
+                      value={selectedStartDate ? selectedStartDate : ""}
                       onChange={(e) => {
                         setSelectedStartDate(e.target.value);
                         sessionStorage.setItem("jour_debut_mesure", e.target.value);
@@ -176,13 +190,13 @@ export default function CampagnePage() {
                     />
                   </div>
                   <div className="w-1/2">
-                    <label htmlFor="end_date" className="block text-gray-700 font-medium">Fin de la période d'acquisiton <span className="text-red-500">*</span></label>
+                    <label htmlFor="end_date" className="block text-gray-700 font-medium">Fin de la période d&apos;acquisiton <span className="text-red-500">*</span></label>
                     <input
                       required
                       id="end_date"
                       type="date"
                       className={`mt-1 w-full p-2 border-2 rounded-md ${selectedEndDate ? `border-gray-300` : `border-red-500`}`}
-                      value={selectedEndDate}
+                      value={selectedEndDate ? selectedEndDate : ""}
                       onChange={(e) => {
                         setSelectedEndDate(e.target.value);
                         sessionStorage.setItem("jour_fin_mesure", e.target.value);
@@ -200,7 +214,7 @@ export default function CampagnePage() {
                       id="start_hour"
                       type="time"
                       className={`mt-1 w-full p-2 border-2 rounded-md ${selectedStartHour ? `border-gray-300` : `border-red-500`}`}
-                      value={selectedStartHour}
+                      value={selectedStartHour ? selectedStartHour : ""}
                       onChange={(e) => {
                         setSelectedStartHour(e.target.value);
                         sessionStorage.setItem("heure_debut_mesure", e.target.value);
@@ -214,7 +228,7 @@ export default function CampagnePage() {
                       id="end_hour"
                       type="time"
                       className={`mt-1 w-full p-2 border-2 rounded-md ${selectedEndHour ? `border-gray-300` : `border-red-500`}`}
-                      value={selectedEndHour}
+                      value={selectedEndHour ? selectedEndHour : ""}
                       onChange={(e) => {
                         setSelectedEndHour(e.target.value);
                         sessionStorage.setItem("heure_fin_mesure", e.target.value);
@@ -235,7 +249,7 @@ export default function CampagnePage() {
                     isMulti
                     options={parameterOptions}
                     value={selectedParameters}
-                    styles={selectedParameters.length !== 0 ? customSelectStyles : {
+                    styles={selectedParameters && selectedParameters.length !== 0 ? customSelectStyles : {
                       ...customSelectStyles,
                       control: (provided) => ({
                         ...provided,
@@ -243,10 +257,11 @@ export default function CampagnePage() {
                         borderWidth: 2
                       }),
                     }}
-                    onChange={(e) => {
-                      setSelectedParameters(e);
-                      sessionStorage.setItem("parametre_mesure", JSON.stringify(e));
-                    }}
+                    onChange={(newValue: unknown) => {
+                      const selected = newValue as MultiValue<SelectOption>; // Cast to MultiValue<SelectOption>
+                      setSelectedParameters(selected);
+                      sessionStorage.setItem("parametre_mesure", JSON.stringify(selected));
+                    }}     
                     placeholder="Sélectionner un ou plusieurs paramètre(s)..."
                     isClearable
                     isSearchable
@@ -265,7 +280,10 @@ export default function CampagnePage() {
                       { value: "yes", label: "Oui" },
                       { value: "no", label: "Non" }
                     ]}
-                    onChange={(e) => setNewDevice(e)}
+                    onChange={(newValue: unknown) => {
+                      const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
+                      setNewDevice(selected);
+                    }}
                   />
                 </div>
 
@@ -281,7 +299,10 @@ export default function CampagnePage() {
                       { value: "yes", label: "Oui" },
                       { value: "no", label: "Non" }
                     ]}
-                    onChange={(e) => setNewDeviceCoordinates(e)}
+                    onChange={(newValue: unknown) => {
+                      const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
+                      setNewDeviceCoordinates(selected);
+                    }}    
                   />
                 </div>}
               </div>
@@ -289,7 +310,7 @@ export default function CampagnePage() {
 
             {/* Device Used Coordinates */}
             {(newDevice.value === "yes" && newDeviceCoordinates.value === "no") &&
-              <AddDeviceModal setIsModalDeviceOpen={setIsModalDeviceOpen} setNewDeviceCoordinates={setNewDeviceCoordinates} />
+              <AddDeviceModal setNewDeviceCoordinates={setNewDeviceCoordinates} />
             }
 
             {/* Second Column - Data production */}
@@ -300,15 +321,17 @@ export default function CampagnePage() {
 
                 {/* Supervisor */}
                 <div>
-                  <label htmlFor="select_supervisor" className="block text-gray-700 font-medium">Responsable de l'intervention <span className="text-red-500">*</span></label>
+                  <label htmlFor="select_supervisor" className="block text-gray-700 font-medium">Responsable de l&apos;intervention <span className="text-red-500">*</span></label>
                   <Select
                     id="select_supervisor"
                     className="mt-1 block w-full"
                     value={selectedSupervisor}
-                    onChange={(selected) => {
+                    onChange={(newValue: unknown) => {
+                      // Cast the newValue to SelectOption | null
+                      const selected = newValue as SelectOption | null;
                       setSelectedSupervisor(selected);
                       sessionStorage.setItem("responsable_intervention", JSON.stringify(selected));
-                    }}
+                    }}    
                     isLoading={isLoading}
                     placeholder="Rechercher un responsable..."
                     styles={selectedSupervisor ? customSelectStyles : {
@@ -339,7 +362,8 @@ export default function CampagnePage() {
                     id="select_producer"
                     className="mt-1 block w-full"
                     value={selectedProducer}
-                    onChange={(selected) => {
+                    onChange={(newValue: unknown) => {
+                      const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
                       setSelectedProducer(selected);
                       sessionStorage.setItem("producteur_mesure", JSON.stringify(selected));
                     }}
@@ -375,9 +399,10 @@ export default function CampagnePage() {
                     value={selectedAccess}
                     options={accessOptions}
                     styles={customSelectStyles}
-                    onChange={(selected) => {
+                    onChange={(newValue: unknown) => {
+                      const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
                       setSelectedAccess(selected);
-                      sessionStorage.setItem("acces_donnees", JSON.stringify(selected))
+                      sessionStorage.setItem("acces_donnees", JSON.stringify(selected));
                     }}
                   />
                 </div>
@@ -389,7 +414,7 @@ export default function CampagnePage() {
                     id="comments_station"
                     className="mt-1 block w-full p-2 border rounded-md h-24 resize-none"
                     placeholder="Saisissez vos éventuelles remarques ici..."
-                    value={inputComments}
+                    value={inputComments ? inputComments : ""}
                     onChange={(e) => {
                       setInputComments(e.target.value);
                       sessionStorage.setItem("commentaire_station", e.target.value);
@@ -399,8 +424,6 @@ export default function CampagnePage() {
 
               </div>
             </div>
-
-
           </div>
         </div>
       }

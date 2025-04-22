@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 const Select = dynamic(() => import('react-select'), { ssr: false });
 import { sendEmail } from "@/app/lib/mail";
 import { customSelectStyles } from "../customStyles";
-import { Unit, Method } from "@/types/import";
+import { SelectOption } from "@/types/globals";
 
 /**
  * `AddSensorModal` is a React functional component that provides a modal interface for adding a new sensor. 
@@ -24,9 +24,9 @@ export const AddSensorModal: React.FC<AddSensorModalProps> = ({ setIsModalSensor
     const [showError, setShowError] = useState<boolean>(false);
     const [sensorManufacturer, setSensorManufacturer] = useState<string>("");
     const [sensorModel, setSensorModel] = useState<string>("");
-    const [sensorUnit, setSensorUnit] = useState<any>(null);
+    const [sensorUnit, setSensorUnit] = useState<SelectOption | null>(null);
     const [materialComments, setMaterialComments] = useState<string | null>(null);
-    const [sensorMethod, setSensorMethod] = useState<any>(null);
+    const [sensorMethod, setSensorMethod] = useState<SelectOption | null>(null);
     const [sensorPrecision, setSensorPrecision] = useState<string>("");
     const [materialPrecisionComments, setMaterialPrecisionComments] = useState<string | null>(null);
 
@@ -153,7 +153,10 @@ export const AddSensorModal: React.FC<AddSensorModalProps> = ({ setIsModalSensor
                             isSearchable
                             value={sensorUnit ? sensorUnit : null}
                             isLoading={isLoading}
-                            onChange={(e : any) => setSensorUnit(e)}
+                            onChange={(newValue: unknown) => {
+                                const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
+                                setSensorUnit(selected);
+                            }}
                             options={units.length !== 0 ? 
                                 units.map(unit => ({
                                     value: unit.cd_urf,
@@ -198,7 +201,10 @@ export const AddSensorModal: React.FC<AddSensorModalProps> = ({ setIsModalSensor
                             isSearchable
                             value={sensorMethod ? sensorMethod : null}
                             isLoading={isLoading}
-                            onChange={(e : any) => setSensorMethod(e)}
+                            onChange={(newValue: unknown) => {
+                                const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
+                                setSensorMethod(selected);
+                            }}
                             options={methods.length !== 0 ?
                                 methods.map(method => ({
                                     value: method.cd_met,

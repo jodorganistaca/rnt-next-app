@@ -21,71 +21,71 @@ import { Site, SiteThermie, Station, LastStationDate } from '@/types/station';
  *   - `dates`: An array of last station date data.
  *   - `isLoading`: A boolean representing the loading state.
  */
-const fetchData = () => {
-    // State hooks to store fetched data
-    const [sites, setSites] = useState<Site[]>([]);
-    const [stations, setStations] = useState<Station[]>([]);
-    const [dates, setDates] = useState<LastStationDate[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+const useFetchData = () => {
+  // State hooks to store fetched data
+  const [sites, setSites] = useState<Site[]>([]);
+  const [stations, setStations] = useState<Station[]>([]);
+  const [dates, setDates] = useState<LastStationDate[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-    useEffect(() => {
-        // Function to fetch data from the APIs
-        const fetchAPIs = async () => {
-            try {
-                // Fetching site data from plando
-                const sitesResponse = await fetch('/api/stations');
-                if (!sitesResponse.ok) {
-                    throw `${sitesResponse.statusText}`;
-                }
-                const sitesData: Site[] = await sitesResponse.json();
+  useEffect(() => {
+    // Function to fetch data from the APIs
+    const fetchAPIs = async () => {
+      try {
+        // Fetching site data from plando
+        const sitesResponse = await fetch('/api/stations');
+        if (!sitesResponse.ok) {
+          throw `${sitesResponse.statusText}`;
+        }
+        const sitesData: Site[] = await sitesResponse.json();
 
-                // Fetching site data from thermie
-                const sitesThermieResponse = await fetch('/api/stations?db=thermie&type=site');
-                if (!sitesThermieResponse.ok) {
-                    throw `${sitesThermieResponse.statusText}`;
-                }
-                const sitesThermieData: SiteThermie[] = await sitesThermieResponse.json();
+        // Fetching site data from thermie
+        const sitesThermieResponse = await fetch('/api/stations?db=thermie&type=site');
+        if (!sitesThermieResponse.ok) {
+          throw `${sitesThermieResponse.statusText}`;
+        }
+        const sitesThermieData: SiteThermie[] = await sitesThermieResponse.json();
 
-                // Create the union between the two databases for the sites
-                sitesThermieData.forEach((site) => {
-                    sitesData.push({
-                        code_lac: site.cd_entite_hydro,
-                        nom_lac: site.nom_entite_hydro,
-                        lat_pla: null, 
-                        long_pla: null,
-                        prof_max_pla: null
-                    })
-                });
-                setSites(sitesData);
+        // Create the union between the two databases for the sites
+        sitesThermieData.forEach((site) => {
+          sitesData.push({
+            code_lac: site.cd_entite_hydro,
+            nom_lac: site.nom_entite_hydro,
+            lat_pla: null,
+            long_pla: null,
+            prof_max_pla: null
+          })
+        });
+        setSites(sitesData);
 
-                // Fetching station data
-                const stationsResponse = await fetch('/api/stations?db=thermie&type=station');
-                if (!stationsResponse.ok) {
-                    throw `${stationsResponse.statusText}`;
-                }
-                const stationsData: Station[] = await stationsResponse.json();
-                setStations(stationsData);
+        // Fetching station data
+        const stationsResponse = await fetch('/api/stations?db=thermie&type=station');
+        if (!stationsResponse.ok) {
+          throw `${stationsResponse.statusText}`;
+        }
+        const stationsData: Station[] = await stationsResponse.json();
+        setStations(stationsData);
 
-                // Fetching last station date data
-                const datesResponse = await fetch('/api/stations?db=thermie&type=lastDate');
-                if (!datesResponse.ok) {
-                    throw `${datesResponse.statusText}`;
-                }
-                const datesData: LastStationDate[] = await datesResponse.json();
-                setDates(datesData);
+        // Fetching last station date data
+        const datesResponse = await fetch('/api/stations?db=thermie&type=lastDate');
+        if (!datesResponse.ok) {
+          throw `${datesResponse.statusText}`;
+        }
+        const datesData: LastStationDate[] = await datesResponse.json();
+        setDates(datesData);
 
-                // Unset loading state
-                setIsLoading(false);
-            } catch (error) {
-                console.error("Error fetching data:", error);
-            }
-        };
+        // Unset loading state
+        setIsLoading(false);
+      } catch (error) {
+        console.error("Error fetching data:", error);
+      }
+    };
 
-        // Trigger the fetching of data on mount
-        fetchAPIs();
-    }, []);
+    // Trigger the fetching of data on mount
+    fetchAPIs();
+  }, []);
 
-    return { sites, stations, dates, isLoading };
+  return { sites, stations, dates, isLoading };
 };
 
-export default fetchData;
+export default useFetchData;

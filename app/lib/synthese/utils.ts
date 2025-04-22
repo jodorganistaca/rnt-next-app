@@ -99,7 +99,11 @@ export const handleGeneratePdf = async (sessionData: { [key: string]: string }) 
       throw new Error('Erreur lors de la génération du PDF');
     }
   } catch (err) {
-    console.error("Une erreur est survenue lors de l'export de la synthèse.")
+    if (err instanceof Error) {
+      console.error("Une erreur est survenue lors de l'export de la synthèse:", err.message);
+    } else {
+      console.error("Une erreur inconnue est survenue lors de l'export de la synthèse.");
+    }
   }
 };
 
@@ -118,7 +122,7 @@ export const resetUserSession = async () => {
   sessionStorage.clear();
 
   // Remove the local file afterwards
-  await removeFile("temp/importedItems.json");
+  await removeFile("importedItems.json");
 }
 
 

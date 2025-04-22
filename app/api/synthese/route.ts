@@ -29,12 +29,31 @@ export async function POST(req: Request): Promise<NextResponse> {
     const htmlContent = await marked(markdown);
 
     // Render the PDF with puppetteer
-    const browser = await puppeteer.launch();
+    const isProduction = process.env.NODE_ENV === "production";
+
+    const browser = await puppeteer.launch({
+      executablePath: isProduction ? '/usr/bin/chromium-browser' : undefined,
+      args: [
+        '--no-sandbox', 
+        '--disable-setuid-sandbox', 
+        '--disable-dev-shm-usage',
+        '--disable-gpu', 
+        '--disable-software-rasterizer'
+      ],
+      headless: true,
+      timeout: 90000,
+      protocolTimeout: 120000,
+      dumpio: false,
+    })
+    
     const page = await browser.newPage();
 
     // Set the PDF width, height and content
     await page.setViewport({ width: 595, height: 842 });
-    await page.setContent(htmlContent);
+    await page.setContent(htmlContent, {
+      waitUntil: 'networkidle0',
+      timeout: 60000
+    });
 
     // Generate the PDF with specific settings
     const pdfBuffer = await page.pdf({
@@ -50,6 +69,7 @@ export async function POST(req: Request): Promise<NextResponse> {
       width: '595px',
       height: '842px'
     });
+
     await browser.close();
 
     // Send the PDF

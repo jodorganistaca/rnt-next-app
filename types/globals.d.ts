@@ -13,3 +13,38 @@ export interface UserModalProps {
   setIsUserInfoCompleted?: (value: boolean) => void;
   exitHidden: boolean;
 }
+
+/**
+ * Represents an option in a select dropdown.
+ * 
+ * @interface SelectOption
+ * @property {string} value - The value associated with the option. Typically used for form submission or identification.
+ * @property {string} label - The display label for the option, which is shown to the user in the dropdown.
+ */
+interface SelectOption {
+  value: string;
+  label: string;
+}
+
+/**
+ * Represents the context value for layout-related actions in the app.
+ * 
+ * This context allows components to update and share the validation state of the page.
+ * 
+ * @interface LayoutContextType
+ * @property {Function} setPageValid - A function to update the page validation state.
+ * It takes a boolean `isValid` as a parameter to indicate whether the page is valid or not.
+ */
+interface LayoutContextType {
+  setPageValid: (isValid: boolean) => void;
+}
+
+/**
+ * Represents a parameter code used in the CSV import process.
+ *
+ * @interface ParamCode
+ * @property {string} value - The value of the parameter code (e.g., sensor type or data identifier).
+ */
+interface ParamCode {
+  value: string;
+}

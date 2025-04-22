@@ -4,6 +4,7 @@
 import { ImportTableRow } from '@/types/import';
 import fs from 'fs';
 import { loadFromFile } from '../import/saveImportsLocally';
+import path from 'path';
 
 /**
  * Generates a report by processing session data and generating necessary assets.
@@ -27,23 +28,24 @@ export const computeReport = async (sessionData: { [key: string]: string }) => {
     };
 
     // Convert them to base 64 images
-    let base64Images: { [key: string]: string } = {}
+    const base64Images: { [key: string]: string } = {}
     Object.entries(imagePaths).forEach(([name, path]) => {
         base64Images[name] = fs.readFileSync(path).toString('base64');
     })
 
     // Get the imported items
-    const importedItems = await loadFromFile("temp/importedItems.json");
+    const importedItems = await loadFromFile("importedItems.json");
     const itemTable = generateFileTable(importedItems);
-
+    
     // Read the MDX file for the report 
-    let mdxContent = fs.readFileSync("content/report.mdx", "utf-8");
+    const reportPath = path.resolve(process.cwd(), "content", "report.mdx");
+    let mdxContent = fs.readFileSync(reportPath, "utf-8");
 
-    // Dynamic variables
-    const reportValues: { [key: string]: any } = {
-        "base64Images": base64Images,
-        "sessionData": sessionData,
-        "itemTable": itemTable,
+    // Dynamic variables to replace in the MDX content
+    const reportValues: Record<string, string | number | Record<string, string | number>> = {
+        base64Images,
+        sessionData,
+        itemTable,
     };
 
     // Replace the variables with the content in the markdown

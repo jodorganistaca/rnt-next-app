@@ -1,6 +1,3 @@
-// Imports
-import { LatLngExpression } from 'leaflet';
-
 /**
  * Represents a site with relevant lake data.
  *
@@ -58,31 +55,35 @@ export interface LastStationDate {
 }
 
 /**
- * Represents the properties expected by the MapComponent, which renders a Leaflet map.
+ * Represents the properties expected by the MapComponent, which renders a map with markers.
  *
  * @interface MapComponentProps
- * @property {any} selectedStation - The value and label of the selected site to display on the map.
- * @property {number | null} latitude - The latitude of the selected station/site to display on the map.
- * @property {number | null} longitude - The longitude of the selected station/site to display on the map.
- * @property {LatLngExpression} position - The latitude and longitude coordinates for the map's center and marker.
- * @property {string} popupContent - The HTML content to display inside the popup on the marker.
- * @property {Site[]} sites - An array of all available sites to display on the map. Each site includes a unique code, name, and location (latitude and longitude).
+ * @property {SelectOption | null} selectedStation - The selected station to display, including its value and label.
+ * @property {number | null} latitude - The latitude of the selected station or site.
+ * @property {number | null} longitude - The longitude of the selected station or site.
+ * @property {number} mapLatitude - The latitude used to center the map.
+ * @property {number} mapLongitude - The longitude used to center the map.
+ * @property {string} popupContent - The HTML content to display inside the popup associated with the selected station.
+ * @property {Site[]} sites - An array of all available sites to display as markers on the map. Each site includes a unique code, name, and geographic location.
  */
 export interface MapComponentProps {
-    selectedStation: { value: string, label: string };
+    selectedStation: SelectOption | null;
     latitude: number | null;
     longitude: number | null;
-    position: LatLngExpression;
+    mapLatitude: number;
+    mapLongitude: number;
     popupContent: string;
     sites: Site[];
 }
 
 /**
- * Represents the properties expected by the MapComponentModal, which renders a Leaflet map.
+ * Represents the properties expected by the MapComponentModal, which renders a Leaflet map centered on a specific location.
  *
  * @interface MapComponentModalProps
- * @property {LatLngExpression} position - The latitude and longitude coordinates for the map's center and marker.
+ * @property {number | null} mapLatitude - The latitude used to center the map. If null, the map will not display a centered location.
+ * @property {number | null} mapLongitude - The longitude used to center the map. If null, the map will not display a centered location.
  */
 export interface MapComponentModalProps {
-    position: LatLngExpression | null;
+  mapLatitude: number | null;
+  mapLongitude: number | null;
 }

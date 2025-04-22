@@ -6,7 +6,7 @@ import { qualify } from "../lib/qualification/utilsClient";
 import HighchartsTimeline from "../ui/qualification/timelinePlot";
 import { redirectUser } from "../lib/redirect";
 import { useRouter, usePathname } from 'next/navigation';
-import { loadFromFile, saveToFile } from "../lib/import/saveImportsLocally";
+import { loadFromFile } from "../lib/import/saveImportsLocally";
 import { useLayout } from "../layout";
 import CircularProgress from '@mui/material/CircularProgress';
 import { getFiles } from "../lib/putDepositFiles";
@@ -110,7 +110,7 @@ export default function QualificationPage() {
     }
     // Once session data is loaded, set isSessionLoaded to true
     setIsSessionLoaded(true);
-  }, [router]);
+  }, [router, pathname]);
 
   // Qualify the files at page loading once the session data is loaded
   useEffect(() => {
@@ -121,7 +121,7 @@ export default function QualificationPage() {
 
       // Fetch the qualified data
       const fetchData = async () => {
-        const existingData = await loadFromFile("temp/importedItems.json");
+        const existingData = await loadFromFile("importedItems.json");
 
         // Check if the importedItems are empty
         if (existingData.length !== 0) {
@@ -147,7 +147,7 @@ export default function QualificationPage() {
       // Call the fetchData function to load data asynchronously
       fetchData();
     }
-  }, [isSessionLoaded, site, siteMaxDepth, paramCodes]);
+  }, [isSessionLoaded, site, siteMaxDepth, paramCodes, setPageValid]);
 
   return (
     <div>

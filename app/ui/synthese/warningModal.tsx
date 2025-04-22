@@ -25,11 +25,11 @@ export const WarningModal: React.FC<WarningModalProps> = ({ setIsModalWarningOpe
 
     // Get the session variables and format them for the report
     useEffect(() => {
-        let tempSessionData: { [key: string]: string } = {};
+        const tempSessionData: { [key: string]: string } = {};
         for (let i = 0; i < sessionStorage.length; i++) {
-            let key = sessionStorage.key(i);
+            const key = sessionStorage.key(i);
             if (key) {
-                let value = sessionStorage.getItem(key);
+                const value = sessionStorage.getItem(key);
                 if (value) {
                     if ([
                         "parametre_mesure", "producteur_mesure", "responsable_intervention", 
@@ -87,7 +87,7 @@ export const WarningModal: React.FC<WarningModalProps> = ({ setIsModalWarningOpe
                     <div className="flex justify-between items-center pb-3">
                         <IoIosWarning className="h-8 w-8 mr-2" />
                         <h3 className="text-xl font-semibold">
-                            Message d'avertissement
+                            Message d&apos;avertissement
                         </h3>
                         <button
                             className="text-gray-400 text-xl hover:text-gray-600"

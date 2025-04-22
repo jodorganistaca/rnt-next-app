@@ -39,7 +39,7 @@ export async function sendEmail({
   text: string;
 }) {
   try {
-    let info = await transporter.sendMail({
+    const info = await transporter.sendMail({
       from: email,
       to: sendTo,
       subject: subject,

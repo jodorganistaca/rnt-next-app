@@ -32,14 +32,14 @@ export default function ValidationPage() {
 
         // Set the validity of the page
         setPageValid(true);
-    }, [router]);
+    }, [router, pathname, setPageValid]);
 
     return (
         <div>
             {loadPage ?
                 <div className="flex justify-center mt-6"><CircularProgress color="inherit" /></div> :
                 <div className="flex pt-6">
-                    En cours de développement, veuillez passer à l'étape suivante...
+                    En cours de développement, veuillez passer à l&apos;étape suivante...
                 </div>
             }
         </div>

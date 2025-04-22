@@ -6,7 +6,7 @@ import dynamic from 'next/dynamic';
 const MapComponent = dynamic(() => import('@/app/ui/station/mapComponent'), { ssr: false });
 import { LatLngExpression } from 'leaflet';
 import ReactDOMServer from 'react-dom/server';
-import fetchData from '@/app/lib/station/fetchData';
+import useFetchData from '@/app/lib/station/fetchData';
 const Select = dynamic(() => import('react-select'), { ssr: false });
 import { customSelectStyles } from '../ui/customStyles';
 import { useLayout } from '../layout';
@@ -17,6 +17,7 @@ import { redirectUser } from '../lib/redirect';
 import { loadFromFile, removeFile } from '../lib/import/saveImportsLocally';
 import { removeComputedFiles } from '../lib/putDepositFiles';
 import CircularProgress from '@mui/material/CircularProgress';
+import { SelectOption } from '@/types/globals';
 
 /**
  * Page component that renders a user interface for selecting a site and station,
@@ -45,24 +46,24 @@ export default function StationPage() {
   const pathname = usePathname();
 
   // Fetch data using the custom hook
-  const { sites, stations, dates, isLoading } = fetchData();
+  const { sites, stations, dates, isLoading } = useFetchData();
 
-  // Get the site & station if existing in the session storage
-  const site = sessionStorage.getItem("site");
-  const station = sessionStorage.getItem("station");
-  const latitudeStation = sessionStorage.getItem("latitude_station");
-  const longitudeStation = sessionStorage.getItem("longitude_station");
-  const new_point_date = sessionStorage.getItem("date_debut_point");
-  const old_point_date = sessionStorage.getItem("date_fin_point");
+  // Initialize the session parameters
+  const [site, setSite] = useState<string | null>(null);
+  const [station, setStation] = useState<string | null>(null);
+  const [latitudeStation, setLatitudeStation] = useState<string | null>(null);
+  const [longitudeStation, setLongitudeStation] = useState<string | null>(null);
+  const [newPointDate, setNewPointDate] = useState<string | null>(null);
+  const [oldPointDate, setOldPointDate] = useState<string | null>(null);
 
   // Initialize the variables
   const [inputLatitude, setInputLatitude] = useState<number | null>(latitudeStation ? Number(latitudeStation) : null);
   const [inputLongitude, setInputLongitude] = useState<number | null>(longitudeStation ? Number(longitudeStation) : null);
   const [checkboxChecked, setCheckboxChecked] = useState<boolean>(false);
-  const [selectedSite, setSelectedSite] = useState<any>(site ? JSON.parse(site) : null);
-  const [selectedStation, setSelectedStation] = useState<any>(station ? JSON.parse(station) : null);
-  const [selectedStartDatePoint, setSelectedStartDatePoint] = useState<string>(new_point_date ? new_point_date : (new Date()).toISOString().split('T')[0]);
-  const [selectedEndDatePoint, setSelectedEndDatePoint] = useState<string>(old_point_date ? old_point_date : (new Date()).toISOString().split('T')[0]);
+  const [selectedSite, setSelectedSite] = useState<SelectOption | null>(site ? JSON.parse(site) : null);
+  const [selectedStation, setSelectedStation] = useState<SelectOption | null>(station ? JSON.parse(station) : null);
+  const [selectedStartDatePoint, setSelectedStartDatePoint] = useState<string>(newPointDate ? newPointDate : (new Date()).toISOString().split('T')[0]);
+  const [selectedEndDatePoint, setSelectedEndDatePoint] = useState<string>(oldPointDate ? oldPointDate : (new Date()).toISOString().split('T')[0]);
   const [selectedDepth, setSelectedDepth] = useState<number | null>(null);
   const [selectedTypeDepth, setSelectedTypeDepth] = useState<string>("profondeur");
   const [position, setPosition] = useState<LatLngExpression>(latitudeStation && longitudeStation
@@ -75,7 +76,7 @@ export default function StationPage() {
 
   // Filter stations based on selected site
   const filteredStations = selectedSite
-    ? stations.filter(station => station.cd_station === selectedSite.value)
+  ? stations.filter(station => station.cd_station === selectedSite.value)
     : [];
   const filteredDates = selectedSite
     ? dates.filter(date => date.cd_station === selectedSite.value)
@@ -83,13 +84,60 @@ export default function StationPage() {
   const lastDate = filteredDates.length > 0
     ? new Date(filteredDates[0].max).toLocaleDateString("fr-FR")
     : "Aucune donnée";
+  
+  // Initialize the page
+  useEffect(() => {
+    // Restrict the access of the page
+    async function checkAccess() {
+      await redirectUser(router, pathname);
+      setLoadPage(false);
+    }
+    checkAccess();
 
+    // Retrieve the session parameters otherwise
+    if (typeof window !== "undefined") {
+      const sessionData = {
+        "site": setSite,
+        "station": setStation,
+        "latitude_station": setLatitudeStation,
+        "longitude_station": setLongitudeStation,
+        "date_debut_point": setNewPointDate,
+        "date_fin_point": setOldPointDate
+      };
+  
+      Object.entries(sessionData).forEach(([key, setter]) => {
+        const value = sessionStorage.getItem(key);
+        setter(value);
+      });
+    }
+
+    // Check for previously imported items if the user went back from the import step
+    const resetImportedItems = async () => {
+      const existingData = await loadFromFile("importedItems.json");
+
+      // Remove the different files if existing
+      if (existingData.length !== 0) {
+        // Get the session date
+        const sessionDate = sessionStorage.getItem("user_date") ?? "";
+
+        // Iterate over each file
+        existingData.forEach(item => {
+          // Remove the computed files
+          removeComputedFiles(item.fileName, sessionDate);
+        })
+
+        // Remove the local file afterwards
+        await removeFile("importedItems.json");
+      }
+    };
+    resetImportedItems();
+  }, [router, pathname]);
   // Update the site value or add a new site
-  const handleSiteChange = (selected: any) => {
+  const handleSiteChange = (selected: SelectOption | null) => {
 
     // Set the constants values
     setSelectedSite(selected);
-    setSelectedStation("");
+    setSelectedStation(null);
     sessionStorage.setItem("site", selected ? JSON.stringify(selected) : "");
     sessionStorage.setItem("station", "");
 
@@ -100,10 +148,10 @@ export default function StationPage() {
       setPosition(position);
     }
   }
-
+  
   // Update the station value or add a new station
-  const handleStationChange = (selected: any) => {
-
+  const handleStationChange = (selected: SelectOption | null) => {
+    
     // Set the constants values
     setSelectedStation(selected);
     sessionStorage.setItem("station", selected ? JSON.stringify(selected) : "");
@@ -112,11 +160,11 @@ export default function StationPage() {
       setIsModalStationOpen(true);
     }
   }
-
+  
   // Update latitude and longitude when the selected site changes
   useEffect(() => {
     if (selectedSite && selectedSite.value !== "") {
-
+      
       // Find the selected site by its code_lac
       const site = sites.find((site) => site.code_lac === selectedSite.value);
 
@@ -155,7 +203,7 @@ export default function StationPage() {
       sessionStorage.removeItem("longitude_station");
       sessionStorage.removeItem("site_max_depth");
     }
-  }, [selectedSite]);
+  }, [selectedSite, sites]);
 
   // Update latitude and longitude when the selected station changes
   useEffect(() => {
@@ -210,7 +258,7 @@ export default function StationPage() {
         sessionStorage.removeItem("longitude_station");
       }
     }
-  }, [selectedStation]);
+  }, [selectedStation, selectedSite, sites, stations]);
 
   // Update the popup content whenever any value changes
   useEffect(() => {
@@ -241,38 +289,8 @@ export default function StationPage() {
       inputLatitude && inputLongitude;
 
     // Transfer the validation to the main layout
-    setPageValid(isValid);
-  }, [selectedStation, inputLatitude, inputLongitude]);
-
-  useEffect(() => {
-    // Restrict the access of the page
-    async function checkAccess() {
-      await redirectUser(router, pathname);
-      setLoadPage(false);
-    }
-    checkAccess();
-
-    // Check for previously imported items if the user went back from the import step
-    const resetImportedItems = async () => {
-      const existingData = await loadFromFile("temp/importedItems.json");
-
-      // Remove the different files if existing
-      if (existingData.length !== 0) {
-        // Get the session date
-        const sessionDate = sessionStorage.getItem("user_date") ?? "";
-
-        // Iterate over each file
-        existingData.forEach(item => {
-          // Remove the computed files
-          removeComputedFiles(item.fileName, sessionDate);
-        })
-
-        // Remove the local file afterwards
-        await removeFile("temp/importedItems.json");
-      }
-    };
-    resetImportedItems();
-  }, [router]);
+    setPageValid(Boolean(isValid));
+  }, [selectedStation, inputLatitude, inputLongitude, setPageValid]);
 
   return (
     <div>
@@ -307,7 +325,10 @@ export default function StationPage() {
                   isClearable
                   value={(selectedSite && selectedSite.value === '') ? null : selectedSite}
                   isLoading={isLoading}
-                  onChange={handleSiteChange}
+                  onChange={(newValue: unknown) => {
+                    const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
+                    handleSiteChange(selected);
+                  }}
                   options={[
                     { value: '', label: 'Ajouter un site' },
                     ...sites.map(site => ({
@@ -342,7 +363,10 @@ export default function StationPage() {
                   isClearable
                   isSearchable
                   value={(selectedStation && selectedStation.value !== '') ? selectedStation : null}
-                  onChange={handleStationChange}
+                  onChange={(newValue: unknown) => {
+                    const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
+                    handleStationChange(selected);
+                  }}
                   options={filteredStations.length > 0 ? (
                     [{ value: '', label: 'Ajouter une station' },
                     ...filteredStations.map((station) => ({
@@ -521,7 +545,7 @@ export default function StationPage() {
             {/* Type of depth */}
             {(selectedDepth !== null && selectedDepth !== 0) && <div className="mb-6">
               <div>
-                <label htmlFor="cote_measure_type" className="block mb-1 font-medium text-gray-700">S'agit-il d'une côte ou d'une profondeur ?</label>
+                <label htmlFor="cote_measure_type" className="block mb-1 font-medium text-gray-700">S&apos;agit-il d&apos;une côte ou d&apos;une profondeur ?</label>
                 <div className="flex">
                   <label className="flex mr-5">
                     <input
@@ -551,19 +575,21 @@ export default function StationPage() {
 
           {/* Station visualization */}
           <div className="w-1/2">
-            <h2 className="text-xl font-bold mb-4 text-center">Plan d'eau</h2>
+            <h2 className="text-xl font-bold mb-4 text-center">Plan d&apos;eau</h2>
 
             <div className="h-[calc(60vh)] sticky">
               {isLoading ? 
               <div className="flex justify-center items-center h-full"><CircularProgress color="inherit" /></div> :
               <MapComponent
-                selectedStation={selectedStation}
+                selectedStation={selectedStation ? selectedStation : null}
                 latitude={inputLatitude}
                 longitude={inputLongitude}
-                position={position}
+                mapLatitude={Array.isArray(position) ? position[0] : 46.227638}
+                mapLongitude={Array.isArray(position) ? position[1] : 2.213749}
                 popupContent={popupContent}
                 sites={sites}
-              />}
+              />
+              }
             </div>
           </div>
         </div>

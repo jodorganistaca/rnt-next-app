@@ -29,13 +29,14 @@ export const ViewFileContentModal: React.FC<ViewFileContentModalProps> = ({ setI
   const csvData = parseFileContent(decodedContent, dataType);
 
   // Correspondances of the parameters names and codes
-  const parameterDict: { [key: string]: any } = {};
-  parameterDict['1301'] = 'Température';
-  parameterDict['7520'] = 'Pression (kPa)';
-  parameterDict['1311'] = 'Oxygène dissous (mg/L)';
-  parameterDict['1312'] = 'Taux de saturation en oxygène (%)';
-  parameterDict['9079'] = 'Intensité lumineuse (Lux)';
-  parameterDict['0000'] = 'Conductivité';
+  const parameterDict: Record<string, string> = {
+    '1301': 'Température',
+    '7520': 'Pression (kPa)',
+    '1311': 'Oxygène dissous (mg/L)',
+    '1312': 'Taux de saturation en oxygène (%)',
+    '9079': 'Intensité lumineuse (Lux)',
+    '0000': 'Conductivité',
+  };
 
   // Create the columns for the Data Grid Component
   const columns: GridColDef<(typeof csvData)[number]>[] = [

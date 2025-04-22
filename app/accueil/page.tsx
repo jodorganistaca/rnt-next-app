@@ -50,7 +50,7 @@ export default function AccueilPage() {
 
     // Check for previously imported items if the user went back from the import step
     const resetImportedItems = async () => {
-      const existingData = await loadFromFile("temp/importedItems.json");
+      const existingData = await loadFromFile("importedItems.json");
 
       // Remove the different files if existing
       if (existingData.length !== 0) {
@@ -64,7 +64,7 @@ export default function AccueilPage() {
         })
 
         // Remove the local file afterwards
-        await removeFile("temp/importedItems.json");
+        await removeFile("importedItems.json");
       }
     };
     resetImportedItems();
@@ -74,7 +74,7 @@ export default function AccueilPage() {
 
     // Transfer the validation to the main layout
     setPageValid(isValid);
-  }, []);
+  }, [setPageValid]); 
 
   // Update the user informations validation
   useEffect(() => {
