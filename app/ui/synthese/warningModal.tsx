@@ -110,7 +110,7 @@ export const WarningModal: React.FC<WarningModalProps> = ({ setIsModalWarningOpe
                         onClick={async () => {
                             if (sessionData) {
                                 await handleGeneratePdf(sessionData);
-                                await resetUserSession();
+                                await resetUserSession(sessionData['user_mail'], sessionData['user_date']);
                             };
                             setIsModalWarningOpen(false);
                         }}

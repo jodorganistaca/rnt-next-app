@@ -48,23 +48,23 @@ export default function AccueilPage() {
       });
     }
 
+    // Get the session date
+    const userDate = sessionStorage.getItem("user_date") ?? "";
+
     // Check for previously imported items if the user went back from the import step
     const resetImportedItems = async () => {
-      const existingData = await loadFromFile("importedItems.json");
+      const existingData = await loadFromFile(userMail+"_"+userDate+"_"+"importedItems.json");
 
       // Remove the different files if existing
       if (existingData.length !== 0) {
-        // Get the session date
-        const sessionDate = sessionStorage.getItem("user_date") ?? "";
-
         // Iterate over each file
         existingData.forEach(item => {
           // Remove the computed files
-          removeComputedFiles(item.fileName, sessionDate);
+          removeComputedFiles(item.fileName, userDate);
         })
 
         // Remove the local file afterwards
-        await removeFile("importedItems.json");
+        await removeFile(userMail+"_"+userDate+"_"+"importedItems.json");
       }
     };
     resetImportedItems();

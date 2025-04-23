@@ -34,7 +34,7 @@ export const computeReport = async (sessionData: { [key: string]: string }) => {
     })
 
     // Get the imported items
-    const importedItems = await loadFromFile("importedItems.json");
+    const importedItems = await loadFromFile(sessionData['user_mail']+"_"+sessionData['user_date']+"_"+"importedItems.json");
     const itemTable = generateFileTable(importedItems);
     
     // Read the MDX file for the report 
