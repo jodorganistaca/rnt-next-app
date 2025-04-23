@@ -114,9 +114,6 @@ export default function QualificationPage() {
 
   // Qualify the files at page loading once the session data is loaded
   useEffect(() => {
-    console.log("sessionData site", site);
-    console.log("sessionData paramCodes", paramCodes);
-    console.log("sessionData siteMaxDepth", siteMaxDepth);
     // Ensure that the session data is loaded before calling qualify
     if (isSessionLoaded && site && paramCodes) {
       // Get the selected site

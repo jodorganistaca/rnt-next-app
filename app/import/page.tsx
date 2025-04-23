@@ -156,7 +156,7 @@ export default function ImportPage() {
     // Call the async function
     loadSavedData();
   
-  }, [router, pathname]); // Dependencies to rerun the effect
+  }, [router, pathname, userMail, userDate]); // Dependencies to rerun the effect
 
   // Display the toast of the type errors
   useEffect(() => {
@@ -241,7 +241,7 @@ export default function ImportPage() {
     if (importedItems.length !== 0) {
       saveToFile(importedItems, userMail+"_"+userDate+"_"+"importedItems.json");
     }
-  }, [importedItems, setPageValid]);
+  }, [importedItems, userMail, userDate, setPageValid]);
 
   return (
     <div>

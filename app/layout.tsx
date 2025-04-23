@@ -65,7 +65,7 @@ export default function RootLayout({
             </div>
 
             <div className='flex justify-center text-white'>
-              &copy; 2025 INRAE
+              &copy; 2025 PÔLE ÉCLA (INRAE-OFB-USMB)
             </div>
           </main>
         </body>
