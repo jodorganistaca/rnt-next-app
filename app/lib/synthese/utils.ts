@@ -117,12 +117,12 @@ export const handleGeneratePdf = async (sessionData: { [key: string]: string }) 
  * @function resetUserSession
  * @returns {Promise<void>} A promise that resolves once the session is cleared and the file is removed.
  */
-export const resetUserSession = async () => {
+export const resetUserSession = async (userMail: string, userDate: string) => {
   // Reset the session storage
   sessionStorage.clear();
 
   // Remove the local file afterwards
-  await removeFile("importedItems.json");
+  await removeFile(userMail+"_"+userDate+"_"+"importedItems.json");
 }
 
 

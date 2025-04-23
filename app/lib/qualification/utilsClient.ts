@@ -8,6 +8,30 @@ import { computeDailyMeans } from "./utilsServer";
 import { ParamCode } from "@/types/globals";
 
 /**
+ * Computes the maximum depth from an array of imported data rows.
+ * 
+ * This function extracts the `profondeur` (depth) field from each `ImportTableRow`, 
+ * parses them into floating-point numbers, filters out any non-numeric values,
+ * and returns the highest valid depth found.
+ * 
+ * This is useful when no site max depth is provided in session storage, 
+ * allowing the app to fall back on the deepest value in the imported files.
+ * 
+ * @function getMaxDepth
+ * 
+ * @param {ImportTableRow[]} data - An array of imported file metadata containing depth values.
+ * 
+ * @returns {number} The maximum numeric depth found in the data array. Returns `-Infinity` if none are valid.
+ */
+export const getMaxDepth = (data: ImportTableRow[]): number => {
+  const numericDepths = data
+    .map((row) => parseFloat(row.profondeur))
+    .filter((depth) => !isNaN(depth));
+
+  return Math.max(...numericDepths);
+};
+
+/**
  * Processes and qualifies each `.txt` file by sending it to a server for validation.
  *
  * This function retrieves `.txt` files from a specified site, processes them individually

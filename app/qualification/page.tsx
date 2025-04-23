@@ -2,7 +2,7 @@
 
 // Imports
 import { useState, useEffect, useRef } from "react";
-import { qualify } from "../lib/qualification/utilsClient";
+import { qualify, getMaxDepth } from "../lib/qualification/utilsClient";
 import HighchartsTimeline from "../ui/qualification/timelinePlot";
 import { redirectUser } from "../lib/redirect";
 import { useRouter, usePathname } from 'next/navigation';
@@ -115,16 +115,26 @@ export default function QualificationPage() {
   // Qualify the files at page loading once the session data is loaded
   useEffect(() => {
     // Ensure that the session data is loaded before calling qualify
-    if (isSessionLoaded && site && siteMaxDepth && paramCodes) {
+    if (isSessionLoaded && site && paramCodes) {
       // Get the selected site
       const siteSelected = site ? JSON.parse(site).value : '';
 
+      // Get the session date and mail
+      const userMail = sessionStorage.getItem("user_mail") ?? "";
+      const userDate = sessionStorage.getItem("user_date") ?? "";
+
       // Fetch the qualified data
       const fetchData = async () => {
-        const existingData = await loadFromFile("importedItems.json");
+        const existingData = await loadFromFile(userMail+"_"+userDate+"_"+"importedItems.json");
+
+        console.log("existingData.length ", existingData.length);
 
         // Check if the importedItems are empty
         if (existingData.length !== 0) {
+          // If siteMaxDepth is not defined
+          const resolvedSiteMaxDepth = siteMaxDepth
+          ? JSON.parse(siteMaxDepth)
+          : getMaxDepth(existingData);
           // Call the qualify function
           await qualify(
             setDailyMeans,
@@ -132,13 +142,12 @@ export default function QualificationPage() {
             setNFiles,
             existingData,
             siteSelected,
-            siteMaxDepth ? JSON.parse(siteMaxDepth) : null,
+            resolvedSiteMaxDepth,
             paramCodes ? JSON.parse(paramCodes) : [{ "value": "1301", "label": "Température" }]
           );
           
           // Check for the validity of the page
-          const date = sessionStorage.getItem("user_date") ?? "";
-          const qualifiedFiles = await getFiles(siteSelected, date, "qualified");
+          const qualifiedFiles = await getFiles(siteSelected, userDate, "qualified");
           const isValid = (qualifiedFiles.length !== 0);
           setPageValid(isValid);
         }

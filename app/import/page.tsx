@@ -61,6 +61,8 @@ export default function ImportPage() {
   const [endHour, setEndHour] = useState<string | null>(null);
   const [siteMaxDepth, setSiteMaxDepth] = useState<string | null>(null);
   const [paramCodes, setParamCodes] = useState<string | null>(null);
+  const [userMail, setUserMail] = useState<string | null>(null);
+  const [userDate, setUserDate] = useState<string | null>(null);
 
   // Dynamic variables for the import
   const [importedItems, setImportedItems] = useState<ImportTableRow[]>([]);
@@ -130,7 +132,9 @@ export default function ImportPage() {
         "heure_debut_mesure": setStartHour,
         "heure_fin_mesure": setEndHour,
         "parametre_mesure": setParamCodes,
-        "site_max_depth": setSiteMaxDepth
+        "site_max_depth": setSiteMaxDepth,
+        "user_mail": setUserMail,
+        "user_date": setUserDate
       };
   
       Object.entries(sessionData).forEach(([key, setter]) => {
@@ -141,7 +145,7 @@ export default function ImportPage() {
   
     // Check for previously imported items
     const loadSavedData = async () => {
-      const existingData = await loadFromFile("importedItems.json");
+      const existingData = await loadFromFile(userMail+"_"+userDate+"_"+"importedItems.json");
   
       // Set imported items if existing
       if (existingData.length !== 0) {
@@ -152,7 +156,7 @@ export default function ImportPage() {
     // Call the async function
     loadSavedData();
   
-  }, [router, pathname]); // Dependencies to rerun the effect
+  }, [router, pathname, userMail, userDate]); // Dependencies to rerun the effect
 
   // Display the toast of the type errors
   useEffect(() => {
@@ -235,9 +239,9 @@ export default function ImportPage() {
 
     // Save the imported items into a local file if the imported items changed
     if (importedItems.length !== 0) {
-      saveToFile(importedItems, "importedItems.json");
+      saveToFile(importedItems, userMail+"_"+userDate+"_"+"importedItems.json");
     }
-  }, [importedItems, setPageValid]);
+  }, [importedItems, userMail, userDate, setPageValid]);
 
   return (
     <div>
