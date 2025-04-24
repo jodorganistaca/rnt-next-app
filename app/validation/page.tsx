@@ -2,6 +2,10 @@
 
 // Imports
 import { useState, useRef, useEffect } from 'react';
+import { redirectUser } from "../lib/redirect";
+import { useRouter, usePathname } from 'next/navigation';
+import CircularProgress from '@mui/material/CircularProgress';
+import { useLayout } from "../layout";
 import dynamic from 'next/dynamic';
 const PlotComponent = dynamic(() => import('@/app/ui/validation/plotComponent'), { ssr: false });
 
@@ -20,6 +24,26 @@ export default function ValidationPage() {
     // Dynamic state variables for the plot
     const [plotDimensions, setPlotDimensions] = useState({ width: 0, height: 0 });
     const plotContainerRef = useRef<HTMLDivElement | null>(null);
+
+    // Retrieve the current URL
+    const router = useRouter();
+    const pathname = usePathname();
+    const [loadPage, setLoadPage] = useState(true);
+
+    // Verification of the workflow
+    const { setPageValid } = useLayout();
+
+    // Restrict the access of the page
+    useEffect(() => {
+        async function checkAccess() {
+            await redirectUser(router, pathname);
+            setLoadPage(false);
+        }
+        checkAccess();
+
+        // Set the validity of the page
+        setPageValid(true);
+    }, [router, pathname, setPageValid]);
 
     // Update the plot dimensions on window size
     useEffect(() => {
@@ -62,45 +86,50 @@ export default function ValidationPage() {
     ];
 
     return (
-        <div className="flex space-x-8">
-        
-            {/* Anomalies */}
-            <div className="w-1/2">
-                <h2 className="text-xl font-bold mb-4 text-center">Anomalies</h2>
-
-                {/* Selection of the anomalies */}
-                <div className="overflow-x-auto">
-                    <table className="min-w-full table-auto border-collapse">
-
-                    {/* Header of the table */}
-                    <thead>
-                        <tr>
-                        <th className="border-b p-4 text-left">Date de début</th>
-                        <th className="border-b p-4 text-left">Date de fin</th>
-                        <th className="border-b p-4 text-left">Profondeur</th>
-                        <th className="border-b p-4 text-left">Anomalie</th>
-                        <th className="border-b p-4 text-left">Qualité</th>
-                        <th className="border-b p-4 text-left">Commentaire</th>
-                        <th className="border-b p-4 text-left">Voir</th>
-                        </tr>
-                    </thead>
-
-                    {/* Content of the table */}
-                    <tbody></tbody>
-                    </table>
-                </div>
-            </div>
+        <div>
+            {loadPage ?
+                <div className="flex justify-center mt-6"><CircularProgress color="inherit" /></div> :
+                <div className="flex space-x-8">
+                
+                    {/* Anomalies */}
+                    <div className="w-1/2">
+                        <h2 className="text-xl font-bold mb-4 text-center">Anomalies</h2>
     
-            {/* Visualization of the anomalies */}
-            <div className="w-1/2">
-                <h2 className="text-xl font-bold mb-4 text-center">Visualisation</h2>
-                <div
-                    ref={plotContainerRef} 
-                    className="flex justify-center h-[calc(60vh)] w-full"
-                >
-                    <PlotComponent data={data} width={plotDimensions.width} height={plotDimensions.height} />
+                        {/* Selection of the anomalies */}
+                        <div className="overflow-x-auto">
+                            <table className="min-w-full table-auto border-collapse">
+    
+                            {/* Header of the table */}
+                            <thead>
+                                <tr>
+                                <th className="border-b p-4 text-left">Date de début</th>
+                                <th className="border-b p-4 text-left">Date de fin</th>
+                                <th className="border-b p-4 text-left">Profondeur</th>
+                                <th className="border-b p-4 text-left">Anomalie</th>
+                                <th className="border-b p-4 text-left">Qualité</th>
+                                <th className="border-b p-4 text-left">Commentaire</th>
+                                <th className="border-b p-4 text-left">Voir</th>
+                                </tr>
+                            </thead>
+    
+                            {/* Content of the table */}
+                            <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+            
+                    {/* Visualization of the anomalies */}
+                    <div className="w-1/2">
+                        <h2 className="text-xl font-bold mb-4 text-center">Visualisation</h2>
+                        <div
+                            ref={plotContainerRef} 
+                            className="flex justify-center h-[calc(60vh)] w-full"
+                        >
+                            <PlotComponent data={data} width={plotDimensions.width} height={plotDimensions.height} />
+                        </div>
+                    </div>
                 </div>
-            </div>
+            }
         </div>
     );
 }

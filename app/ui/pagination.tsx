@@ -2,7 +2,7 @@
 'use client';
 
 // Imports
-import { ArrowLeftIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
+import { BsArrowLeftCircleFill, BsArrowRightCircleFill } from "react-icons/bs";
 import clsx from 'clsx';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -16,7 +16,7 @@ import { usePathname } from 'next/navigation';
  * 
  * @returns JSX.Element - The pagination UI with page numbers and arrows
  */
-export default function Pagination({ totalPages }: { totalPages: number }) {
+export default function Pagination({ totalPages, isPageValid }: { totalPages: number, isPageValid: boolean }) {
   const pathname = usePathname();
 
   // A mapping of page numbers to URL paths
@@ -26,7 +26,8 @@ export default function Pagination({ totalPages }: { totalPages: number }) {
     '3': 'campagne',
     '4': 'import',
     '5': 'qualification',
-    '6': 'validation'
+    '6': 'validation',
+    '7': 'synthese'
   };
 
   // Find the current page based on the URL path
@@ -59,6 +60,10 @@ export default function Pagination({ totalPages }: { totalPages: number }) {
                 page={page}
                 position={position}
                 isActive={dictPage[currentPage] === dictPage[page.toString()]}
+                isDisabled={
+                  page > parseInt(currentPage) + 1 || 
+                  page === parseInt(currentPage) + 1 && !isPageValid
+                }
               />
             );
           })}
@@ -68,7 +73,7 @@ export default function Pagination({ totalPages }: { totalPages: number }) {
         <PaginationArrow
           direction="right"
           href={dictPage[(parseInt(currentPage) + 1).toString()]}
-          isDisabled={parseInt(currentPage) >= totalPages}
+          isDisabled={parseInt(currentPage) >= totalPages || !isPageValid}
         />
       </div>
     </>
@@ -83,6 +88,7 @@ export default function Pagination({ totalPages }: { totalPages: number }) {
  * @param {string} props.href - The link for the page
  * @param {boolean} props.isActive - If the page number is currently active
  * @param {('first' | 'last' | 'middle')} [props.position] - Position in the pagination (optional)
+ * @param {boolean} props.isDisabled - If true, disables the page number
  * 
  * @returns JSX.Element - The page number element
  */
@@ -91,17 +97,20 @@ function PaginationNumber({
   href,
   isActive,
   position,
+  isDisabled
 }: {
   page: number | string;
   href: string;
   position?: 'first' | 'last' | 'middle';
   isActive: boolean;
+  isDisabled: boolean;
 }) {
   const className = clsx(
-    'flex h-10 w-10 items-center justify-center text-sm rounded-md text-black ',
+    'flex h-12 w-12 items-center justify-center text-sm rounded-md text-black ',
     {
       'z-10 bg-black border-black text-white': isActive,
       'hover:bg-white hover:text-black': !isActive && position !== 'middle',
+      'pointer-events-none text-black': isDisabled,
     },
   );
 
@@ -134,7 +143,7 @@ function PaginationArrow({
   isDisabled?: boolean;
 }) {
   const className = clsx(
-    'flex h-10 w-[calc(5vw)] items-center justify-center rounded-md text-black',
+    'flex h-12 w-36 text-lg font-bold items-center justify-center rounded-md text-black',
     {
       'pointer-events-none text-black': isDisabled,
       'hover:bg-white hover:text-black': !isDisabled,
@@ -146,13 +155,13 @@ function PaginationArrow({
   const icon =
     direction === 'left' ? (
         <>
-            <ArrowLeftIcon className="w-5 mr-2" />
-            <p>Previous</p>        
+            <BsArrowLeftCircleFill className="mr-3" size={20} />
+            <p>Précédent</p>        
         </>
     ) : (
         <>
-            <p>Next</p>
-            <ArrowRightIcon className="w-5 ml-2" />
+            <p>Suivant</p>
+            <BsArrowRightCircleFill className="ml-3" size={20} />
         </>
     );
 

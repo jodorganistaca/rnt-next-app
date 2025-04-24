@@ -1,0 +1,128 @@
+// Imports
+import JSZip from 'jszip';
+import { createFileFromPath, getFiles, saveComputedFile } from '../putDepositFiles';
+import { computeReport } from './getReport';
+import { removeFile } from '../import/saveImportsLocally';
+
+/**
+ * Downloads all `.txt` files as a zip file.
+ * 
+ * @param {string} site - The name of the site to retrieve files for.
+ * @param {string} fileType - The type of files (formatted or qualified).
+ */
+export const downloadFiles = async (site: string, fileType: string) => {
+  try {
+    // Get the files paths
+    const txtFiles = await getFiles(site, sessionStorage.getItem("user_date") ?? "", fileType);
+
+    // Create a new JSZip instance
+    const zip = new JSZip();
+
+    for (let i = 0; i < txtFiles.length; i++) {
+      try {
+        // Extract the file name from the path
+        const fileName = txtFiles[i].split('/').pop();
+
+        // Create the file 
+        const file = await createFileFromPath(txtFiles[i]);
+
+        // Add the file to the zip, with its path in the zip structure
+        zip.file(`./${fileName}`, file);
+      }
+      catch (error) {
+        console.error("Error processing file:", error);
+        return;
+      }
+    }
+
+    // Generate the zip file as a Blob
+    const zipBlob = await zip.generateAsync({ type: 'blob' });
+
+    // Create a download link
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(zipBlob);
+
+    // Name the download folder
+    const date = sessionStorage.getItem("user_date");
+    link.download = `${date}_${site}_output.zip`;
+
+    // Trigger the download
+    link.click();
+  } catch (error) {
+    console.error("Download error: ", error);
+  }
+};
+
+/**
+ * Generates a PDF report based on the provided session data.
+ * 
+ * This function creates a markdown report using the `computeReport` function, sends it to 
+ * the backend API for PDF rendering, and handles the resulting PDF file. The PDF is then 
+ * saved locally and a download link is triggered for the user to download the report.
+ * 
+ * @param {Object} sessionData - A key-value pair object containing session data to be included in the report.
+ * 
+ * @returns {Promise<void>} A promise that resolves when the PDF has been generated and the download is triggered.
+ */
+export const handleGeneratePdf = async (sessionData: { [key: string]: string }) => {
+
+  try {
+    // Create the report in markdown format
+    const markdown = await computeReport(sessionData);
+
+    // POST the markdown report to the PDF rendering API
+    const response = await fetch('/api/synthese', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ markdown }),
+    });
+
+    // Get the API response and link the download
+    if (response.ok) {
+      // Transform the response into blob and url
+      const pdfBlob = await response.blob();
+      const pdfUrl = window.URL.createObjectURL(pdfBlob);
+
+      // Save the PDF
+      const siteName = sessionData["site"].split(" - ")[0];
+      const pdfBuffer = await pdfBlob.arrayBuffer();
+      await saveComputedFile("synthese.pdf", pdfBuffer, siteName, sessionData['user_date']);
+
+      // Create the link object and trigger it
+      const link = document.createElement('a');
+      link.href = pdfUrl;
+      link.download = `${sessionData["user_date_readable"]}_${sessionData["station"]}_report.pdf`;
+      link.click();
+    } else {
+      throw new Error('Erreur lors de la génération du PDF');
+    }
+  } catch (err) {
+    if (err instanceof Error) {
+      console.error("Une erreur est survenue lors de l'export de la synthèse:", err.message);
+    } else {
+      console.error("Une erreur inconnue est survenue lors de l'export de la synthèse.");
+    }
+  }
+};
+
+/**
+ * Resets the user session by clearing the session storage and removing a temporary file.
+ * 
+ * This function clears all data stored in `sessionStorage`, ensuring a fresh session state.
+ * Afterward, it attempts to delete the temporary JSON file used for imported items.
+ * 
+ * @async
+ * @function resetUserSession
+ * @returns {Promise<void>} A promise that resolves once the session is cleared and the file is removed.
+ */
+export const resetUserSession = async (userMail: string, userDate: string) => {
+  // Reset the session storage
+  sessionStorage.clear();
+
+  // Remove the local file afterwards
+  await removeFile(userMail+"_"+userDate+"_"+"importedItems.json");
+}
+
+

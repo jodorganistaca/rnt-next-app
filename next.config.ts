@@ -1,6 +1,5 @@
 // Imports
 import type { NextConfig } from "next";
-import createMDX from '@next/mdx'
 
 /**
  * The Next.js configuration file that includes custom settings for working with MDX files.
@@ -27,8 +26,14 @@ const withMDX = require('@next/mdx')({
 });
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   // Configure `pageExtensions` to include markdown and MDX files
   pageExtensions: ['js', 'jsx', 'md', 'mdx', 'ts', 'tsx'],
+
+  // Define environment variables that are available both on server and client side
+  env: {
+    RAPI_HOST: process.env.RAPI_HOST,  // Exposes RAPI_HOST to your app
+  },
 
   /**
    * Defines a permanent redirect from the root ('/') to '/accueil'.
