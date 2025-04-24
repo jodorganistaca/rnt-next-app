@@ -16,125 +16,134 @@ import { UserModalProps } from "@/types/globals";
  * @returns JSX.Element - The rendered modal component, including a header, body, 
  * and footer with a validation button.
  */
-export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen = null, setIsUserInfoCompleted = null, exitHidden }) => {
+export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen = null, setIsUserInfoCompleted = null, exitHidden, isEditable = true }) => {
 
-    // State hooks for storing the input values
-    const [showError, setShowError] = useState<boolean>(false);
-    const [userMail, setUserMail] = useState<string | null>(null);
+  // State hooks for storing the input values
+  const [showError, setShowError] = useState<boolean>(false);
+  const [userMail, setUserMail] = useState<string | null>(null);
 
-    // Get the user informations if existing in the session storage
-    useEffect(() => {
-        if (typeof window !== "undefined") {
-            const sessionData = {
-                "user_mail": setUserMail
-            };
+  // Get the user informations if existing in the session storage
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const sessionData = {
+        "user_mail": setUserMail
+      };
 
-            Object.entries(sessionData).forEach(([key, setter]) => {
-                const value = sessionStorage.getItem(key);
-                setter(value);
-            });
-        }
-    }, []);
-
-    // Handle the click on the validate button
-    const handleValidateClick = () => {
-        if (userMail) {
-            // Check if the mail was previously registered
-            const prev_mail = sessionStorage.getItem("user_mail");
-
-            // Set the datetime of the campaign
-            if (!prev_mail) {
-                // Get current datetime
-                const now = new Date();
-
-                // Get individual components of the date
-                const day = String(now.getDate()).padStart(2, '0');
-                const month = String(now.getMonth() + 1).padStart(2, '0');
-                const year = now.getFullYear();
-                const hours = String(now.getHours()).padStart(2, '0');
-                const minutes = String(now.getMinutes()).padStart(2, '0');
-
-                // Set formatted date string
-                const formattedDate = `${year}${month}${day}${hours}${minutes}`;
-                sessionStorage.setItem("user_date", formattedDate);
-            }
-
-            // Updates the user information in the session storage
-            sessionStorage.setItem("user_mail", userMail);
-
-            // Close the modal
-            setShowError(false);
-            if (setIsModalUserOpen) {
-                setIsModalUserOpen(false);
-            }
-            if (setIsUserInfoCompleted) {
-                setIsUserInfoCompleted(true);
-            }
-        } else {
-            setShowError(true);
-        }
+      Object.entries(sessionData).forEach(([key, setter]) => {
+        const value = sessionStorage.getItem(key);
+        setter(value);
+      });
     }
+  }, []);
 
-    return (
-        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
-            <div className="bg-white rounded-lg shadow-lg max-w-lg w-full p-6">
+  // Handle the click on the validate button
+  const handleValidateClick = () => {
+    if (userMail) {
+      // Check if the mail was previously registered
+      const prev_mail = sessionStorage.getItem("user_mail");
 
-                {/* Modal Header */}
-                <div className="flex flex-col border-b pb-3">
-                    <div className="flex justify-between items-center pb-3">
-                        <h3 className="text-xl font-semibold">
-                            {exitHidden ? "Bienvenue dans l'application de dépôt/contrôle" : "Vos informations personnelles"}
-                        </h3>
-                        <button
-                            hidden={exitHidden}
-                            onClick={() => { if (setIsModalUserOpen) { setIsModalUserOpen(false) } }}
-                            className="text-gray-400 text-xl hover:text-gray-600"
-                        >
-                            ✖
-                        </button>
-                    </div>
-                    <p hidden={!exitHidden} className="text-gray-700 italic">
-                        Veuillez rentrer votre adresse mail afin de pouvoir commencer à déposer vos données.
-                        Cette donnée servira à vous contacter en retour en cas de questions ou de demandes d&apos;ajout de sites,
-                        stations ou capteurs dans la base de données.
-                    </p>
-                </div>
+      // Set the datetime of the campaign
+      if (!prev_mail) {
+        // Get current datetime
+        const now = new Date();
 
-                {/* Modal Body */}
-                <div className="mt-4">
+        // Get individual components of the date
+        const day = String(now.getDate()).padStart(2, '0');
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const year = now.getFullYear();
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
 
-                    {/* Error message if a field is missing */}
-                    {showError && <div className="mb-6">
-                        <span className="text-red-500">Veuillez remplir tous les champs obligatoires (*)</span>
-                    </div>}
+        // Set formatted date string
+        const formattedDate = `${year}${month}${day}${hours}${minutes}`;
+        sessionStorage.setItem("user_date", formattedDate);
+      }
 
-                    {/* Mail of the user */}
-                    <div className='mb-6'>
-                        <label htmlFor="user_mail" className="block font-medium text-gray-700">
-                            Mail <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                            type="text"
-                            id="user_mail"
-                            value={userMail ? userMail : ""}
-                            placeholder='Ex: dupont@gmail.com'
-                            className={`mt-1 block w-full p-2 border-2 rounded-md ${userMail ? `border-gray-300` : `border-red-500`}`}
-                            onChange={(e) => setUserMail(e.target.value)}
-                            onKeyDown={(e) => {if (e.key === "Enter") {handleValidateClick()}}}
-                        />
-                    </div>
-                </div>
+      // Updates the user information in the session storage
+      sessionStorage.setItem("user_mail", userMail);
 
-                {/* Modal Footer */}
-                <div className="flex justify-center items-center border-t pt-5">
-                    <button
-                        onClick={handleValidateClick}
-                        className="bg-gray-300 text-black text-xl hover:text-white py-3 px-5 rounded-md font-semibold"
-                    >
-                        Valider
-                    </button>
-                </div>
-            </div>
+      // Close the modal
+      setShowError(false);
+      if (setIsModalUserOpen) {
+        setIsModalUserOpen(false);
+      }
+      if (setIsUserInfoCompleted) {
+        setIsUserInfoCompleted(true);
+      }
+    } else {
+      setShowError(true);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
+      <div className="bg-white rounded-lg shadow-lg max-w-lg w-full p-6">
+
+        {/* Modal Header */}
+        <div className="flex flex-col border-b pb-3">
+          <div className="flex justify-between items-center pb-3">
+            <h3 className="text-xl font-semibold">
+              {exitHidden ? "Bienvenue dans l'application de dépôt/contrôle" : "Vos informations personnelles"}
+            </h3>
+            <button
+              hidden={exitHidden}
+              onClick={() => { if (setIsModalUserOpen) { setIsModalUserOpen(false) } }}
+              className="text-gray-400 text-xl hover:text-gray-600"
+            >
+              ✖
+            </button>
+          </div>
+          <p hidden={!exitHidden} className="text-gray-700 italic">
+            Veuillez rentrer votre adresse mail afin de pouvoir commencer à déposer vos données.
+            Cette donnée servira à vous contacter en retour en cas de questions ou de demandes d&apos;ajout de sites,
+            stations ou capteurs dans la base de données.
+          </p>
         </div>
-    );
+
+        {/* Modal Body */}
+        <div className="mt-4">
+
+          {/* Error message if a field is missing */}
+          {showError && <div className="mb-6">
+            <span className="text-red-500">Veuillez remplir tous les champs obligatoires (*)</span>
+          </div>}
+
+          {/* Mail of the user */}
+          <div className='mb-6'>
+            <label htmlFor="user_mail" className="block font-medium text-gray-700">
+              Mail <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="user_mail"
+              value={userMail ? userMail : ""}
+              // readOnly={!isEditable}
+              placeholder='Ex: dupont@gmail.com'
+              className={`mt-1 block w-full p-2 border-2 rounded-md
+                ${userMail ? 'border-gray-300' : 'border-red-500'}
+                ${!isEditable ? 'bg-gray-100 text-gray-500 cursor-not-allowed' : ''}
+              `}
+              onChange={(e) => {
+                  if (isEditable) {
+                    return setUserMail(e.target.value);
+                  }
+                }
+              }
+              onKeyDown={(e) => { if (e.key === "Enter") { handleValidateClick() } }}
+            />
+          </div>
+        </div>
+
+        {/* Modal Footer */}
+        <div className="flex justify-center items-center border-t pt-5">
+          <button
+            onClick={handleValidateClick}
+            className="bg-gray-300 text-black text-xl hover:text-white py-3 px-5 rounded-md font-semibold"
+          >
+            Valider
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }

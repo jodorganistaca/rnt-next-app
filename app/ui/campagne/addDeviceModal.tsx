@@ -153,12 +153,15 @@ export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setNewDeviceCoor
             onClick={() => {
               if (newDeviceLatitude && newDeviceLongitude && newDeviceDepth) {
                 setShowError(false);
-                sendEmail({
-                  email: "alexandre.vergnaud@inrae.fr",
-                  sendTo: "thermie-pe-aix@inrae.fr",
-                  subject: "Demande d'ajout d'un dispositif",
-                  text: emailTemplate(newDeviceLatitude, newDeviceLongitude, newDeviceDepth)
-                });
+                const userMail = sessionStorage.getItem("user_mail");
+                if (userMail) {
+                  sendEmail({
+                    email: userMail,
+                    sendTo: "thermie-pe-aix@inrae.fr",
+                    subject: "Demande d'ajout d'un dispositif",
+                    text: emailTemplate(newDeviceLatitude, newDeviceLongitude, newDeviceDepth)
+                  });
+                }
               } else {
                 setShowError(true);
               }

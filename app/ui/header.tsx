@@ -56,15 +56,21 @@ export default function Header() {
   // Initialize the state hooks
   const [isModalInfoOpen, setIsModalInfoOpen] = useState<boolean>(false);
   const [isModalUserOpen, setIsModalUserOpen] = useState<boolean>(false);
+  const [isEditable, setIsEditable] = useState<boolean>(true);
 
   // Store the MDX component to render
   const [ModalContent, setModalContent] = useState<React.ElementType | null>(null);
 
   useEffect(() => {
+    // Get pathname (slug part)
+    const slug = pathname.split('/').pop() as Slug;
+
+    // Set isEditable conditionally based on pathname
+    const nonEditablePaths: Slug[] = ['import', 'qualification', 'validation', 'synthese'];
+    setIsEditable(!nonEditablePaths.includes(slug));
+    
     // When the modal opens, fetch the MDX content based on the pathname
     const fetchContent = () => {
-      const slug = pathname.split('/').pop() as Slug; // Get pathname (slug part)
-
       // Dynamically set the correct MDX component based on the slugs
       const ContentComponent = mdxContentMap[slug] || mdxContentMap.accueil; // Fallback to 'accueil' if no match
       setModalContent(() => ContentComponent);
@@ -121,7 +127,7 @@ export default function Header() {
       )}
 
       {/* User modal */}
-      {isModalUserOpen && <UserModal setIsModalUserOpen={setIsModalUserOpen} exitHidden={false} />}
+      {isModalUserOpen && <UserModal setIsModalUserOpen={setIsModalUserOpen} exitHidden={false} isEditable={isEditable}/>}
     </>
   );
 }

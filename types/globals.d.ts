@@ -7,11 +7,13 @@
  * @property {Function} setIsUserInfoCompleted - A function that sets the completion state of the user information.
  * It takes a boolean value indicating whether the user's information is completed (true) or not (false).
  * @property {boolean} exitHidden - A boolean that determines whether the exit action (close modal) is disabled or not.
+ * @property {boolean} [isEditable] - Optional. A flag to determine if the user can edit the email field.
  */
 export interface UserModalProps {
   setIsModalUserOpen?: (value: boolean) => void;
   setIsUserInfoCompleted?: (value: boolean) => void;
   exitHidden: boolean;
+  isEditable?: boolean;
 }
 
 /**

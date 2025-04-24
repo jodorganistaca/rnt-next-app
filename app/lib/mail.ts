@@ -40,7 +40,7 @@ export async function sendEmail({
 }) {
   try {
     const info = await transporter.sendMail({
-      from: email,
+      from: `"${email}" <${process.env.EMAIL_USER}>`,
       to: sendTo,
       subject: subject,
       html: text
