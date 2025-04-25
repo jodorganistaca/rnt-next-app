@@ -38,7 +38,7 @@ const useFetchData = () => {
           throw `${sitesResponse.statusText}`;
         }
         const sitesData: Site[] = await sitesResponse.json();
-
+        
         // Fetching site data from thermie
         const sitesThermieResponse = await fetch('/api/stations?db=thermie&type=site');
         if (!sitesThermieResponse.ok) {
@@ -46,16 +46,31 @@ const useFetchData = () => {
         }
         const sitesThermieData: SiteThermie[] = await sitesThermieResponse.json();
 
+        // Create a Set to keep track of existing code_lac values to avoid duplicates
+        const existingCodeLac = new Set(sitesData.map(site => site.code_lac));
+
         // Create the union between the two databases for the sites
         sitesThermieData.forEach((site) => {
-          sitesData.push({
-            code_lac: site.cd_entite_hydro,
-            nom_lac: site.nom_entite_hydro,
-            lat_pla: null,
-            long_pla: null,
-            prof_max_pla: null
-          })
+          if (!existingCodeLac.has(site.cd_entite_hydro)) {
+            // Only push if code_lac is not already in the Set
+            sitesData.push({
+              code_lac: site.cd_entite_hydro,
+              nom_lac: site.nom_entite_hydro,
+              lat_pla: null,
+              long_pla: null,
+              prof_max_pla: null
+            });
+            existingCodeLac.add(site.cd_entite_hydro);  // Add the new code_lac to the Set
+          }
         });
+
+        // If nom_lac is empty or null, set it to code_lac for each site in sitesData
+        sitesData.forEach((site) => {
+          if (!site.nom_lac || site.nom_lac.trim() === '') {
+            site.nom_lac = site.code_lac;
+          }
+        });
+
         setSites(sitesData);
 
         // Fetching station data
