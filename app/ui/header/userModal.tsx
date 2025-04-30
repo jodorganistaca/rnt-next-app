@@ -3,18 +3,19 @@ import React, { useState, useEffect } from "react";
 import { UserModalProps } from "@/types/globals";
 
 /**
- * A modal component for the user informations. It allows the user to input his first and last names, 
- * his structure and his email address and provides validation to ensure that the name field is not empty.
- * 
- * @component UserModal
- * 
- * @param {object} props - The props passed to the modal component.
- * @param {function} props.setIsModalUserOpen - A function to control the visibility of the modal. 
- * It is used to close the modal when the user submits or cancels.
- * @param {boolean} props.exitDisabled - A boolean allowing or not the user to quit the modal.
- * 
- * @returns JSX.Element - The rendered modal component, including a header, body, 
- * and footer with a validation button.
+ * UserModal component
+ *
+ * Displays a modal dialog prompting the user to enter their email address.
+ * The email is saved to sessionStorage and used to track user actions or identify users later.
+ *
+ * @component
+ * @param {Object} props - The props object.
+ * @param {function} [props.setIsModalUserOpen=null] - Optional function to toggle the modal's visibility.
+ * @param {function} [props.setIsUserInfoCompleted=null] - Optional function to indicate user info is completed.
+ * @param {boolean} props.exitHidden - If true, hides the close button and displays introductory text.
+ * @param {boolean} [props.isEditable=true] - Determines if the email input field is editable.
+ *
+ * @returns {JSX.Element} The rendered modal component.
  */
 export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen = null, setIsUserInfoCompleted = null, exitHidden, isEditable = true }) => {
 
@@ -117,11 +118,10 @@ export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen = null,
               type="text"
               id="user_mail"
               value={userMail ? userMail : ""}
-              // readOnly={!isEditable}
+              disabled={!isEditable ? true : false}
               placeholder='Ex: dupont@gmail.com'
               className={`mt-1 block w-full p-2 border-2 rounded-md
                 ${userMail ? 'border-gray-300' : 'border-red-500'}
-                ${!isEditable ? 'bg-gray-100 text-gray-500 cursor-not-allowed' : ''}
               `}
               onChange={(e) => {
                   if (isEditable) {
