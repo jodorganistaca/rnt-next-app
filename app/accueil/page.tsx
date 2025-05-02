@@ -7,10 +7,7 @@ import { oswald } from '@/app/ui/fonts';
 import WelcomePage1 from '@/content/welcomePage1.mdx'
 import WelcomePage2 from '@/content/welcomePage2.mdx'
 import { useLayout } from '../layout';
-import { useEffect, useState } from 'react';
-import { UserModal } from '../ui/header/userModal';
-import { loadFromFile, removeFile } from '../lib/import/saveImportsLocally';
-import { removeComputedFiles } from '../lib/putDepositFiles';
+import { useEffect } from 'react';
 
 /**
  * @file AccueilPage.tsx
@@ -32,63 +29,14 @@ export default function AccueilPage() {
 
   // Retrieve the validation state hook and validate the page
   const { setPageValid } = useLayout();
-  const [userMail, setUserMail] = useState<string | null>(null);
-  const [isUserInfoCompleted, setIsUserInfoCompleted] = useState<boolean>(false);
 
-  // Get the user informations if existing in the session storage
+  // Set the validity of the page
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const sessionData = {
-        "user_mail": setUserMail
-      };
-
-      Object.entries(sessionData).forEach(([key, setter]) => {
-        const value = sessionStorage.getItem(key);
-        setter(value);
-      });
-    }
-
-    // Get the session date
-    const userDate = sessionStorage.getItem("user_date") ?? "";
-
-    // Check for previously imported items if the user went back from the import step
-    const resetImportedItems = async () => {
-      const existingData = await loadFromFile(userMail+"_"+userDate+"_"+"importedItems.json");
-
-      // Remove the different files if existing
-      if (existingData.length !== 0) {
-        // Iterate over each file
-        existingData.forEach(item => {
-          // Remove the computed files
-          removeComputedFiles(item.fileName, userDate);
-        })
-
-        // Remove the local file afterwards
-        await removeFile(userMail+"_"+userDate+"_"+"importedItems.json");
-      }
-    };
-    resetImportedItems();
-
-    // Update the validation boolean
-    const isValid = true;
-
-    // Transfer the validation to the main layout
-    setPageValid(isValid);
-  }, [userMail, setPageValid]); 
-
-  // Update the user informations validation
-  useEffect(() => {
-    if (userMail) {
-      setIsUserInfoCompleted(true);
-    }
-  }, [userMail]);
+    setPageValid(true);
+  }, [setPageValid]);
 
   return (
     <div className="flex flex-col">
-
-      {/* User modal */}
-      {!isUserInfoCompleted &&
-        <UserModal exitHidden={true} setIsUserInfoCompleted={setIsUserInfoCompleted} />}
 
       {/* Welcome text section */}
       <div className="flex flex-col pb-4 space-x-8 md:flex-row w-full h-auto md:h-[50vh]">
