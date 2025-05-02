@@ -32,7 +32,7 @@ export const WarningModal: React.FC<WarningModalProps> = ({ setIsModalWarningOpe
                 const value = sessionStorage.getItem(key);
                 if (value) {
                     if ([
-                        "parametre_mesure", "producteur_mesure", "responsable_intervention", 
+                        "parametre_mesure", "producteur_mesure", "interlocuteur", 
                         "site", "station", "acces_donnees"
                     ].includes(key)) {
                         const jsonValue = JSON.parse(value);
@@ -110,7 +110,7 @@ export const WarningModal: React.FC<WarningModalProps> = ({ setIsModalWarningOpe
                         onClick={async () => {
                             if (sessionData) {
                                 await handleGeneratePdf(sessionData);
-                                await resetUserSession(sessionData['user_mail'], sessionData['user_date']);
+                                await resetUserSession(sessionData['user_mail'], sessionData['user_date'], sessionData["site"].split(" - ")[0]);
                             };
                             setIsModalWarningOpen(false);
                         }}

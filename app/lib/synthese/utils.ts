@@ -110,14 +110,25 @@ export const handleGeneratePdf = async (sessionData: { [key: string]: string }) 
 /**
  * Resets the user session by clearing the session storage and removing a temporary file.
  * 
- * This function clears all data stored in `sessionStorage`, ensuring a fresh session state.
+ * This function saves the metadata into the right folder.
+ * Then it clears all data stored in `sessionStorage`, ensuring a fresh session state.
  * Afterward, it attempts to delete the temporary JSON file used for imported items.
  * 
  * @async
  * @function resetUserSession
  * @returns {Promise<void>} A promise that resolves once the session is cleared and the file is removed.
  */
-export const resetUserSession = async (userMail: string, userDate: string) => {
+export const resetUserSession = async (userMail: string, userDate: string, siteName: string) => {
+  // Store the imported items file into the right folder without files content
+  const importedItemsFile = await createFileFromPath(userMail+"_"+userDate+"_"+"importedItems.json");
+  const importedItemsBuffer = await importedItemsFile.arrayBuffer();
+  await saveComputedFile(
+    userDate+"_"+"metadata.json", 
+    importedItemsBuffer, 
+    siteName,
+    userDate
+  );
+  
   // Reset the session storage
   sessionStorage.clear();
 

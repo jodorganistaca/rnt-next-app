@@ -1,4 +1,16 @@
 /**
+ * Represents a interlocutor of data with its name and code.
+ * 
+ * @interface Interlocutor
+ * @property {string} nom_int - The name identifying the interlocutor.
+ * @property {string} cd_int - The code identifying the interlocutor.
+ */
+export interface Interlocutor {
+    nom_inc: string;
+    cd_inc: string;
+}
+
+/**
  * Represents a producer of data with its name and code.
  *
  * @interface Producer
@@ -9,7 +21,6 @@ export interface Producer {
     nom_int: string;
     cd_int: string;
 }
-
 
 /**
  * Props for the AddDeviceModal.

@@ -1,6 +1,7 @@
 // Imports
 import React, { useState, useEffect } from "react";
 import { UserModalProps } from "@/types/globals";
+import { validateEmail } from "@/app/lib/accueil/utils";
 
 /**
  * A modal component for the user informations. It allows the user to input his first and last names, 
@@ -39,36 +40,41 @@ export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen = null,
     // Handle the click on the validate button
     const handleValidateClick = () => {
         if (userMail) {
-            // Check if the mail was previously registered
-            const prev_mail = sessionStorage.getItem("user_mail");
-
-            // Set the datetime of the campaign
-            if (!prev_mail) {
-                // Get current datetime
-                const now = new Date();
-
-                // Get individual components of the date
-                const day = String(now.getDate()).padStart(2, '0');
-                const month = String(now.getMonth() + 1).padStart(2, '0');
-                const year = now.getFullYear();
-                const hours = String(now.getHours()).padStart(2, '0');
-                const minutes = String(now.getMinutes()).padStart(2, '0');
-
-                // Set formatted date string
-                const formattedDate = `${year}${month}${day}${hours}${minutes}`;
-                sessionStorage.setItem("user_date", formattedDate);
+            if (validateEmail(userMail)) {
+                // Check if the mail was previously registered
+                const prev_mail = sessionStorage.getItem("user_mail");
+    
+                // Set the datetime of the campaign
+                if (!prev_mail) {
+                    // Get current datetime
+                    const now = new Date();
+    
+                    // Get individual components of the date
+                    const day = String(now.getDate()).padStart(2, '0');
+                    const month = String(now.getMonth() + 1).padStart(2, '0');
+                    const year = now.getFullYear();
+                    const hours = String(now.getHours()).padStart(2, '0');
+                    const minutes = String(now.getMinutes()).padStart(2, '0');
+    
+                    // Set formatted date string
+                    const formattedDate = `${year}${month}${day}${hours}${minutes}`;
+                    sessionStorage.setItem("user_date", formattedDate);
+                }
+    
+                // Updates the user information in the session storage
+                sessionStorage.setItem("user_mail", userMail);
+    
+                // Close the modal
+                setShowError(false);
+                if (setIsModalUserOpen) {
+                    setIsModalUserOpen(false);
+                }
+                if (setIsUserInfoCompleted) {
+                    setIsUserInfoCompleted(true);
+                }
             }
-
-            // Updates the user information in the session storage
-            sessionStorage.setItem("user_mail", userMail);
-
-            // Close the modal
-            setShowError(false);
-            if (setIsModalUserOpen) {
-                setIsModalUserOpen(false);
-            }
-            if (setIsUserInfoCompleted) {
-                setIsUserInfoCompleted(true);
+            else {
+                setShowError(true);
             }
         } else {
             setShowError(true);
@@ -114,7 +120,7 @@ export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen = null,
                             Mail <span className="text-red-500">*</span>
                         </label>
                         <input
-                            type="text"
+                            type="email"
                             id="user_mail"
                             value={userMail ? userMail : ""}
                             placeholder='Ex: dupont@gmail.com'

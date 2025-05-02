@@ -21,12 +21,12 @@ import { SelectOption } from "@/types/globals";
  * 
  * This component renders a form with two main sections: one for measurement information 
  * and one for data producer information. It allows users to input campaign-related data, 
- * select measurement parameters, and choose data producers and supervisors from dynamic dropdowns.
+ * select measurement parameters, and choose data producers and interlocutors from dynamic dropdowns.
  * 
  * Key features:
  * - Period and time inputs for start and end of the acquisition.
  * - Selection of measured parameters (e.g., temperature, pressure).
- * - Dropdowns for selecting a supervisor and producer from dynamically filtered lists based on user input.
+ * - Dropdowns for selecting a interlocutor and producer from dynamically filtered lists based on user input.
  * - Options for data accessibility and a comments section.
  * 
  * @returns JSX.Element - The rendered form page for campaign-related data entry.
@@ -45,17 +45,19 @@ export default function CampagnePage() {
   const [selectedEndDate, setSelectedEndDate] = useState<string | null>(null);
   const [selectedStartHour, setSelectedStartHour] = useState<string | null>(null);
   const [selectedEndHour, setSelectedEndHour] = useState<string | null>(null);
-  const [selectedSupervisor, setSelectedSupervisor] = useState<SelectOption | null>(null);
+  const [selectedInterlocutor, setSelectedInterlocutor] = useState<SelectOption | null>(null);
   const [selectedProducer, setSelectedProducer] = useState<SelectOption | null>(null);
   const [selectedParameters, setSelectedParameters] = useState<MultiValue<SelectOption> | null>(null);
   const [inputComments, setInputComments] = useState<string | null>(null);
 
   // Fetch producers data using the custom hook
-  const { producers, isLoading } = useFetchData() || [];
+  const { interlocutors, producers, isLoading } = useFetchData() || [];
 
-  // Initialize constants for the layout: number of visible producers, dropdown options for parameters and access
+  // Initialize constants for the layout: number of visible interlocutors and producers
+  const numberInterlocutors = 20;
   const numberProducers = 20;
-  // Memoize the options arrays to prevent re-calculation on every render
+
+  // Dropdown options for parameters and access
   const parameterOptions = useMemo(() => [
     { value: '1301', label: 'Température' },
     { value: '7520', label: 'Pression' },
@@ -64,15 +66,15 @@ export default function CampagnePage() {
     { value: '9079', label: 'Intensité lumineuse' },
     { value: '0000', label: 'Conductivité' }
   ], []);
-
   const accessOptions = useMemo(() => [
     { value: 'yes', label: 'Oui, elles sont disponibles pour tous' },
     { value: 'no', label: 'Non, il faut contacter le fournisseur pour les obtenir' },
   ], []);
   
-  // Dynamic state variables to manage selected values and filtered producers
+  // Dynamic state variables to manage selected values and filtered interlocutors and producers
   const [newDevice, setNewDevice] = useState<SelectOption>({ value: "no", label: "Non" });
   const [newDeviceCoordinates, setNewDeviceCoordinates] = useState<SelectOption>({ value: "yes", label: "Oui" });
+  const [availableInterlocutors, setAvailableInterlocutors] = useState<SelectOption[]>([]);
   const [availableProducers, setAvailableProducers] = useState<SelectOption[]>([]);
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [selectedAccess, setSelectedAccess] = useState<SelectOption>({ value: "yes", label: "Oui, elles sont disponibles pour tous" });
@@ -95,8 +97,8 @@ export default function CampagnePage() {
       setSelectedEndHour(sessionStorage.getItem("heure_fin_mesure"));
       setInputComments(sessionStorage.getItem("commentaire_station"));
 
-      const supervisor = sessionStorage.getItem("responsable_intervention");
-      if (supervisor) setSelectedSupervisor(JSON.parse(supervisor));
+      const interlocutor = sessionStorage.getItem("interlocuteur");
+      if (interlocutor) setSelectedInterlocutor(JSON.parse(interlocutor));
   
       const producer = sessionStorage.getItem("producteur_mesure");
       if (producer) setSelectedProducer(JSON.parse(producer));
@@ -147,6 +149,20 @@ export default function CampagnePage() {
     })));
   }, [searchTerm, producers]);
 
+  // Update available interlocutors based on the user's search input
+  useEffect(() => {
+    // Filter interlocutors by the search term entered by the user
+    const filteredInterlocutors = interlocutors.filter((producer) =>
+      producer.nom_inc.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    // Map filtered interlocutors to options suitable for the Select component
+    setAvailableInterlocutors(filteredInterlocutors.map(interlocutor => ({
+      value: interlocutor.cd_inc,
+      label: `${interlocutor.nom_inc} (${interlocutor.cd_inc})`
+    })));
+  }, [searchTerm, interlocutors]);
+
   // Update the validation boolean
   useEffect(() => {
     const isValid = (selectedStartDate && selectedStartDate !== "") &&
@@ -154,12 +170,12 @@ export default function CampagnePage() {
       (selectedStartHour && selectedStartHour !== "") &&
       (selectedEndHour && selectedEndHour !== "") &&
       (selectedParameters && selectedParameters.length !== 0) &&
-      (selectedSupervisor && selectedProducer);
+      (selectedInterlocutor && selectedProducer);
 
     // Transfer the validation to the main layout
     setPageValid(Boolean(isValid));
   }, [
-    selectedStartDate, selectedEndDate, selectedStartHour, selectedEndHour, selectedParameters, selectedSupervisor, selectedProducer, setPageValid,
+    selectedStartDate, selectedEndDate, selectedStartHour, selectedEndHour, selectedParameters, selectedInterlocutor, selectedProducer, setPageValid,
   ]);
 
   return (
@@ -321,22 +337,21 @@ export default function CampagnePage() {
 
               <div className="w-full space-y-4">
 
-                {/* Supervisor */}
+                {/* Interlocutor */}
                 <div>
-                  <label htmlFor="select_supervisor" className="block text-gray-700 font-medium">Responsable de l&apos;intervention <span className="text-red-500">*</span></label>
+                  <label htmlFor="select_interlocutor" className="block text-gray-700 font-medium">Interlocuteur <span className="text-red-500">*</span></label>
                   <Select
-                    id="select_supervisor"
+                    id="select_interlocutor"
                     className="mt-1 block w-full"
-                    value={selectedSupervisor}
+                    value={selectedInterlocutor}
                     onChange={(newValue: unknown) => {
-                      // Cast the newValue to SelectOption | null
                       const selected = newValue as SelectOption | null;
-                      setSelectedSupervisor(selected);
-                      sessionStorage.setItem("responsable_intervention", JSON.stringify(selected));
+                      setSelectedInterlocutor(selected);
+                      sessionStorage.setItem("interlocuteur", JSON.stringify(selected));
                     }}    
                     isLoading={isLoading}
                     placeholder="Rechercher un responsable..."
-                    styles={selectedSupervisor ? customSelectStyles : {
+                    styles={selectedInterlocutor ? customSelectStyles : {
                       ...customSelectStyles,
                       control: (provided) => ({
                         ...provided,
@@ -347,12 +362,12 @@ export default function CampagnePage() {
                     isSearchable
                     isClearable
                     onInputChange={(value) => setSearchTerm(value)}
-                    options={availableProducers.length === 0 ?
-                      producers.map(producer => ({
-                        value: producer.cd_int,
-                        label: `${producer.nom_int} (${producer.cd_int})`
-                      })).slice(0, numberProducers) :
-                      availableProducers.slice(0, numberProducers)
+                    options={availableInterlocutors.length === 0 ?
+                      interlocutors.map(producer => ({
+                        value: producer.cd_inc,
+                        label: `${producer.nom_inc} (${producer.cd_inc})`
+                      })).slice(0, numberInterlocutors) :
+                      availableInterlocutors.slice(0, numberInterlocutors)
                     }
                   />
                 </div>
@@ -365,7 +380,7 @@ export default function CampagnePage() {
                     className="mt-1 block w-full"
                     value={selectedProducer}
                     onChange={(newValue: unknown) => {
-                      const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
+                      const selected = newValue as SelectOption;
                       setSelectedProducer(selected);
                       sessionStorage.setItem("producteur_mesure", JSON.stringify(selected));
                     }}
