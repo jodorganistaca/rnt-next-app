@@ -4,17 +4,27 @@
 // Imports
 import { BsArrowLeftCircleFill, BsArrowRightCircleFill } from "react-icons/bs";
 import clsx from 'clsx';
-import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
+import { useState } from "react";
+import { NavigationConfirmModal } from "./navigationConfirmModal";
 
 /**
- * Pagination component that generates a pagination bar with page numbers, 
- * and navigation arrows for previous and next pages.
+ * Pagination component that renders a navigational interface for stepping through pages.
+ *
+ * It includes:
+ * - Page numbers with styling to indicate the current page.
+ * - Left and right arrow buttons for navigation.
+ * - Conditional navigation logic that prevents advancing to future pages
+ *   unless `isPageValid` is true.
+ * - A confirmation modal (`NavigationConfirmModal`) that appears when
+ *   navigating away from the "import" page to earlier steps like "accueil",
+ *   "station", or "campagne", warning the user about potential data loss.
  *
  * @param {Object} props - The component props
- * @param {number} props.totalPages - The total number of pages to display
+ * @param {number} props.totalPages - The total number of pages available
+ * @param {boolean} props.isPageValid - Whether the current page has passed validation
  * 
- * @returns JSX.Element - The pagination UI with page numbers and arrows
+ * @returns {JSX.Element} The full pagination UI
  */
 export default function Pagination({ totalPages, isPageValid }: { totalPages: number, isPageValid: boolean }) {
   const pathname = usePathname();
@@ -109,10 +119,13 @@ function PaginationNumber({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const [showModal, setShowModal] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
 
   const handleClick = (e: React.MouseEvent) => {
     e.preventDefault();
 
+    // Extract the current and target page names from the URLs
     const current = pathname.split('/').pop();
     const target = href.split('/').pop();
 
@@ -120,13 +133,25 @@ function PaginationNumber({
     const backNavigationPages = ['accueil', 'station', 'campagne'];
 
     if (current === 'import' && backNavigationPages.includes(target || '')) {
-      const confirmLeave = window.confirm(
-        "Des données non enregistrées peuvent être perdues. Êtes-vous sûr de vouloir quitter cette page ?"
-      );
-      if (!confirmLeave) return;
+      setPendingHref(href);
+      setShowModal(true);
+      return;
     }
 
     router.push(href);
+  };
+
+  const confirmNavigation = () => {
+    if (pendingHref) {
+      router.push(pendingHref);
+      setPendingHref(null);
+    }
+    setShowModal(false);
+  };
+
+  const cancelNavigation = () => {
+    setPendingHref(null);
+    setShowModal(false);
   };
 
   const className = clsx(
@@ -138,12 +163,20 @@ function PaginationNumber({
     },
   );
 
-  return isActive || position === 'middle' ? (
-    <div className={className}>{page}</div>
-  ) : (
-    <button onClick={handleClick} className={className}>
-      {page}
-    </button>
+  return (
+    <>
+      {isActive || position === 'middle' ? (
+        <div className={className}>{page}</div>
+      ) : (
+        <button onClick={handleClick} className={className}>
+          {page}
+        </button>
+      )}
+
+      {showModal && (
+        <NavigationConfirmModal onConfirm={confirmNavigation} onCancel={cancelNavigation} />
+      )}
+    </>
   );
 }
 
@@ -170,10 +203,13 @@ function PaginationArrow({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const [showModal, setShowModal] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
 
   const handleClick = (e: React.MouseEvent) => {
     e.preventDefault();
 
+    // Define pages that are considered "back navigation" from 'import'
     const current = pathname.split('/').pop();
     const target = href.split('/').pop();
 
@@ -181,13 +217,25 @@ function PaginationArrow({
     const backNavigationPages = ['accueil', 'station', 'campagne'];
 
     if (current === 'import' && backNavigationPages.includes(target || '')) {
-      const confirmLeave = window.confirm(
-        "Des données non enregistrées peuvent être perdues. Êtes-vous sûr de vouloir quitter cette page ?"
-      );
-      if (!confirmLeave) return;
+      setPendingHref(href);
+      setShowModal(true);
+      return;
     }
 
     router.push(href);
+  };
+
+  const confirmNavigation = () => {
+    if (pendingHref) {
+      router.push(pendingHref);
+      setPendingHref(null);
+    }
+    setShowModal(false);
+  };
+
+  const cancelNavigation = () => {
+    setPendingHref(null);
+    setShowModal(false);
   };
 
   const className = clsx(
@@ -212,11 +260,19 @@ function PaginationArrow({
     </>
   );
 
-  return isDisabled ? (
-    <div className={className}>{icon}</div>
-  ) : (
-    <button className={className} onClick={handleClick}>
-      {icon}
-    </button>
+  return (
+    <>
+      {isDisabled ? (
+        <div className={className}>{icon}</div>
+      ) : (
+        <button className={className} onClick={handleClick}>
+          {icon}
+        </button>
+      )}
+
+      {showModal && (
+        <NavigationConfirmModal onConfirm={confirmNavigation} onCancel={cancelNavigation} />
+      )}
+    </>
   );
 }

@@ -50,3 +50,16 @@ interface LayoutContextType {
 interface ParamCode {
   value: string;
 }
+
+/**
+ * Props for the NavigationConfirmModal component, which prompts the user
+ * to confirm navigation away from the current page to prevent data loss.
+ *
+ * @interface NavigationConfirmModalProps
+ * @property {Function} onConfirm - Function to call when the user confirms navigation.
+ * @property {Function} onCancel - Function to call when the user cancels navigation.
+ */
+interface NavigationConfirmModalProps {
+  onConfirm: () => void;
+  onCancel: () => void;
+}
