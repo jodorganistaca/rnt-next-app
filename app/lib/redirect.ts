@@ -30,7 +30,7 @@ export async function redirectUser(router: AppRouterInstance, pathname: string) 
         sessionStorage.getItem("jour_fin_mesure") === null ||
         sessionStorage.getItem("heure_debut_mesure") === null ||
         sessionStorage.getItem("heure_fin_mesure") === null ||
-        sessionStorage.getItem("responsable_intervention") === null ||
+        sessionStorage.getItem("interlocuteur") === null ||
         sessionStorage.getItem("producteur_mesure") === null
       ) && !["/accueil", "/station", "/campagne"].includes(pathname)
     );

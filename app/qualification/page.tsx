@@ -127,8 +127,6 @@ export default function QualificationPage() {
       const fetchData = async () => {
         const existingData = await loadFromFile(userMail+"_"+userDate+"_"+"importedItems.json");
 
-        console.log("existingData.length ", existingData.length);
-
         // Check if the importedItems are empty
         if (existingData.length !== 0) {
           // If siteMaxDepth is not defined

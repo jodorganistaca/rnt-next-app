@@ -61,8 +61,8 @@ export default function StationPage() {
   const [inputLatitude, setInputLatitude] = useState<number | null>(latitudeStation ? Number(latitudeStation) : null);
   const [inputLongitude, setInputLongitude] = useState<number | null>(longitudeStation ? Number(longitudeStation) : null);
   const [checkboxChecked, setCheckboxChecked] = useState<boolean>(false);
-  const [selectedSite, setSelectedSite] = useState<SelectOption | null>(site ? JSON.parse(site) : null);
-  const [selectedStation, setSelectedStation] = useState<SelectOption | null>(station ? JSON.parse(station) : null);
+  const [selectedSite, setSelectedSite] = useState<SelectOption | null>(null);
+  const [selectedStation, setSelectedStation] = useState<SelectOption | null>(null);
   const [selectedStartDatePoint, setSelectedStartDatePoint] = useState<string>(newPointDate ? newPointDate : (new Date()).toISOString().split('T')[0]);
   const [selectedEndDatePoint, setSelectedEndDatePoint] = useState<string>(oldPointDate ? oldPointDate : (new Date()).toISOString().split('T')[0]);
   const [selectedDepth, setSelectedDepth] = useState<number | null>(null);
@@ -139,6 +139,40 @@ export default function StationPage() {
     resetImportedItems();
   }, [router, pathname]);
 
+  // Retrieves session data for selected site and station when sites and stations are loaded.
+  useEffect(() => {
+    // Check if sites and stations are available, and session is not loading
+    if (!isLoading && sites.length > 0 && stations.length > 0) {
+      // Retrieve site from session storage
+      const siteStr = sessionStorage.getItem("site");
+      if (siteStr) {
+        try {
+          const storedSite = JSON.parse(siteStr);
+          const matchSite = sites.find(site => site.code_lac === storedSite.value);
+          if (matchSite) {
+            setSelectedSite({ value: matchSite.code_lac, label: matchSite.nom_lac });
+          }
+        } catch (err) {
+          console.error("Invalid stored site:", err);
+        }
+      }
+
+      // Retrieve station from session storage
+      const stationStr = sessionStorage.getItem("station");
+      if (stationStr) {
+        try {
+          const storedStation = JSON.parse(stationStr);
+          const matchStation = stations.find(station => station.cd_station === storedStation.value);
+          if (matchStation) {
+            setSelectedStation({ value: matchStation.cd_station, label: matchStation.cd_station });
+          }
+        } catch (err) {
+          console.error("Invalid stored station:", err);
+        }
+      }
+    }
+  }, [isLoading, sites, stations]);
+
   // Update the site value or add a new site
   const handleSiteChange = (selected: SelectOption | null) => {
 
@@ -170,7 +204,6 @@ export default function StationPage() {
 
   // Update latitude and longitude when the selected site changes
   useEffect(() => {
-    console.log(selectedSite)
     if (selectedSite && selectedSite.value !== "") {
 
       // Find the selected site by its code_lac
