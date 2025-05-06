@@ -20,8 +20,8 @@ import { validateEmail } from "@/app/lib/accueil/utils";
 export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen = null, setIsUserInfoCompleted = null, exitHidden }) => {
 
     // State hooks for storing the input values
-    const [showError, setShowError] = useState<boolean>(false);
     const [userMail, setUserMail] = useState<string | null>(null);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     // Get the user informations if existing in the session storage
     useEffect(() => {
@@ -65,7 +65,7 @@ export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen = null,
                 sessionStorage.setItem("user_mail", userMail);
     
                 // Close the modal
-                setShowError(false);
+                setErrorMessage(null);
                 if (setIsModalUserOpen) {
                     setIsModalUserOpen(false);
                 }
@@ -74,10 +74,10 @@ export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen = null,
                 }
             }
             else {
-                setShowError(true);
+                setErrorMessage("Le format de l'adresse mail est invalide.");
             }
         } else {
-            setShowError(true);
+            setErrorMessage("Veuillez entrer une adresse mail.");
         }
     }
 
@@ -110,8 +110,8 @@ export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen = null,
                 <div className="mt-4">
 
                     {/* Error message if a field is missing */}
-                    {showError && <div className="mb-6">
-                        <span className="text-red-500">Veuillez remplir tous les champs obligatoires (*)</span>
+                    {errorMessage && <div className="mb-6">
+                        <span className="text-red-500">{errorMessage}</span>
                     </div>}
 
                     {/* Mail of the user */}
