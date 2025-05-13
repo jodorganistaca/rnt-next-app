@@ -85,6 +85,7 @@ export default function ImportPage() {
   const { setPageValid } = useLayout();
 
   // State for managing the modals visibility and files content
+  const [selectedSensorModel, setSelectedSensorModel] = useState<SelectOption | null>(null);
   const [isModalFileOpen, setIsModalFileOpen] = useState<boolean>(false);
   const [isModalErrorOpen, setIsModalErrorOpen] = useState<boolean>(false);
   const [isModalSensorOpen, setIsModalSensorOpen] = useState<boolean>(false);
@@ -96,13 +97,13 @@ export default function ImportPage() {
   const [fileErrors, setFileErrors] = useState<DateErrorDetail[]>([]);
 
   // Options for the sensor model select
-  const sensorModelOptions = [
+  const [sensorModelOptions, setSensorModelOptions] = useState<SelectOption[]>([
     { value: '', label: 'Ajouter un capteur' },
     ...sensors.map(sensor => ({
       value: sensor.name,
       label: sensor.name
     }))
-  ];
+  ]);
 
   // Correspondances of the parameters names and codes
   const parameterDict: { [key: string]: string } = {};
@@ -120,9 +121,9 @@ export default function ImportPage() {
       await redirectUser(router, pathname);
       setLoadPage(false);
     }
-  
+
     checkAccess();
-  
+
     // Retrieve the session parameters otherwise
     if (typeof window !== "undefined") {
       const sessionData = {
@@ -136,27 +137,40 @@ export default function ImportPage() {
         "user_mail": setUserMail,
         "user_date": setUserDate
       };
-  
+
       Object.entries(sessionData).forEach(([key, setter]) => {
         const value = sessionStorage.getItem(key);
         setter(value);
       });
     }
-  
+
     // Check for previously imported items
     const loadSavedData = async () => {
-      const existingData = await loadFromFile(userMail+"_"+userDate+"_"+"importedItems.json");
-  
+      const existingData = await loadFromFile(userMail + "_" + userDate + "_" + "importedItems.json");
+
       // Set imported items if existing
       if (existingData.length !== 0) {
         setImportedItems(existingData);
       }
     };
-  
+
     // Call the async function
     loadSavedData();
-  
+
   }, [router, pathname, userMail, userDate]); // Dependencies to rerun the effect
+
+  // Update the sensor model options when sensors data is loaded
+  useEffect(() => {
+    if (sensors && sensors.length > 0) {
+      setSensorModelOptions([
+        { value: '', label: 'Ajouter un capteur' },
+        ...sensors.map(sensor => ({
+          value: sensor.name,
+          label: sensor.name
+        }))
+      ]);
+    }
+  }, [sensors]);
 
   // Display the toast of the type errors
   useEffect(() => {
@@ -239,7 +253,7 @@ export default function ImportPage() {
 
     // Save the imported items into a local file if the imported items changed
     if (importedItems.length !== 0) {
-      saveToFile(importedItems, userMail+"_"+userDate+"_"+"importedItems.json");
+      saveToFile(importedItems, userMail + "_" + userDate + "_" + "importedItems.json");
     }
   }, [importedItems, userMail, userDate, setPageValid]);
 
@@ -432,9 +446,11 @@ export default function ImportPage() {
                                 className="mt-1 block w-[calc(10vw)]"
                                 menuPortalTarget={document.body}
                                 options={sensorModelOptions}
-                                value={sensorModelOptions.find(option => option.value === editedRow.sensorModel)}
+                                value={selectedSensorModel}
+                                // value={sensorModelOptions.find(option => option.value === editedRow.sensorModel)}
                                 onChange={(newValue: unknown) => {
                                   const selected = newValue as SelectOption;
+                                  setSelectedSensorModel(selected);
                                   handleInputChange(selected, 'sensorModel', editedRow, setEditedRow, setIsModalSensorOpen);
                                 }}
                                 placeholder="Sélectionner un modèle..."
@@ -529,7 +545,16 @@ export default function ImportPage() {
           )}
 
           {/* Sensor model addition modal */}
-          {isModalSensorOpen && <AddSensorModal setIsModalSensorOpen={setIsModalSensorOpen} units={units} methods={methods} isLoading={isLoading} />}
+          {isModalSensorOpen && (
+            <AddSensorModal
+              setIsModalSensorOpen={setIsModalSensorOpen}
+              setSensorModelOptions={setSensorModelOptions}
+              setSelectedSensorModel={setSelectedSensorModel}
+              units={units}
+              methods={methods}
+              isLoading={isLoading}
+            />
+          )}
 
           {/* Deviance test addition modal */}
           {isModalDeviationTestOpen &&
