@@ -2,6 +2,7 @@
 
 // Imports
 import { CloudArrowDownIcon, TrashIcon, PencilIcon, CheckIcon } from '@heroicons/react/24/solid';
+import { ChevronUpIcon, ChevronDownIcon } from '@heroicons/react/24/solid';
 import { useState, useEffect } from 'react';
 import { checkConsistency, showToast } from '../lib/import/utilsClient';
 import useFetchData from '../lib/import/fetchData';
@@ -69,6 +70,7 @@ export default function ImportPage() {
   const [dragging, setDragging] = useState<boolean>(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editedRow, setEditedRow] = useState<Partial<ImportTableRow>>({});
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
   // Dynamic variables for the user information
   const [errorTypeMessage, setErrorTypeMessage] = useState<string | null>(null);
@@ -104,6 +106,21 @@ export default function ImportPage() {
       label: sensor.name
     }))
   ]);
+
+  // Sorting handler for 'depth' column only
+  const handleSort = () => {
+    const newSortOrder = sortOrder === 'asc' ? 'desc' : 'asc';
+    const sortedItems = [...importedItems].sort((a, b) => {
+      const aValue = parseInt(a.profondeur);
+      const bValue = parseInt(b.profondeur);
+      if (aValue < bValue) return newSortOrder === 'asc' ? -1 : 1;
+      if (aValue > bValue) return newSortOrder === 'asc' ? 1 : -1;
+      return 0;
+    });
+
+    setImportedItems(sortedItems);
+    setSortOrder(newSortOrder);
+  };
 
   // Correspondances of the parameters names and codes
   const parameterDict: { [key: string]: string } = {};
@@ -341,7 +358,17 @@ export default function ImportPage() {
                     <th className="border-b p-4 text-left">Nom de fichier</th>
                     <th className="border-b p-4 text-left">Entité hydrographique</th>
                     <th className="border-b p-4 text-left">Station</th>
-                    <th className="border-b p-4 text-left">Emplacement du capteur (m)</th>
+                    <th 
+                      className="border-b p-4 text-left cursor-pointer"
+                      onClick={handleSort}
+                    >
+                      Emplacement du capteur (m)
+                      {(sortOrder === 'asc' ? (
+                        <ChevronUpIcon className="inline h-5 w-5 ml-2 text-gray-500" />
+                      ) : (
+                        <ChevronDownIcon className="inline h-5 w-5 ml-2 text-gray-500" />
+                      ))}
+                    </th>
                     <th className="border-b p-4 text-left">Caractéristique de l’emplacement</th>
                     <th className="border-b p-4 text-left">Date et heure de début</th>
                     <th className="border-b p-4 text-left">Date et heure de fin</th>
