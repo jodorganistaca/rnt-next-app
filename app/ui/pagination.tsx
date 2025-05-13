@@ -122,6 +122,10 @@ function PaginationNumber({
   const [showModal, setShowModal] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
 
+  /**
+   * Handles click on a page number.
+   * Shows a modal if navigating from 'import' to an earlier step to confirm potential data loss.
+   */
   const handleClick = (e: React.MouseEvent) => {
     e.preventDefault();
 
@@ -132,15 +136,18 @@ function PaginationNumber({
     // Show a warning if the user tries to leave "import" and go to a previous step
     const backNavigationPages = ['accueil', 'station', 'campagne'];
 
+    // If navigating from 'import' to an earlier step, show confirmation modal
     if (current === 'import' && backNavigationPages.includes(target || '')) {
       setPendingHref(href);
       setShowModal(true);
       return;
     }
 
+    // Otherwise, navigate directly
     router.push(href);
   };
 
+  // Confirms navigation after modal.
   const confirmNavigation = () => {
     if (pendingHref) {
       router.push(pendingHref);
@@ -149,11 +156,13 @@ function PaginationNumber({
     setShowModal(false);
   };
 
+  // Cancels modal and resets state.
   const cancelNavigation = () => {
     setPendingHref(null);
     setShowModal(false);
   };
 
+  // Dynamic styles for pagination number
   const className = clsx(
     'flex h-12 w-12 items-center justify-center text-sm rounded-md text-black ',
     {
@@ -165,6 +174,7 @@ function PaginationNumber({
 
   return (
     <>
+      {/* Render as div if active or placeholder, otherwise as button */}
       {isActive || position === 'middle' ? (
         <div className={className}>{page}</div>
       ) : (
@@ -173,6 +183,7 @@ function PaginationNumber({
         </button>
       )}
 
+      {/* Confirmation modal on backward navigation */}
       {showModal && (
         <NavigationConfirmModal onConfirm={confirmNavigation} onCancel={cancelNavigation} />
       )}
@@ -206,6 +217,10 @@ function PaginationArrow({
   const [showModal, setShowModal] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
 
+  /**
+   * Handles click on the arrow button.
+   * Shows confirmation if leaving 'import' and going to an earlier step.
+   */
   const handleClick = (e: React.MouseEvent) => {
     e.preventDefault();
 
@@ -216,15 +231,18 @@ function PaginationArrow({
     // Show a warning if the user tries to leave "import" and go to a previous step
     const backNavigationPages = ['accueil', 'station', 'campagne'];
 
+    // If navigating back from 'import', show modal
     if (current === 'import' && backNavigationPages.includes(target || '')) {
       setPendingHref(href);
       setShowModal(true);
       return;
     }
 
+    // Navigate directly
     router.push(href);
   };
 
+  // Confirms navigation via modal.
   const confirmNavigation = () => {
     if (pendingHref) {
       router.push(pendingHref);
@@ -233,11 +251,13 @@ function PaginationArrow({
     setShowModal(false);
   };
 
+  // Cancels modal and resets state.
   const cancelNavigation = () => {
     setPendingHref(null);
     setShowModal(false);
   };
 
+  // Conditional styles
   const className = clsx(
     'flex h-12 w-36 text-lg font-bold items-center justify-center rounded-md text-black',
     {
@@ -248,6 +268,7 @@ function PaginationArrow({
     },
   );
 
+  // Icon content depending on direction
   const icon = direction === 'left' ? (
     <>
       <BsArrowLeftCircleFill className="mr-3" size={20} />
@@ -262,6 +283,7 @@ function PaginationArrow({
 
   return (
     <>
+      {/* Render disabled div or interactive button */}
       {isDisabled ? (
         <div className={className}>{icon}</div>
       ) : (
@@ -270,6 +292,7 @@ function PaginationArrow({
         </button>
       )}
 
+      {/* Show modal if needed */}
       {showModal && (
         <NavigationConfirmModal onConfirm={confirmNavigation} onCancel={cancelNavigation} />
       )}
