@@ -1,27 +1,27 @@
 // Imports
 import React, { useState, useEffect } from "react";
 import { UserModalProps } from "@/types/globals";
+import { validateEmail } from "@/app/lib/accueil/utils";
 
 /**
- * UserModal component
- *
- * Displays a modal dialog prompting the user to enter their email address.
- * The email is saved to sessionStorage and used to track user actions or identify users later.
- *
- * @component
- * @param {Object} props - The props object.
- * @param {function} [props.setIsModalUserOpen=null] - Optional function to toggle the modal's visibility.
- * @param {function} [props.setIsUserInfoCompleted=null] - Optional function to indicate user info is completed.
- * @param {boolean} props.exitHidden - If true, hides the close button and displays introductory text.
- * @param {boolean} [props.isEditable=true] - Determines if the email input field is editable.
- *
- * @returns {JSX.Element} The rendered modal component.
+ * A modal component for the user informations. It allows the user to input his first and last names, 
+ * his structure and his email address and provides validation to ensure that the name field is not empty.
+ * 
+ * @component UserModal
+ * 
+ * @param {object} props - The props passed to the modal component.
+ * @param {function} props.setIsModalUserOpen - A function to control the visibility of the modal. 
+ * It is used to close the modal when the user submits or cancels.
+ * @param {boolean} props.exitDisabled - A boolean allowing or not the user to quit the modal.
+ * 
+ * @returns JSX.Element - The rendered modal component, including a header, body, 
+ * and footer with a validation button.
  */
-export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen = null, setIsUserInfoCompleted = null, exitHidden, isEditable = true }) => {
+export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen = null, setIsUserInfoCompleted = null, exitHidden }) => {
 
   // State hooks for storing the input values
-  const [showError, setShowError] = useState<boolean>(false);
   const [userMail, setUserMail] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Get the user informations if existing in the session storage
   useEffect(() => {
@@ -40,39 +40,44 @@ export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen = null,
   // Handle the click on the validate button
   const handleValidateClick = () => {
     if (userMail) {
-      // Check if the mail was previously registered
-      const prev_mail = sessionStorage.getItem("user_mail");
+      if (validateEmail(userMail)) {
+        // Check if the mail was previously registered
+        const prev_mail = sessionStorage.getItem("user_mail");
 
-      // Set the datetime of the campaign
-      if (!prev_mail) {
-        // Get current datetime
-        const now = new Date();
+        // Set the datetime of the campaign
+        if (!prev_mail) {
+          // Get current datetime
+          const now = new Date();
 
-        // Get individual components of the date
-        const day = String(now.getDate()).padStart(2, '0');
-        const month = String(now.getMonth() + 1).padStart(2, '0');
-        const year = now.getFullYear();
-        const hours = String(now.getHours()).padStart(2, '0');
-        const minutes = String(now.getMinutes()).padStart(2, '0');
+          // Get individual components of the date
+          const day = String(now.getDate()).padStart(2, '0');
+          const month = String(now.getMonth() + 1).padStart(2, '0');
+          const year = now.getFullYear();
+          const hours = String(now.getHours()).padStart(2, '0');
+          const minutes = String(now.getMinutes()).padStart(2, '0');
 
-        // Set formatted date string
-        const formattedDate = `${year}${month}${day}${hours}${minutes}`;
-        sessionStorage.setItem("user_date", formattedDate);
+          // Set formatted date string
+          const formattedDate = `${year}${month}${day}${hours}${minutes}`;
+          sessionStorage.setItem("user_date", formattedDate);
+        }
+
+        // Updates the user information in the session storage
+        sessionStorage.setItem("user_mail", userMail);
+
+        // Close the modal
+        setErrorMessage(null);
+        if (setIsModalUserOpen) {
+          setIsModalUserOpen(false);
+        }
+        if (setIsUserInfoCompleted) {
+          setIsUserInfoCompleted(true);
+        }
       }
-
-      // Updates the user information in the session storage
-      sessionStorage.setItem("user_mail", userMail);
-
-      // Close the modal
-      setShowError(false);
-      if (setIsModalUserOpen) {
-        setIsModalUserOpen(false);
-      }
-      if (setIsUserInfoCompleted) {
-        setIsUserInfoCompleted(true);
+      else {
+        setErrorMessage("Le format de l'adresse mail est invalide.");
       }
     } else {
-      setShowError(true);
+      setErrorMessage("Veuillez entrer une adresse mail.");
     }
   }
 
@@ -105,8 +110,8 @@ export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen = null,
         <div className="mt-4">
 
           {/* Error message if a field is missing */}
-          {showError && <div className="mb-6">
-            <span className="text-red-500">Veuillez remplir tous les champs obligatoires (*)</span>
+          {errorMessage && <div className="mb-6">
+            <span className="text-red-500">{errorMessage}</span>
           </div>}
 
           {/* Mail of the user */}
@@ -115,20 +120,12 @@ export const UserModal: React.FC<UserModalProps> = ({ setIsModalUserOpen = null,
               Mail <span className="text-red-500">*</span>
             </label>
             <input
-              type="text"
+              type="email"
               id="user_mail"
               value={userMail ? userMail : ""}
-              disabled={!isEditable ? true : false}
               placeholder='Ex: dupont@gmail.com'
-              className={`mt-1 block w-full p-2 border-2 rounded-md
-                ${userMail ? 'border-gray-300' : 'border-red-500'}
-              `}
-              onChange={(e) => {
-                  if (isEditable) {
-                    return setUserMail(e.target.value);
-                  }
-                }
-              }
+              className={`mt-1 block w-full p-2 border-2 rounded-md ${userMail ? `border-gray-300` : `border-red-500`}`}
+              onChange={(e) => setUserMail(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") { handleValidateClick() } }}
             />
           </div>

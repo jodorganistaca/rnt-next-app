@@ -74,12 +74,22 @@ export default function RootLayout({
   );
 }
 
-// Context access hook
+/**
+ * useLayout - A custom hook that provides access to the LayoutContext.
+ *
+ * This hook allows components to interact with the layout state, such as updating page validity.
+ * If the hook is used outside of the LayoutContext provider (e.g., in pages like /_not-found),
+ * it returns a fallback with a no-op setPageValid function to prevent runtime errors.
+ *
+ * @returns {object} The layout context object, or a fallback object with a no-op function.
+ */
 export const useLayout = () => {
+
+  // Context of the page
   const context = useContext(LayoutContext);
+
   // Add fallback to prevent breaking in pages like /_not-found
   if (!context) {
-    console.warn("useLayout called outside LayoutContext. Returning fallback.");
     return { setPageValid: () => {} };
   }
 

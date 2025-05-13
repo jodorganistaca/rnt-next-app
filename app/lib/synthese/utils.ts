@@ -1,8 +1,10 @@
-// Imports
+// Imports 
 import JSZip from 'jszip';
-import { createFileFromPath, getFiles, saveComputedFile } from '../putDepositFiles';
+import path from 'path';
+import { createFileFromPath, getFiles, saveComputedFile, saveMetadataWithoutFileContent } from '../putDepositFiles';
 import { computeReport } from './getReport';
-import { removeFile } from '../import/saveImportsLocally';
+import { loadFromFile, removeFile } from '../import/saveImportsLocally';
+import { ImportTableRow } from '@/types/import';
 
 /**
  * Downloads all `.txt` files as a zip file.
@@ -108,21 +110,39 @@ export const handleGeneratePdf = async (sessionData: { [key: string]: string }) 
 };
 
 /**
- * Resets the user session by clearing the session storage and removing a temporary file.
+ * Resets the user session by saving cleaned metadata and clearing session storage.
  * 
- * This function clears all data stored in `sessionStorage`, ensuring a fresh session state.
- * Afterward, it attempts to delete the temporary JSON file used for imported items.
+ * This function performs the following actions:
+ * - Calls `saveMetadataWithoutFileContent` to persist metadata (excluding file contents)
+ *   into the appropriate directory structure based on the user's email, selected date, and site.
+ * - Clears all data from `sessionStorage` if running in a browser environment.
+ * 
+ * This is typically triggered at the end of a user workflow to clean up temporary files
+ * and ensure a fresh session for future use.
  * 
  * @async
  * @function resetUserSession
- * @returns {Promise<void>} A promise that resolves once the session is cleared and the file is removed.
+ * 
+ * @param {string} userMail - The user's email address used to locate the temporary import file.
+ * @param {string} userDate - The session date string in format YYYYMMDD.
+ * @param {string} siteName - The name of the site, used to define where the final metadata is stored.
+ * 
+ * @returns {Promise<void>} A promise that resolves once the session is reset and metadata is saved.
  */
-export const resetUserSession = async (userMail: string, userDate: string) => {
-  // Reset the session storage
-  sessionStorage.clear();
+export const resetUserSession = async (userMail: string, userDate: string, siteName: string) => {
+  // Store the imported items file into the right folder without files content
+  try {
 
-  // Remove the local file afterwards
-  await removeFile(userMail+"_"+userDate+"_"+"importedItems.json");
+    await saveMetadataWithoutFileContent(userMail, userDate, siteName);
+
+    if (typeof window !== 'undefined') {
+      sessionStorage.clear();
+    }
+    
+  } catch (error) {
+    console.error("Error resetting user session:", error);
+    throw new Error("resetUserSession failed");
+  }
 }
 
 

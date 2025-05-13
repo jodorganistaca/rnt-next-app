@@ -4,6 +4,7 @@
 import fs from 'fs';
 import path from 'path';
 import { loadFromFile, removeFile } from './import/saveImportsLocally';
+import { ImportTableRow } from '@/types/import';
 
 /**
  * Retrieves the paths of `.txt` files from a specified directory based on the given site, date, and file type.
@@ -214,3 +215,51 @@ export const removeComputedFiles = async (fileName: string, date: string) => {
   };
   deleteItemFiles();
 }
+
+/**
+ * Saves a cleaned version of imported metadata by removing the file content.
+ * 
+ * This function performs the following actions:
+ * - Loads a temporary JSON file that contains imported items for a specific user and date.
+ * - Removes the `fileContent` property from each item to exclude large data blobs.
+ * - Saves the cleaned metadata to the appropriate site/date directory as a new JSON file.
+ * - Deletes the original temporary file used during the import phase.
+ * 
+ * This is typically used to persist only the necessary metadata while freeing up disk space
+ * and preparing for the session reset.
+ * 
+ * @param {string} userMail - The user's email address used to identify the temporary file.
+ * @param {string} userDate - The date string associated with the session (format: YYYYMMDD).
+ * @param {string} siteName - The name of the site used to determine the storage folder path.
+ * 
+ * @returns {Promise<void>} A promise that resolves once the cleaned file is saved and the temp file is deleted.
+ */
+export const saveMetadataWithoutFileContent = async (
+  userMail: string,
+  userDate: string,
+  siteName: string
+): Promise<void> => {
+  const fileName = `${userMail}_${userDate}_importedItems.json`;
+  const tempFilePath = path.resolve(process.env.DEPOSIT_DIR ?? "", fileName);
+  
+  // Load imported data
+  const importedData: ImportTableRow[] = await loadFromFile(tempFilePath);
+  
+  // Remove fileContent from each item
+  const cleanedData = importedData.map(({ fileContent, ...rest }) => rest);
+  
+  // Define the destination path for cleaned metadata
+  const cleanedFilePath = path.resolve(
+    process.env.DEPOSIT_DIR ?? "",
+    siteName.replace(/\s+/g, "_"),
+    userDate,
+    `${userDate}_metadata.json`
+  );
+
+  // Ensure target directory exists and write the cleaned file
+  await fs.promises.mkdir(path.dirname(cleanedFilePath), { recursive: true });
+  await fs.promises.writeFile(cleanedFilePath, JSON.stringify(cleanedData, null, 2), 'utf-8');
+
+  // Remove temporary file
+  await removeFile(tempFilePath);
+};
