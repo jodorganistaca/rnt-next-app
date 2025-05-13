@@ -230,7 +230,7 @@ export const AddStationModal: React.FC<AddStationModalProps> = ({ sitePosition, 
                 if (userMail) {
                   sendEmail({
                     email: userMail,
-                    sendTo: "alexandre.vergnaud@inrae.fr",
+                    sendTo: "thermie-pe-aix@inrae.fr",
                     subject: "Demande d'ajout d'une station théorique",
                     text: emailTemplate(newStationLatitude, newStationLongitude, newStationDate, newStationActivity.label, oldStationDate, newStationComments)
                   })

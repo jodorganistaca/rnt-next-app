@@ -2,16 +2,18 @@
  * Props for the `UserModal` component.
  * 
  * @interface UserModalProps
- * @property {Function} setIsModalUserOpen - A function that sets the visibility of the modal. 
+ * @property {Function} [setIsModalUserOpen] - Optional function that sets the visibility of the modal. 
  * It takes a boolean value indicating whether the modal should be open (true) or closed (false).
- * @property {Function} setIsUserInfoCompleted - A function that sets the completion state of the user information.
+ * @property {Function} [setIsUserInfoCompleted] - Optional function that sets the completion state of the user information.
  * It takes a boolean value indicating whether the user's information is completed (true) or not (false).
  * @property {boolean} exitHidden - A boolean that determines whether the exit action (close modal) is disabled or not.
+ * @property {boolean} [isEditable] - Optional. A flag to determine if the user can edit the email field.
  */
 export interface UserModalProps {
-  setIsModalUserOpen?: (value: boolean) => void;
-  setIsUserInfoCompleted?: (value: boolean) => void;
+  setIsModalUserOpen?: (value: boolean) => void | null;
+  setIsUserInfoCompleted?: (value: boolean) => void | null;
   exitHidden: boolean;
+  isEditable?: boolean;
 }
 
 /**
@@ -47,4 +49,17 @@ interface LayoutContextType {
  */
 interface ParamCode {
   value: string;
+}
+
+/**
+ * Props for the NavigationConfirmModal component, which prompts the user
+ * to confirm navigation away from the current page to prevent data loss.
+ *
+ * @interface NavigationConfirmModalProps
+ * @property {Function} onConfirm - Function to call when the user confirms navigation.
+ * @property {Function} onCancel - Function to call when the user cancels navigation.
+ */
+interface NavigationConfirmModalProps {
+  onConfirm: () => void;
+  onCancel: () => void;
 }

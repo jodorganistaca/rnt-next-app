@@ -4,17 +4,27 @@
 // Imports
 import { BsArrowLeftCircleFill, BsArrowRightCircleFill } from "react-icons/bs";
 import clsx from 'clsx';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
+import { useState } from "react";
+import { NavigationConfirmModal } from "./navigationConfirmModal";
 
 /**
- * Pagination component that generates a pagination bar with page numbers, 
- * and navigation arrows for previous and next pages.
+ * Pagination component that renders a navigational interface for stepping through pages.
+ *
+ * It includes:
+ * - Page numbers with styling to indicate the current page.
+ * - Left and right arrow buttons for navigation.
+ * - Conditional navigation logic that prevents advancing to future pages
+ *   unless `isPageValid` is true.
+ * - A confirmation modal (`NavigationConfirmModal`) that appears when
+ *   navigating away from the "import" page to earlier steps like "accueil",
+ *   "station", or "campagne", warning the user about potential data loss.
  *
  * @param {Object} props - The component props
- * @param {number} props.totalPages - The total number of pages to display
+ * @param {number} props.totalPages - The total number of pages available
+ * @param {boolean} props.isPageValid - Whether the current page has passed validation
  * 
- * @returns JSX.Element - The pagination UI with page numbers and arrows
+ * @returns {JSX.Element} The full pagination UI
  */
 export default function Pagination({ totalPages, isPageValid }: { totalPages: number, isPageValid: boolean }) {
   const pathname = usePathname();
@@ -82,15 +92,17 @@ export default function Pagination({ totalPages, isPageValid }: { totalPages: nu
 
 /**
  * PaginationNumber component renders an individual page number with styling and functionality.
+ * If the user is on the "import" page and tries to go back to "campagne", "station" or "accueil",
+ * a confirmation modal will appear to warn about possible data loss.
  *
  * @param {Object} props - The component props
  * @param {number|string} props.page - The page number to display
- * @param {string} props.href - The link for the page
- * @param {boolean} props.isActive - If the page number is currently active
- * @param {('first' | 'last' | 'middle')} [props.position] - Position in the pagination (optional)
- * @param {boolean} props.isDisabled - If true, disables the page number
+ * @param {string} props.href - The link to navigate to when the page number is clicked
+ * @param {boolean} props.isActive - Whether the page number is currently active
+ * @param {('first' | 'last' | 'middle')} [props.position] - The position of the page number in the pagination
+ * @param {boolean} props.isDisabled - If true, disables navigation and visual interaction
  * 
- * @returns JSX.Element - The page number element
+ * @returns JSX.Element - The rendered pagination number with appropriate behavior
  */
 function PaginationNumber({
   page,
@@ -105,6 +117,52 @@ function PaginationNumber({
   isActive: boolean;
   isDisabled: boolean;
 }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [showModal, setShowModal] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+
+  /**
+   * Handles click on a page number.
+   * Shows a modal if navigating from 'import' to an earlier step to confirm potential data loss.
+   */
+  const handleClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+
+    // Extract the current and target page names from the URLs
+    const current = pathname.split('/').pop();
+    const target = href.split('/').pop();
+
+    // Show a warning if the user tries to leave "import" and go to a previous step
+    const backNavigationPages = ['accueil', 'station', 'campagne'];
+
+    // If navigating from 'import' to an earlier step, show confirmation modal
+    if (current === 'import' && backNavigationPages.includes(target || '')) {
+      setPendingHref(href);
+      setShowModal(true);
+      return;
+    }
+
+    // Otherwise, navigate directly
+    router.push(href);
+  };
+
+  // Confirms navigation after modal.
+  const confirmNavigation = () => {
+    if (pendingHref) {
+      router.push(pendingHref);
+      setPendingHref(null);
+    }
+    setShowModal(false);
+  };
+
+  // Cancels modal and resets state.
+  const cancelNavigation = () => {
+    setPendingHref(null);
+    setShowModal(false);
+  };
+
+  // Dynamic styles for pagination number
   const className = clsx(
     'flex h-12 w-12 items-center justify-center text-sm rounded-md text-black ',
     {
@@ -114,24 +172,36 @@ function PaginationNumber({
     },
   );
 
-  return isActive || position === 'middle' ? (
-    <div className={className}>{page}</div>
-  ) : (
-    <Link href={href} className={className}>
-      {page}
-    </Link>
+  return (
+    <>
+      {/* Render as div if active or placeholder, otherwise as button */}
+      {isActive || position === 'middle' ? (
+        <div className={className}>{page}</div>
+      ) : (
+        <button onClick={handleClick} className={className}>
+          {page}
+        </button>
+      )}
+
+      {/* Confirmation modal on backward navigation */}
+      {showModal && (
+        <NavigationConfirmModal onConfirm={confirmNavigation} onCancel={cancelNavigation} />
+      )}
+    </>
   );
 }
 
 /**
  * PaginationArrow component renders a left or right arrow to navigate between pages.
+ * If the user is on the "import" page and tries to go back to "campagne", "station" or "accueil",
+ * a confirmation modal will appear to warn about possible data loss.
  *
  * @param {Object} props - The component props
- * @param {string} props.href - The link to navigate to
+ * @param {string} props.href - The path to navigate to on click
  * @param {('left' | 'right')} props.direction - The direction of the arrow (left or right)
  * @param {boolean} [props.isDisabled] - If true, disables the arrow (optional)
  * 
- * @returns JSX.Element - The arrow element
+ * @returns JSX.Element - The arrow navigation element
  */
 function PaginationArrow({
   href,
@@ -142,6 +212,52 @@ function PaginationArrow({
   direction: 'left' | 'right';
   isDisabled?: boolean;
 }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [showModal, setShowModal] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+
+  /**
+   * Handles click on the arrow button.
+   * Shows confirmation if leaving 'import' and going to an earlier step.
+   */
+  const handleClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+
+    // Define pages that are considered "back navigation" from 'import'
+    const current = pathname.split('/').pop();
+    const target = href.split('/').pop();
+
+    // Show a warning if the user tries to leave "import" and go to a previous step
+    const backNavigationPages = ['accueil', 'station', 'campagne'];
+
+    // If navigating back from 'import', show modal
+    if (current === 'import' && backNavigationPages.includes(target || '')) {
+      setPendingHref(href);
+      setShowModal(true);
+      return;
+    }
+
+    // Navigate directly
+    router.push(href);
+  };
+
+  // Confirms navigation via modal.
+  const confirmNavigation = () => {
+    if (pendingHref) {
+      router.push(pendingHref);
+      setPendingHref(null);
+    }
+    setShowModal(false);
+  };
+
+  // Cancels modal and resets state.
+  const cancelNavigation = () => {
+    setPendingHref(null);
+    setShowModal(false);
+  };
+
+  // Conditional styles
   const className = clsx(
     'flex h-12 w-36 text-lg font-bold items-center justify-center rounded-md text-black',
     {
@@ -152,24 +268,34 @@ function PaginationArrow({
     },
   );
 
-  const icon =
-    direction === 'left' ? (
-        <>
-            <BsArrowLeftCircleFill className="mr-3" size={20} />
-            <p>Précédent</p>        
-        </>
-    ) : (
-        <>
-            <p>Suivant</p>
-            <BsArrowRightCircleFill className="ml-3" size={20} />
-        </>
-    );
-
-  return isDisabled ? (
-    <div className={className}>{icon}</div>
+  // Icon content depending on direction
+  const icon = direction === 'left' ? (
+    <>
+      <BsArrowLeftCircleFill className="mr-3" size={20} />
+      <p>Précédent</p>        
+    </>
   ) : (
-    <Link className={className} href={href}>
-      {icon}
-    </Link>
+    <>
+      <p>Suivant</p>
+      <BsArrowRightCircleFill className="ml-3" size={20} />
+    </>
+  );
+
+  return (
+    <>
+      {/* Render disabled div or interactive button */}
+      {isDisabled ? (
+        <div className={className}>{icon}</div>
+      ) : (
+        <button className={className} onClick={handleClick}>
+          {icon}
+        </button>
+      )}
+
+      {/* Show modal if needed */}
+      {showModal && (
+        <NavigationConfirmModal onConfirm={confirmNavigation} onCancel={cancelNavigation} />
+      )}
+    </>
   );
 }
