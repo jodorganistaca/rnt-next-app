@@ -11,14 +11,15 @@ import { AddDeviationTestModalProps } from "@/types/import";
  * 
  * @param {AddDeviationTestModalProps} props - The props passed to the modal component.
  * @param {function} props.setIsModalDeviationTestOpen - Function to control the visibility of the modal.
- * @param {Partial<ImportTableRow>} props.editedRow - The row currently being edited.
  * @param {function} props.setEditedRow - Function to update the currently edited row.
+ * @param {Partial<ImportTableRow>} props.editedRow - The row currently being edited.
  * @param {function} props.setImportedItems - Function to update the global list of imported rows,
  * which includes persisting the deviation test data to the right row.
  * 
  * @returns {JSX.Element} The rendered modal for deviation test input.
  */
 export const AddDeviationTestModal: React.FC<AddDeviationTestModalProps> = ({ setIsModalDeviationTestOpen, setEditedRow, editedRow, setImportedItems }) => {
+
   // State hooks for storing the input values
   const [showError, setShowError] = useState<boolean>(false);
   const [testDate, setTestDate] = useState<string>(
@@ -119,7 +120,7 @@ export const AddDeviationTestModal: React.FC<AddDeviationTestModalProps> = ({ se
                 // Update the importedItems list
                 setImportedItems(prev =>
                   prev.map(item =>
-                    item.fileName === editedRow.fileName
+                    (item.fileName === editedRow.fileName && item.parametre === editedRow.parametre)
                       ? { ...item, testDeviationValues: { date: testDate, value: testValue }, testDeviation: true }
                       : item
                   )
