@@ -19,7 +19,7 @@
 
 <div style="font-size: 12px; margin-bottom: 10px">
     <br>
-    <b> Accessibilité des données : </b> {sessionData.acces_donnees}<br>
+    <b> Accessibilité des données : </b> {sessionData.data_access}<br>
     Pour visualiser les données déposées, rendez-vous sur 
     <a href="https://dashboard.ecla.inrae.fr/lacs-temperatures-suivi-en-continu">
         https://dashboard.ecla.inrae.fr/lacs-temperatures-suivi-en-continu
@@ -33,8 +33,8 @@
 </h4>
 
 <div style="font-size: 12px; line-height: 1.6; margin-top: 0; margin-bottom: 10px">
-    <b> Responsable de l'intervention : </b> {sessionData.interlocuteur}<br>
-    <b> Producteur de données : </b> {sessionData.producteur_mesure}<br>
+    <b> Responsable de l'intervention : </b> {sessionData.data_interlocutor}<br>
+    <b> Producteur de données : </b> {sessionData.data_producer}<br>
     <b> Adresse mail du responsable de la qualification et de la bancarisation : </b>
     <a href="mailto:{sessionData.user_mail}">{sessionData.user_mail}</a>
 </div>
@@ -54,9 +54,9 @@
 </h4>
 
 <div style="font-size: 12px; line-height: 1.6; margin-top: 0; margin-bottom: 10px">
-    <b> Période d'acquisition : </b> du {sessionData.jour_debut_mesure} {sessionData.heure_debut_mesure} 
-    au {sessionData.jour_fin_mesure} {sessionData.heure_fin_mesure}<br>
-    <b> Paramètre(s) mesuré(s) :</b> {sessionData.parametre_mesure}<br>
+    <b> Période d'acquisition : </b> du {sessionData.start_day_measure} {sessionData.start_hour_measure} 
+    au {sessionData.end_day_measure} {sessionData.end_hour_measure}<br>
+    <b> Paramètre(s) mesuré(s) :</b> {sessionData.measured_parameters}<br>
     <i> Sélectionné(s) parmi les choix possibles suivants : Température, Pression, Oxygène dissous, 
     Taux de saturation en oxygène, Intensité lumineuse et Conductivité. </i><br>
 </div>

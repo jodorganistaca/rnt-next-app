@@ -154,7 +154,7 @@ export const AddSensorModal: React.FC<AddSensorModalProps> = ({ setIsModalSensor
                             value={sensorUnit ? sensorUnit : null}
                             isLoading={isLoading}
                             onChange={(newValue: unknown) => {
-                                const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
+                                const selected = newValue as SelectOption;
                                 setSensorUnit(selected);
                             }}
                             options={units.length !== 0 ? 
@@ -202,7 +202,7 @@ export const AddSensorModal: React.FC<AddSensorModalProps> = ({ setIsModalSensor
                             value={sensorMethod ? sensorMethod : null}
                             isLoading={isLoading}
                             onChange={(newValue: unknown) => {
-                                const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
+                                const selected = newValue as SelectOption;
                                 setSensorMethod(selected);
                             }}
                             options={methods.length !== 0 ?

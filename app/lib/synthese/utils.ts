@@ -123,18 +123,18 @@ export const handleGeneratePdf = async (sessionData: { [key: string]: string }) 
  * @async
  * @function resetUserSession
  * 
- * @param {string} userMail - The user's email address used to locate the temporary import file.
- * @param {string} userDate - The session date string in format YYYYMMDD.
- * @param {string} siteName - The name of the site, used to define where the final metadata is stored.
+ * @param {{ [key: string]: string }} sessionData - All the session storage data 
  * 
  * @returns {Promise<void>} A promise that resolves once the session is reset and metadata is saved.
  */
-export const resetUserSession = async (userMail: string, userDate: string, siteName: string) => {
+export const resetUserSession = async (sessionData: { [key: string]: string }) => {
   // Store the imported items file into the right folder without files content
   try {
+    
+    // Save two json files : imported items metadata and session metadata
+    await saveMetadataWithoutFileContent(sessionData);
 
-    await saveMetadataWithoutFileContent(userMail, userDate, siteName);
-
+    // Clear the session storage
     if (typeof window !== 'undefined') {
       sessionStorage.clear();
     }

@@ -99,7 +99,7 @@ export default function QualificationPage() {
     if (typeof window !== "undefined") {
       const sessionData = {
         "site": setSite,
-        "parametre_mesure": setParamCodes,
+        "measured_parameters": setParamCodes,
         "site_max_depth": setSiteMaxDepth
       };
 

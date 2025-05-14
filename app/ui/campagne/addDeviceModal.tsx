@@ -101,6 +101,9 @@ export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setNewDeviceCoor
 
                   // Update the displayed latitude
                   setNewDeviceLatitude(newLatitude);
+
+                  // Save the new device latitude
+                  sessionStorage.setItem("new_device_latitude", newLatitude ? String(newLatitude) : "");
                 }}
               />
             </div>
@@ -122,6 +125,9 @@ export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setNewDeviceCoor
 
                   // Update the displayed longitude
                   setNewDeviceLongitude(newLongitude);
+
+                  // Save the new device longitude
+                  sessionStorage.setItem("new_device_longitude", newLongitude ? String(newLongitude) : "");
                 }}
               />
             </div>
@@ -135,7 +141,10 @@ export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setNewDeviceCoor
                 step={0.1}
                 className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
                 value={newDeviceDepth !== null ? newDeviceDepth : ''}
-                onChange={(e) => setNewDeviceDepth(e.target.value ? Number(e.target.value) : null)}
+                onChange={(e) => {
+                  setNewDeviceDepth(e.target.value ? Number(e.target.value) : null);
+                  sessionStorage.setItem("new_device_depth", e.target.value ? String(e.target.value) : "");
+                }}
               />
             </div>
 

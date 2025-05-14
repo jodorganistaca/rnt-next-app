@@ -104,8 +104,8 @@ export default function StationPage() {
         "station": setStation,
         "latitude_station": setLatitudeStation,
         "longitude_station": setLongitudeStation,
-        "date_debut_point": setNewPointDate,
-        "date_fin_point": setOldPointDate,
+        "start_date_new_point": setNewPointDate,
+        "end_date_old_point": setOldPointDate,
         "user_mail": setUserMail
       };
 
@@ -378,7 +378,7 @@ export default function StationPage() {
                   value={(selectedSite && selectedSite.value === '') ? null : selectedSite}
                   isLoading={isLoading}
                   onChange={(newValue: unknown) => {
-                    const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
+                    const selected = newValue as SelectOption;
                     handleSiteChange(selected);
                   }}
                   options={[
@@ -416,7 +416,7 @@ export default function StationPage() {
                   isSearchable
                   value={(selectedStation && selectedStation.value !== '') ? selectedStation : null}
                   onChange={(newValue: unknown) => {
-                    const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
+                    const selected = newValue as SelectOption;
                     handleStationChange(selected);
                   }}
                   options={filteredStations.length > 0 ? (
@@ -511,7 +511,10 @@ export default function StationPage() {
                 id="checkbox_coordinates"
                 className="mt-1"
                 checked={checkboxChecked}
-                onChange={(e) => setCheckboxChecked(e.target.checked)}
+                onChange={(e) => {
+                  setCheckboxChecked(e.target.checked);
+                  sessionStorage.setItem("is_point_changed", String(e.target.checked));
+                }}
               />
               <label htmlFor="checkbox_coordinates" className="text-sm font-medium text-gray-700 ml-2">Le point de relève a changé ?</label>
               <br></br>
@@ -529,7 +532,7 @@ export default function StationPage() {
                   value={selectedStartDatePoint}
                   onChange={(e) => {
                     setSelectedStartDatePoint(e.target.value);
-                    sessionStorage.setItem("date_debut_point", e.target.value);
+                    sessionStorage.setItem("start_date_new_point", e.target.value);
                   }}
                 />
               </div>
@@ -542,7 +545,7 @@ export default function StationPage() {
                   value={selectedEndDatePoint}
                   onChange={(e) => {
                     setSelectedEndDatePoint(e.target.value);
-                    sessionStorage.setItem("date_fin_point", e.target.value);
+                    sessionStorage.setItem("end_date_old_point", e.target.value);
                   }}
                 />
               </div>
@@ -574,6 +577,10 @@ export default function StationPage() {
                   { value: "yes", label: "Oui" },
                   { value: "no", label: "Non" }
                 ]}
+                onChange={(e: unknown) => {
+                  const selected = e as SelectOption;
+                  sessionStorage.setItem("is_sensor_functional", selected.label);
+                }}
               />
             </div>
 

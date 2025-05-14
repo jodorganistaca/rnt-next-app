@@ -91,19 +91,19 @@ export default function CampagnePage() {
 
     // Retrieve the session parameters otherwise
     if (typeof window !== "undefined") {
-      setSelectedStartDate(sessionStorage.getItem("jour_debut_mesure"));
-      setSelectedEndDate(sessionStorage.getItem("jour_fin_mesure"));
-      setSelectedStartHour(sessionStorage.getItem("heure_debut_mesure"));
-      setSelectedEndHour(sessionStorage.getItem("heure_fin_mesure"));
-      setInputComments(sessionStorage.getItem("commentaire_station"));
+      setSelectedStartDate(sessionStorage.getItem("start_day_measure"));
+      setSelectedEndDate(sessionStorage.getItem("end_day_measure"));
+      setSelectedStartHour(sessionStorage.getItem("start_hour_measure"));
+      setSelectedEndHour(sessionStorage.getItem("end_hour_measure"));
+      setInputComments(sessionStorage.getItem("comments_station"));
 
-      const interlocutor = sessionStorage.getItem("interlocuteur");
+      const interlocutor = sessionStorage.getItem("data_interlocutor");
       if (interlocutor) setSelectedInterlocutor(JSON.parse(interlocutor));
   
-      const producer = sessionStorage.getItem("producteur_mesure");
+      const producer = sessionStorage.getItem("data_producer");
       if (producer) setSelectedProducer(JSON.parse(producer));
   
-      const parameters = sessionStorage.getItem("parametre_mesure");
+      const parameters = sessionStorage.getItem("measured_parameters");
       if (parameters) setSelectedParameters(JSON.parse(parameters));
     }
 
@@ -131,8 +131,8 @@ export default function CampagnePage() {
     resetImportedItems();
 
     // Initialize the parameters in the sessionStorage by default
-    sessionStorage.setItem("parametre_mesure", JSON.stringify([parameterOptions[0]]));
-    sessionStorage.setItem("acces_donnees", JSON.stringify(accessOptions[0]));
+    sessionStorage.setItem("measured_parameters", JSON.stringify([parameterOptions[0]]));
+    sessionStorage.setItem("data_access", JSON.stringify(accessOptions[0]));
   }, [router, accessOptions, parameterOptions, pathname]);
 
   // Update available producers based on the user's search input
@@ -203,7 +203,7 @@ export default function CampagnePage() {
                       value={selectedStartDate ? selectedStartDate : ""}
                       onChange={(e) => {
                         setSelectedStartDate(e.target.value);
-                        sessionStorage.setItem("jour_debut_mesure", e.target.value);
+                        sessionStorage.setItem("start_day_measure", e.target.value);
                       }}
                     />
                   </div>
@@ -217,7 +217,7 @@ export default function CampagnePage() {
                       value={selectedEndDate ? selectedEndDate : ""}
                       onChange={(e) => {
                         setSelectedEndDate(e.target.value);
-                        sessionStorage.setItem("jour_fin_mesure", e.target.value);
+                        sessionStorage.setItem("end_day_measure", e.target.value);
                       }}
                     />
                   </div>
@@ -235,7 +235,7 @@ export default function CampagnePage() {
                       value={selectedStartHour ? selectedStartHour : ""}
                       onChange={(e) => {
                         setSelectedStartHour(e.target.value);
-                        sessionStorage.setItem("heure_debut_mesure", e.target.value);
+                        sessionStorage.setItem("start_hour_measure", e.target.value);
                       }}
                     />
                   </div>
@@ -249,7 +249,7 @@ export default function CampagnePage() {
                       value={selectedEndHour ? selectedEndHour : ""}
                       onChange={(e) => {
                         setSelectedEndHour(e.target.value);
-                        sessionStorage.setItem("heure_fin_mesure", e.target.value);
+                        sessionStorage.setItem("end_hour_measure", e.target.value);
                       }}
                     />
                   </div>
@@ -276,9 +276,9 @@ export default function CampagnePage() {
                       }),
                     }}
                     onChange={(newValue: unknown) => {
-                      const selected = newValue as MultiValue<SelectOption>; // Cast to MultiValue<SelectOption>
+                      const selected = newValue as MultiValue<SelectOption>;
                       setSelectedParameters(selected);
-                      sessionStorage.setItem("parametre_mesure", JSON.stringify(selected));
+                      sessionStorage.setItem("measured_parameters", JSON.stringify(selected));
                     }}     
                     placeholder="Sélectionner un ou plusieurs paramètre(s)..."
                     isClearable
@@ -299,8 +299,9 @@ export default function CampagnePage() {
                       { value: "no", label: "Non" }
                     ]}
                     onChange={(newValue: unknown) => {
-                      const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
+                      const selected = newValue as SelectOption;
                       setNewDevice(selected);
+                      sessionStorage.setItem("new_device_used", selected.label);
                     }}
                   />
                 </div>
@@ -318,8 +319,9 @@ export default function CampagnePage() {
                       { value: "no", label: "Non" }
                     ]}
                     onChange={(newValue: unknown) => {
-                      const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
+                      const selected = newValue as SelectOption;
                       setNewDeviceCoordinates(selected);
+                      sessionStorage.setItem("is_new_device_elsewhere", selected.label);
                     }}    
                   />
                 </div>}
@@ -347,7 +349,7 @@ export default function CampagnePage() {
                     onChange={(newValue: unknown) => {
                       const selected = newValue as SelectOption | null;
                       setSelectedInterlocutor(selected);
-                      sessionStorage.setItem("interlocuteur", JSON.stringify(selected));
+                      sessionStorage.setItem("data_interlocutor", JSON.stringify(selected));
                     }}    
                     isLoading={isLoading}
                     placeholder="Rechercher un responsable..."
@@ -382,7 +384,7 @@ export default function CampagnePage() {
                     onChange={(newValue: unknown) => {
                       const selected = newValue as SelectOption;
                       setSelectedProducer(selected);
-                      sessionStorage.setItem("producteur_mesure", JSON.stringify(selected));
+                      sessionStorage.setItem("data_producer", JSON.stringify(selected));
                     }}
                     isLoading={isLoading}
                     placeholder="Rechercher un producteur..."
@@ -417,9 +419,9 @@ export default function CampagnePage() {
                     options={accessOptions}
                     styles={customSelectStyles}
                     onChange={(newValue: unknown) => {
-                      const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
+                      const selected = newValue as SelectOption;
                       setSelectedAccess(selected);
-                      sessionStorage.setItem("acces_donnees", JSON.stringify(selected));
+                      sessionStorage.setItem("data_access", JSON.stringify(selected));
                     }}
                   />
                 </div>
@@ -434,7 +436,7 @@ export default function CampagnePage() {
                     value={inputComments ? inputComments : ""}
                     onChange={(e) => {
                       setInputComments(e.target.value);
-                      sessionStorage.setItem("commentaire_station", e.target.value);
+                      sessionStorage.setItem("comments_station", e.target.value);
                     }}
                   ></textarea>
                 </div>
