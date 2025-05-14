@@ -120,7 +120,7 @@ export const AddDeviationTestModal: React.FC<AddDeviationTestModalProps> = ({ se
                 // Update the importedItems list
                 setImportedItems(prev =>
                   prev.map(item =>
-                    (item.fileName === editedRow.fileName && item.fileName === editedRow.parametre)
+                    (item.fileName === editedRow.fileName && item.parametre === editedRow.parametre)
                       ? { ...item, testDeviationValues: { date: testDate, value: testValue }, testDeviation: true }
                       : item
                   )
