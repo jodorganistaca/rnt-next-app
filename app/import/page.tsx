@@ -2,6 +2,7 @@
 
 // Imports
 import { CloudArrowDownIcon, TrashIcon, PencilIcon, CheckIcon } from '@heroicons/react/24/solid';
+import { ChevronUpIcon, ChevronDownIcon } from '@heroicons/react/24/solid';
 import { useState, useEffect } from 'react';
 import { checkConsistency, showToast } from '../lib/import/utilsClient';
 import useFetchData from '../lib/import/fetchData';
@@ -69,6 +70,7 @@ export default function ImportPage() {
   const [dragging, setDragging] = useState<boolean>(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editedRow, setEditedRow] = useState<Partial<ImportTableRow>>({});
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
   // Dynamic variables for the user information
   const [errorTypeMessage, setErrorTypeMessage] = useState<string | null>(null);
@@ -85,6 +87,7 @@ export default function ImportPage() {
   const { setPageValid } = useLayout();
 
   // State for managing the modals visibility and files content
+  const [selectedSensorModel, setSelectedSensorModel] = useState<SelectOption | null>(null);
   const [isModalFileOpen, setIsModalFileOpen] = useState<boolean>(false);
   const [isModalErrorOpen, setIsModalErrorOpen] = useState<boolean>(false);
   const [isModalSensorOpen, setIsModalSensorOpen] = useState<boolean>(false);
@@ -96,13 +99,28 @@ export default function ImportPage() {
   const [fileErrors, setFileErrors] = useState<DateErrorDetail[]>([]);
 
   // Options for the sensor model select
-  const sensorModelOptions = [
+  const [sensorModelOptions, setSensorModelOptions] = useState<SelectOption[]>([
     { value: '', label: 'Ajouter un capteur' },
     ...sensors.map(sensor => ({
       value: sensor.name,
       label: sensor.name
     }))
-  ];
+  ]);
+
+  // Sorting handler for 'depth' column only
+  const handleSort = () => {
+    const newSortOrder = sortOrder === 'asc' ? 'desc' : 'asc';
+    const sortedItems = [...importedItems].sort((a, b) => {
+      const aValue = parseInt(a.profondeur);
+      const bValue = parseInt(b.profondeur);
+      if (aValue < bValue) return newSortOrder === 'asc' ? -1 : 1;
+      if (aValue > bValue) return newSortOrder === 'asc' ? 1 : -1;
+      return 0;
+    });
+
+    setImportedItems(sortedItems);
+    setSortOrder(newSortOrder);
+  };
 
   // Correspondances of the parameters names and codes
   const parameterDict: { [key: string]: string } = {};
@@ -120,9 +138,9 @@ export default function ImportPage() {
       await redirectUser(router, pathname);
       setLoadPage(false);
     }
-  
+
     checkAccess();
-  
+
     // Retrieve the session parameters otherwise
     if (typeof window !== "undefined") {
       const sessionData = {
@@ -136,27 +154,40 @@ export default function ImportPage() {
         "user_mail": setUserMail,
         "user_date": setUserDate
       };
-  
+
       Object.entries(sessionData).forEach(([key, setter]) => {
         const value = sessionStorage.getItem(key);
         setter(value);
       });
     }
-  
+
     // Check for previously imported items
     const loadSavedData = async () => {
-      const existingData = await loadFromFile(userMail+"_"+userDate+"_"+"importedItems.json");
-  
+      const existingData = await loadFromFile(userMail + "_" + userDate + "_" + "importedItems.json");
+
       // Set imported items if existing
       if (existingData.length !== 0) {
         setImportedItems(existingData);
       }
     };
-  
+
     // Call the async function
     loadSavedData();
-  
+
   }, [router, pathname, userMail, userDate]); // Dependencies to rerun the effect
+
+  // Update the sensor model options when sensors data is loaded
+  useEffect(() => {
+    if (sensors && sensors.length > 0) {
+      setSensorModelOptions([
+        { value: '', label: 'Ajouter un capteur' },
+        ...sensors.map(sensor => ({
+          value: sensor.name,
+          label: sensor.name
+        }))
+      ]);
+    }
+  }, [sensors]);
 
   // Display the toast of the type errors
   useEffect(() => {
@@ -239,7 +270,7 @@ export default function ImportPage() {
 
     // Save the imported items into a local file if the imported items changed
     if (importedItems.length !== 0) {
-      saveToFile(importedItems, userMail+"_"+userDate+"_"+"importedItems.json");
+      saveToFile(importedItems, userMail + "_" + userDate + "_" + "importedItems.json");
     }
   }, [importedItems, userMail, userDate, setPageValid]);
 
@@ -327,7 +358,17 @@ export default function ImportPage() {
                     <th className="border-b p-4 text-left">Nom de fichier</th>
                     <th className="border-b p-4 text-left">Entité hydrographique</th>
                     <th className="border-b p-4 text-left">Station</th>
-                    <th className="border-b p-4 text-left">Emplacement du capteur (m)</th>
+                    <th 
+                      className="border-b p-4 text-left cursor-pointer"
+                      onClick={handleSort}
+                    >
+                      Emplacement du capteur (m)
+                      {(sortOrder === 'asc' ? (
+                        <ChevronUpIcon className="inline h-5 w-5 ml-2 text-gray-500" />
+                      ) : (
+                        <ChevronDownIcon className="inline h-5 w-5 ml-2 text-gray-500" />
+                      ))}
+                    </th>
                     <th className="border-b p-4 text-left">Caractéristique de l’emplacement</th>
                     <th className="border-b p-4 text-left">Date et heure de début</th>
                     <th className="border-b p-4 text-left">Date et heure de fin</th>
@@ -432,9 +473,11 @@ export default function ImportPage() {
                                 className="mt-1 block w-[calc(10vw)]"
                                 menuPortalTarget={document.body}
                                 options={sensorModelOptions}
-                                value={sensorModelOptions.find(option => option.value === editedRow.sensorModel)}
+                                value={selectedSensorModel}
+                                // value={sensorModelOptions.find(option => option.value === editedRow.sensorModel)}
                                 onChange={(newValue: unknown) => {
                                   const selected = newValue as SelectOption;
+                                  setSelectedSensorModel(selected);
                                   handleInputChange(selected, 'sensorModel', editedRow, setEditedRow, setIsModalSensorOpen);
                                 }}
                                 placeholder="Sélectionner un modèle..."
@@ -529,7 +572,16 @@ export default function ImportPage() {
           )}
 
           {/* Sensor model addition modal */}
-          {isModalSensorOpen && <AddSensorModal setIsModalSensorOpen={setIsModalSensorOpen} units={units} methods={methods} isLoading={isLoading} />}
+          {isModalSensorOpen && (
+            <AddSensorModal
+              setIsModalSensorOpen={setIsModalSensorOpen}
+              setSensorModelOptions={setSensorModelOptions}
+              setSelectedSensorModel={setSelectedSensorModel}
+              units={units}
+              methods={methods}
+              isLoading={isLoading}
+            />
+          )}
 
           {/* Deviance test addition modal */}
           {isModalDeviationTestOpen &&
@@ -537,6 +589,7 @@ export default function ImportPage() {
               setIsModalDeviationTestOpen={setIsModalDeviationTestOpen}
               setEditedRow={setEditedRow}
               editedRow={editedRow}
+              setImportedItems={setImportedItems}
             />
           }
         </div>
