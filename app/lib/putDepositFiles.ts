@@ -217,48 +217,62 @@ export const removeComputedFiles = async (fileName: string, date: string) => {
 }
 
 /**
- * Saves a cleaned version of imported metadata by removing the file content.
+ * Saves cleaned version of imported items metadata and session metadata.
  * 
  * This function performs the following actions:
  * - Loads a temporary JSON file that contains imported items for a specific user and date.
- * - Removes the `fileContent` property from each item to exclude large data blobs.
- * - Saves the cleaned metadata to the appropriate site/date directory as a new JSON file.
+ * - Removes the `fileContent` and `fileErrors` properties from each item to exclude large data blobs.
+ * - Saves the cleaned imported items metadata to the appropriate site/date directory as a new JSON file.
+ * - Removes the `import_valid` attribute from the session metadata.
+ * - Saves the cleaned session metadata to the appropriate site/date directory as a new JSON file.
  * - Deletes the original temporary file used during the import phase.
  * 
  * This is typically used to persist only the necessary metadata while freeing up disk space
  * and preparing for the session reset.
  * 
- * @param {string} userMail - The user's email address used to identify the temporary file.
- * @param {string} userDate - The date string associated with the session (format: YYYYMMDD).
- * @param {string} siteName - The name of the site used to determine the storage folder path.
+ * @param {{ [key: string]: string }} sessionData - All the session storage data 
  * 
  * @returns {Promise<void>} A promise that resolves once the cleaned file is saved and the temp file is deleted.
  */
 export const saveMetadataWithoutFileContent = async (
-  userMail: string,
-  userDate: string,
-  siteName: string
+  sessionData: { [key: string]: string }
 ): Promise<void> => {
-  const fileName = `${userMail}_${userDate}_importedItems.json`;
+  // Retrieve the file path of the imported items
+  const fileName = `${sessionData['user_mail']}_${sessionData['user_date']}_importedItems.json`;
   const tempFilePath = path.resolve(process.env.DEPOSIT_DIR ?? "", fileName);
   
   // Load imported data
   const importedData: ImportTableRow[] = await loadFromFile(tempFilePath);
   
   // Remove fileContent from each item
-  const cleanedData = importedData.map(({ fileContent, ...rest }) => rest);
+  const cleanedImportedData = importedData.map(({ fileContent, fileErrors, ...rest }) => rest);
   
-  // Define the destination path for cleaned metadata
-  const cleanedFilePath = path.resolve(
+  // Define the destination path for cleaned imported items metadata
+  const cleanedImportedFilePath = path.resolve(
     process.env.DEPOSIT_DIR ?? "",
-    siteName.replace(/\s+/g, "_"),
-    userDate,
-    `${userDate}_metadata.json`
+    sessionData["site"].split(" - ")[0].replace(/\s+/g, "_"),
+    sessionData['user_date'],
+    `${sessionData['user_date']}_import_metadata.json`
   );
 
-  // Ensure target directory exists and write the cleaned file
-  await fs.promises.mkdir(path.dirname(cleanedFilePath), { recursive: true });
-  await fs.promises.writeFile(cleanedFilePath, JSON.stringify(cleanedData, null, 2), 'utf-8');
+  // Ensure target directory exists and write the cleaned imported items metadata file
+  await fs.promises.mkdir(path.dirname(cleanedImportedFilePath), { recursive: true });
+  await fs.promises.writeFile(cleanedImportedFilePath, JSON.stringify(cleanedImportedData, null, 2), 'utf-8');
+
+  // Remove import validation from session data
+  delete sessionData.import_valid;
+
+  // Define the destination path for session metadata
+  const metadataFilePath = path.resolve(
+    process.env.DEPOSIT_DIR ?? "",
+    sessionData["site"].split(" - ")[0].replace(/\s+/g, "_"),
+    sessionData['user_date'],
+    `${sessionData['user_date']}_metadata.json`
+  );
+
+  // Ensure target directory exists and write the cleaned session metadata file
+  await fs.promises.mkdir(path.dirname(metadataFilePath), { recursive: true });
+  await fs.promises.writeFile(metadataFilePath, JSON.stringify(sessionData, null, 2), 'utf-8');
 
   // Remove temporary file
   await removeFile(tempFilePath);

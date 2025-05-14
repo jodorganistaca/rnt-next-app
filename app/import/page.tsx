@@ -127,11 +127,11 @@ export default function ImportPage() {
     if (typeof window !== "undefined") {
       const sessionData = {
         "site": setSite,
-        "jour_debut_mesure": setStartDate,
-        "jour_fin_mesure": setEndDate,
-        "heure_debut_mesure": setStartHour,
-        "heure_fin_mesure": setEndHour,
-        "parametre_mesure": setParamCodes,
+        "start_day_measure": setStartDate,
+        "end_day_measure": setEndDate,
+        "start_hour_measure": setStartHour,
+        "end_hour_measure": setEndHour,
+        "measured_parameters": setParamCodes,
         "site_max_depth": setSiteMaxDepth,
         "user_mail": setUserMail,
         "user_date": setUserDate

@@ -177,7 +177,7 @@ export const AddStationModal: React.FC<AddStationModalProps> = ({ sitePosition, 
                   { value: "no", label: "Non" }
                 ]}
                 onChange={(newValue: unknown) => {
-                  const selected = newValue as SelectOption; // Cast to MultiValue<SelectOption>
+                  const selected = newValue as SelectOption;
                   setNewStationActivity(selected);
                 }}
               />

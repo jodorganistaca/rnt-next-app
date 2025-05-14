@@ -26,12 +26,12 @@ export async function redirectUser(router: AppRouterInstance, pathname: string) 
     // Test the required parameters of the import page
     const authImport = (
       (
-        sessionStorage.getItem("jour_debut_mesure") === null ||
-        sessionStorage.getItem("jour_fin_mesure") === null ||
-        sessionStorage.getItem("heure_debut_mesure") === null ||
-        sessionStorage.getItem("heure_fin_mesure") === null ||
-        sessionStorage.getItem("interlocuteur") === null ||
-        sessionStorage.getItem("producteur_mesure") === null
+        sessionStorage.getItem("start_day_measure") === null ||
+        sessionStorage.getItem("end_day_measure") === null ||
+        sessionStorage.getItem("start_hour_measure") === null ||
+        sessionStorage.getItem("end_hour_measure") === null ||
+        sessionStorage.getItem("data_interlocutor") === null ||
+        sessionStorage.getItem("data_producer") === null
       ) && !["/accueil", "/station", "/campagne"].includes(pathname)
     );
 
