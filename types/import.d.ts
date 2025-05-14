@@ -14,11 +14,11 @@ import { LatLngExpression } from "leaflet";
  * @property {string} parametre - The parameter(s) associated with the data in the file.
  * @property {string} sensorSerialNumber - The serial number of the sensor used to collect the data.
  * @property {string} sensorModel - The model of the sensor used to collect the data.
- * @property {boolean} testDeviation - Presence or absence of a deviation test.
- * @property {{[key: string]: string | number}} [testDeviationValues] - Date and value of the deviation test.
- * @property {string} detectedErrors - Errors detected during the import or processing of the file.
- * @property {string} fileContent - A string representation of the content of the file.
- * @property {DateErrorDetail[]} fileErrors - A list of detailed errors related to the file's data, represented by DateErrorDetail objects.
+ * @property {boolean} testDeviation - Indicates whether a deviation test has been provided (`true`) or not (`false`).
+ * @property {{ date: string; value: string }} [testDeviationValues] - Optional deviation test data. Contains the test date and the numeric deviation value as strings.
+ * @property {string} detectedErrors - Errors detected during the import or processing of the file, represented as a concatenated string.
+ * @property {string} fileContent - A string representation of the full content of the file.
+ * @property {DateErrorDetail[]} fileErrors - A list of detailed errors related to the file's data, represented by `DateErrorDetail` objects.
  */
 export interface ImportTableRow {
   fileName: string;
@@ -30,7 +30,10 @@ export interface ImportTableRow {
   sensorSerialNumber: string;
   sensorModel: string;
   testDeviation: boolean;
-  testDeviationValues?: {[key: string]: string};
+  testDeviationValues?: {
+    date: string;
+    value: string;
+  };
   detectedErrors: string;
   fileContent: string;
   fileErrors: DateErrorDetail[];
@@ -183,15 +186,18 @@ export interface ErrorTypeMap {
 /**
  * Props for the AddDeviationTestModal.
  * 
- * @interface AddDeviationTestModal
- * @property {Function} setIsModalDeviationTestOpen - A function that sets the visibility of the modal.
- * @param {Partial<ImportTableRow>} editedRow - The current edited row data.
- * @param {React.Dispatch<React.SetStateAction<Partial<ImportTableRow>>} setEditedRow - State setter to update the edited row data.
+ * @interface AddDeviationTestModalProps
+ * 
+ * @property {function} setIsModalDeviationTestOpen - Function to toggle the visibility of the modal.
+ * @property {Partial<ImportTableRow>} editedRow - The currently selected row being edited.
+ * @property {React.Dispatch<React.SetStateAction<Partial<ImportTableRow>>>} setEditedRow - Setter to update the selected row's state.
+ * @property {React.Dispatch<React.SetStateAction<ImportTableRow[]>>} setImportedItems - Setter to update the global list of imported items, allowing persistence of the deviation test data.
  */
 export interface AddDeviationTestModalProps {
   setIsModalDeviationTestOpen: (value: boolean) => void;
-  editedRow: Partial<ImportTableRow>,
-  setEditedRow: React.Dispatch<React.SetStateAction<Partial<ImportTableRow>>>,
+  editedRow: Partial<ImportTableRow>;
+  setEditedRow: React.Dispatch<React.SetStateAction<Partial<ImportTableRow>>>;
+  setImportedItems: React.Dispatch<React.SetStateAction<ImportTableRow[]>>;
 }
 
 /**

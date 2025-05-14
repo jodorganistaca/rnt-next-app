@@ -589,6 +589,7 @@ export default function ImportPage() {
               setIsModalDeviationTestOpen={setIsModalDeviationTestOpen}
               setEditedRow={setEditedRow}
               editedRow={editedRow}
+              setImportedItems={setImportedItems}
             />
           }
         </div>
