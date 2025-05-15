@@ -50,8 +50,8 @@ export default function StationPage() {
   const { sites, stations, dates, isLoading } = useFetchData();
 
   // Initialize the session parameters
-  const [site, setSite] = useState<string | null>(null);
-  const [station, setStation] = useState<string | null>(null);
+  const [, setSite] = useState<string | null>(null);
+  const [, setStation] = useState<string | null>(null);
   const [latitudeStation, setLatitudeStation] = useState<string | null>(null);
   const [longitudeStation, setLongitudeStation] = useState<string | null>(null);
   const [newPointDate, setNewPointDate] = useState<string | null>(null);

@@ -1,10 +1,7 @@
 // Imports 
 import JSZip from 'jszip';
-import path from 'path';
 import { createFileFromPath, getFiles, saveComputedFile, saveMetadataWithoutFileContent } from '../putDepositFiles';
 import { computeReport } from './getReport';
-import { loadFromFile, removeFile } from '../import/saveImportsLocally';
-import { ImportTableRow } from '@/types/import';
 
 /**
  * Downloads all `.txt` files as a zip file.
