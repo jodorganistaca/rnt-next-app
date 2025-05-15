@@ -245,7 +245,7 @@ export const saveMetadataWithoutFileContent = async (
   const importedData: ImportTableRow[] = await loadFromFile(tempFilePath);
   
   // Remove fileContent from each item
-  const cleanedImportedData = importedData.map(({ fileContent, fileErrors, ...rest }) => rest);
+  const cleanedImportedData = importedData.map(({ fileContent: _fc, fileErrors: _fe, ...rest }) => rest);
   
   // Define the destination path for cleaned imported items metadata
   const cleanedImportedFilePath = path.resolve(
