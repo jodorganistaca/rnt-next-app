@@ -1,157 +1,72 @@
 'use client'
 
 // Imports
-import React, { useState } from 'react';
-import Highcharts from 'highcharts/highstock';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Highcharts from 'highcharts';
 import HighchartsReact from 'highcharts-react-official';
-import { PlotComponentProps } from '@/types/global';
+import { PlotComponentProps } from '@/types/validation';
+import { getChartOptions } from '@/app/lib/validation/utilsClient';
+import 'highcharts/modules/exporting';
 
 /**
- * PlotComponent is a React component that renders a Highcharts chart with the provided data.
- * It dynamically imports the Highcharts library to improve performance by avoiding server-side rendering.
- * The chart is a scatter plot where the x and y values are provided through the `data` prop.
+ * PlotComponent is a React functional component that renders a Highcharts chart 
+ * based on provided data and configuration. It supports interactive features 
+ * like zooming and point selection, and dynamically adjusts the zoom based on provided bounds.
+ *
+ * @component
  * 
- * @param {PlotComponentProps} props - The properties required for rendering the plot.
- * @param {Object} props.data - The data to be visualized in the plot.
- * @param {number[]} props.data.x - The x-axis values of the plot.
- * @param {number[]} props.data.y - The y-axis values of the plot.
- * @param {number} props.width - The width of the plot in pixels.
- * @param {number} props.height - The height of the plot in pixels.
+ * @param {PlotComponentProps} props - The props object.
+ * @param {{ [key: string]: [number, number][] }} props.data - The structured dataset to be visualized.
+ * @param {Array<{ [key: number]: QualificationFileGroup }>} props.files - 
+ *        An array of file objects, each containing one or more qualification data groups,
+ *        typically organized by measurement depth and including metadata such as timestamps,
+ *        analytical results, quality codes, and classification groups.
+ * @param {number} props.fileNumber - The number of the selected file to display.
+ * @param {number | undefined} props.minZoom - The minimum X-axis timestamp for zoom.
+ * @param {number | undefined} props.maxZoom - The maximum X-axis timestamp for zoom.
  * 
- * @returns JSX.Element - The Highcharts chart component rendered inside the PlotComponent.
+ * @returns {JSX.Element} A rendered Highcharts plot within the component.
  */
-const PlotComponent: React.FC<PlotComponentProps> = ({ data, width, height }: PlotComponentProps) => {
+const PlotComponent: React.FC<PlotComponentProps> = ({ data, files, fileNumber, minZoom, maxZoom }: PlotComponentProps) => {
 
-    // Initialize the selected points
+    // Initialize the selected points and mode
     const [selectedPoints, setSelectedPoints] = useState<any[]>([]);
+    const [selectedMode, setSelectedMode] = useState<string>('zoom');
 
-    // Set the station name
-    const station = sessionStorage.getItem("station"); 
-
-    /**
-     * Handles the selection event on the Highcharts graph. It filters the data points 
-     * that are within the selected area (defined by the x and y axis ranges) and updates 
-     * the state with the selected points.
-     *
-     * @param {Highcharts.SelectEventObject} event - The event object from Highcharts when a selection is made.
-     * The event contains the axis ranges (min and max) for both x and y axes, which are used to filter the data.
-     * 
-     * @returns {void} - This function does not return anything. It updates the state with the selected points.
-     */
-    function selectData(event: Highcharts.SelectEventObject) : void {
-        // Prevent the default behavior of zooming when a selection is made
-        event.preventDefault();
-    
-        // Get the x and y axis minimum and maximum values from the selection area
-        const xMin = event.xAxis[0].min;
-        const xMax = event.xAxis[0].max;
-        const yMin = event.yAxis[0].min;
-        const yMax = event.yAxis[0].max;
-
-        // Filter the data points that are within the selected x and y axis ranges
-        const selectedPoints = data.filter(([x, y]) => {
-            return x >= xMin && x <= xMax && y >= yMin && y <= yMax;
-        });
-    
-        // Update the state with the selected points
-        setSelectedPoints(selectedPoints);
-    };
+    // Initialize the chart reference
+    const chartRef = useRef<HighchartsReact.RefObject>(null);
 
     // Create the graph options
-    const options = {
+    const options = useMemo(() => getChartOptions(data, files, fileNumber, selectedMode, setSelectedPoints, setSelectedMode), [data, fileNumber, selectedMode]);
 
-        // Chart configuration
-        chart: {
-            type: 'scatter',
-            width: width,
-            height: height,
-            panning: {
-                enabled: false
-            },
-            zoomType: 'xy',
-            events: {
-                selection: selectData
-            }
-        },
-        stockTools: {
-            gui: {
-                enabled: true
-            }
-        },
-        
-        // X axis settings
-        xAxis: {
-            title: {
-                text: 'Date et heure (UTC)',
-                style: {
-                    fontSize: '16px',
-                }
-            },
-            gridLineColor: '#e0e0e0',
-            labels: {
-                style: {
-                    fontSize: '15px',
-                }
-            },
-            minPadding: 0.05,
-            maxPadding: 0.05
-        },
+    // Focus the zoom on an anomaly with larger boundaries (1 day before and after)
+    useEffect(() => {
 
-        // Y axis settings
-        yAxis: {
-            title: {
-                text: 'Température (°C)',
-                style: {
-                    fontSize: '16px',
-                }
-            },
-            gridLineColor: '#e0e0e0',
-            labels: {
-                style: {
-                    fontSize: '15px',
-                }
-            },
-            minPadding: 0.05,
-            maxPadding: 0.05,
-            opposite: false,
-        },
+        // Retrieve the current chart
+        const chart = chartRef.current?.chart;
 
-        // Data settings
-        series: [{
-            data: data,
-            name: 'Température',
-            marker: {
-                radius: 5,
-            }
-        }],
+        if (chart) {
+            // Retrieve the current boundaries of the vertical axis
+            const originalYMin = chart.yAxis[0].min;
+            const originalYMax = chart.yAxis[0].max;
 
-        // Plot settings
-        title: {
-            text: `Données brutes de température pour ${station ? JSON.parse(station).label : "Aucune station sélectionnée"}`,
-            style: {
-                fontSize: '18px',
+            // Modify the boundaries of the horizontal axis
+            if (minZoom && maxZoom) {
+                chart.xAxis[0].setExtremes(minZoom, maxZoom);
+                chart.yAxis[0].setExtremes(originalYMin, originalYMax);
+            } else {
+                // Reset the zoom
+                chart.xAxis[0].setExtremes();
             }
-        },
-        tooltip: {
-            headerFormat: '<b>{series.name}</b><br>',
-            formatter: function (this: Highcharts.Point): string {
-                const formattedDate = Highcharts.dateFormat('%Y-%m-%d %H:%M:%S', this.x)
-                return `<b>Date:</b> ${formattedDate}<br><b>Température:</b> ${this.y?.toFixed(2)}°C`;
-            }
-        },
-        plotOptions: {
-            scatter: {
-                lineWidth: 1
-            }
-        },
-        margin: [60, 60, 60, 60]
-    };
+        }
+    }, [minZoom, maxZoom]);    
 
     return (
         <HighchartsReact
             highcharts={Highcharts}
-            constructorType={'stockChart'}
             options={options}
+            containerProps={{ style: { width: "100%" } }}
+            ref={chartRef}
         />
     );
 };

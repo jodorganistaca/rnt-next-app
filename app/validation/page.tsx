@@ -1,31 +1,41 @@
 'use client'
 
 // Imports
-import { useState, useRef, useEffect } from 'react';
+import { BiSolidZoomIn, BiSolidZoomOut } from "react-icons/bi";
+import { PencilIcon, CheckIcon } from '@heroicons/react/24/solid';
+import { useState, useMemo, useEffect, useTransition } from 'react';
 import { redirectUser } from "../lib/redirect";
 import { useRouter, usePathname } from 'next/navigation';
 import CircularProgress from '@mui/material/CircularProgress';
 import { useLayout } from "../layout";
 import dynamic from 'next/dynamic';
 const PlotComponent = dynamic(() => import('@/app/ui/validation/plotComponent'), { ssr: false });
+import { getQualifyContent } from '../lib/validation/utilsServer';
+import { formatGraphData, handleGroupChange, handleZoomClick } from '../lib/validation/utilsClient';
+const Select = dynamic(() => import('react-select'), { ssr: false });
+import { customSelectStyles } from "../ui/customStyles";
+import { SelectOption } from "@/types/globals";
+import { QualificationFileGroup } from '@/types/validation';
+import Alert from '@mui/material/Alert';
 
 /**
- * ValidationPage component is responsible for rendering the validation page,
- * which includes a table for displaying anomalies and a PlotComponent for visualizing data.
- * It dynamically loads the PlotComponent client-side to improve performance and ensure interactivity.
+ * ValidationPage component
  * 
- * The component also handles the resizing of the plot by listening for window resize events
- * and adjusting the plot's width and height accordingly.
+ * This page is responsible for validating anomalies in temperature measurement data.
+ * It loads session-based site and date parameters, fetches pre-qualified data,
+ * displays anomalies in a tabular format, and visualizes raw data in a time-series graph.
+ * 
+ * Features:
+ * - Displays a list of detected anomalies with editable quality and comment fields.
+ * - Allows zoom-in/zoom-out interactions for inspecting anomalies on the plot.
+ * - Tracks validation status of each anomaly and alerts the user to unverified entries.
+ * - Syncs user interactions with application state for responsive UI updates.
  * 
  * @returns JSX.Element - The rendered ValidationPage containing anomaly data and interactive plot.
  */
 export default function ValidationPage() {
 
-    // Dynamic state variables for the plot
-    const [plotDimensions, setPlotDimensions] = useState({ width: 0, height: 0 });
-    const plotContainerRef = useRef<HTMLDivElement | null>(null);
-
-    // Retrieve the current URL
+    // Retrieve the current URL and set page state
     const router = useRouter();
     const pathname = usePathname();
     const [loadPage, setLoadPage] = useState(true);
@@ -33,8 +43,42 @@ export default function ValidationPage() {
     // Verification of the workflow
     const { setPageValid } = useLayout();
 
+    // Initialize the session parameters
+    const [site, setSite] = useState<string | null>(null);
+    const [userDate, setUserDate] = useState<string | null>(null);
+    const [files, setFiles] = useState<{ [key: number]: QualificationFileGroup }[]>([]);
+    const [data, setData] = useState<{ [key: string]: [number, number][] } | null>(null);
+    const [anomalyChecked, setAnomalyChecked] = useState<{ [key: string]: boolean }>({});
+    const [zoomIn, setZoomIn] = useState<{ [key: string]: boolean }>({});
+    const [minZoom, setMinZoom] = useState<number | null>(null);
+    const [maxZoom, setMaxZoom] = useState<number | null>(null);
+    const [graphLoad, setGraphLoad] = useState<boolean>(true);
+    const [isPending, startTransition] = useTransition();
+    const [editingComments, setEditingComments] = useState<{ [key: string]: boolean }>({});
+    const [tempComments, setTempComments] = useState<string>("");
+
+    // State to track whether session data is loaded
+    const [isSessionLoaded, setIsSessionLoaded] = useState<boolean>(false);
+
+    // Dictionary of anomalies
+    const dictAnomalies = useMemo(() => ({
+        '1000': 'Hors bornes',
+        '0100': 'Négative',
+        '0010': 'Répétition',
+        '0001': 'Variation brutale',
+        '000-1': 'Variation brutale'
+    }), []);
+
+    // Quality options
+    const qualityOptions = useMemo(() => [
+        { value: '1', label: '1 - Correcte' },
+        { value: '2', label: '2 - Incorrecte' },
+        { value: '3', label: '3 - Incertaine' },
+    ], []);
+
     // Restrict the access of the page
     useEffect(() => {
+        // Function to check the access
         async function checkAccess() {
             await redirectUser(router, pathname);
             setLoadPage(false);
@@ -43,90 +87,286 @@ export default function ValidationPage() {
 
         // Set the validity of the page
         setPageValid(true);
+
+        // Get the variables if existing in the session storage
+        if (typeof window !== "undefined") {
+            const sessionData = {
+                "site": setSite,
+                "user_date": setUserDate
+            };
+
+            Object.entries(sessionData).forEach(([key, setter]) => {
+                const value = sessionStorage.getItem(key);
+                setter(value);
+            });
+        }
+
+        // Once session data is loaded, set isSessionLoaded to true
+        setIsSessionLoaded(true);
+
     }, [router, pathname, setPageValid]);
 
-    // Update the plot dimensions on window size
+    // Set the files and the graph data
     useEffect(() => {
+        // Ensure that the session data is loaded before calling qualify
+        if (site && isSessionLoaded) {
+            // Get the selected site
+            const siteSelected = site ? JSON.parse(site).value : '';
 
-        // Set plot dimensions on container width and height
-        const handleResize = () => {
-            if (plotContainerRef.current) {
-                setPlotDimensions({
-                    width: plotContainerRef.current.offsetWidth,
-                    height: plotContainerRef.current.offsetHeight,
-                });
+            // Get the session date
+            const folderDate = userDate ?? '';
+
+            // Fetch the qualified data
+            const fetchData = async () => {
+
+                // Get and set the files
+                const qualifiedFiles = await getQualifyContent(siteSelected, folderDate);
+                setFiles(qualifiedFiles);
+            };
+
+            // Call the fetchData function to load data asynchronously
+            fetchData();
+        }
+    }, [isSessionLoaded, site]);
+
+    // Set the graph and tab data
+    useEffect(() => {
+        if (files && files.length !== 0) {
+
+            // Format the graph data
+            const formatData = async () => {
+                // Set the graph data and the anomaly check status
+                const formattedData = await formatGraphData(files);
+                setData(formattedData);
+            };
+            formatData();
+
+            // Initialize the zoom status, the edition states and the anomalies status
+            if (Object.keys(zoomIn).length === 0) {
+
+                // Initialize the dictionaries
+                const newAnomalyChecked: Record<string, boolean> = {};
+                const newEditingComments: Record<string, boolean> = {};
+                const newAnomalyComments: Record<string, string> = {};
+                const newZoomIn: Record<string, boolean> = {};
+
+                // Add data to the dictionaries
+                files.map((file, fileIndex) => (
+                    Object.entries(file).map(([key, value]) => {
+                        if (value.group_key[0] !== '00001') {
+                            const compositeKey = `${fileIndex}-${key}`;
+                            newAnomalyChecked[compositeKey] = false;
+                            newEditingComments[compositeKey] = false;
+                            newZoomIn[compositeKey] = true;
+                        }
+                    })))
+
+                // Update the states
+                setAnomalyChecked(newAnomalyChecked);
+                setEditingComments(newEditingComments);
+                setZoomIn(newZoomIn);
             }
-        };
-    
-        // Initial resize on mount
-        handleResize();
-    
-        // Add event listener for window resizing
-        window.addEventListener('resize', handleResize);
-    
-        // Cleanup event listener on unmount
-        return () => {
-            window.removeEventListener('resize', handleResize);
-        };
-    }, []);
 
-    // Set the graph data
-    const data : [number, number][] = [
-        [1677379200000, 42.684962],
-        [1677465600000, 33.514623],
-        [1677552000000, 61.847267],
-        [1677638400000, 87.252345],
-        [1677724800000, 52.793911],
-        [1677811200000, 24.691599],
-        [1677897600000, 15.477033],
-        [1677984000000, 68.913108],
-        [1678070400000, 23.632409],
-        [1678156800000, 10.085479],
-        [1678243200000, 49.827989]
-    ];
+            // End the graph loading state
+            setGraphLoad(false);
+        }
+    }, [files]);
+
+    // Update the validation boolean
+    useEffect(() => {
+        const isValid = Object.values(anomalyChecked).filter(value => value === false).length === 0 ? true : false;
+
+        // Transfer the validation to the main layout
+        setPageValid(Boolean(isValid));
+    }, [anomalyChecked, setPageValid]);
 
     return (
         <div>
             {loadPage ?
                 <div className="flex justify-center mt-6"><CircularProgress color="inherit" /></div> :
                 <div className="flex space-x-8">
-                
+
                     {/* Anomalies */}
                     <div className="w-1/2">
                         <h2 className="text-xl font-bold mb-4 text-center">Anomalies</h2>
-    
+
                         {/* Selection of the anomalies */}
-                        <div className="overflow-x-auto">
+                        <div className="overflow-auto max-h-[calc(60vh)]">
                             <table className="min-w-full table-auto border-collapse">
-    
-                            {/* Header of the table */}
-                            <thead>
-                                <tr>
-                                <th className="border-b p-4 text-left">Date de début</th>
-                                <th className="border-b p-4 text-left">Date de fin</th>
-                                <th className="border-b p-4 text-left">Profondeur</th>
-                                <th className="border-b p-4 text-left">Anomalie</th>
-                                <th className="border-b p-4 text-left">Qualité</th>
-                                <th className="border-b p-4 text-left">Commentaire</th>
-                                <th className="border-b p-4 text-left">Voir</th>
-                                </tr>
-                            </thead>
-    
-                            {/* Content of the table */}
-                            <tbody></tbody>
+
+                                {/* Header of the anomaly table */}
+                                <thead className="sticky top-0 bg-white shadow z-50">
+                                    <tr>
+                                        <th className="border-b p-4 text-left">Date de début</th>
+                                        <th className="border-b p-4 text-left">Date de fin</th>
+                                        <th className="border-b p-4 text-left">Profondeur</th>
+                                        <th className="border-b p-4 text-left">Anomalie</th>
+                                        <th className="border-b p-4 text-left">Qualité</th>
+                                        <th className="border-b p-4 text-left">Commentaire</th>
+                                        <th className="border-b p-4 text-left">Voir</th>
+                                    </tr>
+                                </thead>
+
+                                {/* Content of the anomaly table */}
+                                <tbody>
+
+                                    {/* One row per anomaly detected in every qualified file */}
+                                    {(files && anomalyChecked) && files.map((file, fileIndex) => (
+                                        Object.entries(file).map(([key, value]) => {
+
+                                            // Don't display the clean data
+                                            if (value.group_key[0] === '00001') return null;
+
+                                            // Format the dates as numbers (timestamps)
+                                            const dates = value.DateTime_raw.map((dateStr: string) => new Date(dateStr).getTime());
+
+                                            // Get the date boundaries (minimum and maximum)
+                                            const minDate = new Date(Math.min(...dates));
+                                            const maxDate = new Date(Math.max(...dates));
+
+                                            return (
+                                                <tr key={`${fileIndex}-${key}`} className={`text-sm ${anomalyChecked[`${fileIndex}-${key}`] ? "odd:bg-gray-100" : "bg-red-200"}`}>
+
+                                                    {/* Starting date */}
+                                                    <td className="border-b p-4">
+                                                        {`${minDate.toLocaleDateString('fr-FR')} ${minDate.toLocaleTimeString('fr-FR')}`}
+                                                    </td>
+
+                                                    {/* Ending date */}
+                                                    <td className="border-b p-4">
+                                                        {`${maxDate.toLocaleDateString('fr-FR')} ${maxDate.toLocaleTimeString('fr-FR')}`}
+                                                    </td>
+
+                                                    {/* Depth */}
+                                                    <td className="border-b p-4">{`${value.depth_m[0]} m`}</td>
+
+                                                    {/* Type of anomaly */}
+                                                    <td className="border-b p-4">
+                                                        {dictAnomalies[String(value.group_key[0]).slice(0, -1) as keyof typeof dictAnomalies]}
+                                                    </td>
+
+                                                    {/* Quality of the data */}
+                                                    <td className="border-b p-4">
+                                                        <Select
+                                                            id="select_quality"
+                                                            className="mt-1 block w-full"
+                                                            options={qualityOptions}
+                                                            value={qualityOptions.find(option => option.value === String(value.quality_auto[0]))}
+                                                            styles={customSelectStyles}
+                                                            onChange={(newValue: unknown) => {
+
+                                                                // Start the graph loader
+                                                                setGraphLoad(true);
+
+                                                                // Decorrelate the data update from the click to accelerate the process
+                                                                startTransition(() => {
+                                                                    // Change the quality of the selected anomaly
+                                                                    const selected = newValue as SelectOption;
+                                                                    handleGroupChange(selected.value, 'quality_auto', fileIndex, Number(key), setFiles);
+
+                                                                    // Change the color or the row by updating the anomaly status
+                                                                    setAnomalyChecked(prevAnomaly => ({
+                                                                        ...prevAnomaly,
+                                                                        [`${fileIndex}-${key}`]: true,
+                                                                    }));
+                                                                })
+                                                            }}
+                                                        />
+                                                    </td>
+
+                                                    {/* Comments on the anomaly */}
+                                                    <td className="border-b p-4">
+                                                        <div className="flex items-center gap-2">
+
+                                                            {/* Text input */}
+                                                            <input
+                                                                type="text"
+                                                                value={editingComments[`${fileIndex}-${key}`] ? tempComments : value.comment_ana[0]}
+                                                                disabled={!editingComments[`${fileIndex}-${key}`]}
+                                                                onChange={(e) => setTempComments(e.target.value)}
+                                                                className="border rounded px-2 py-1 w-[calc(6vw)]"
+                                                            />
+
+                                                            {/* Modification button */}
+                                                            {editingComments[`${fileIndex}-${key}`] ? (
+                                                                <button
+                                                                    className="text-black hover:text-green-700"
+                                                                    onClick={() => {
+                                                                        // Set the comments status
+                                                                        setEditingComments(prevEditingComments => ({
+                                                                            ...prevEditingComments,
+                                                                            [`${fileIndex}-${key}`]: false
+                                                                        }))
+
+                                                                        // Change the comments of the selected anomaly
+                                                                        handleGroupChange(tempComments, 'comment_ana', fileIndex, Number(key), setFiles);
+                                                                    }}
+                                                                >
+                                                                    <CheckIcon className="h-5 w-5" />
+                                                                </button>
+                                                            ) : (
+                                                                <button
+                                                                    className="text-black hover:text-blue-700"
+                                                                    onClick={() => {
+                                                                        // Set the comments status
+                                                                        setEditingComments(prevEditingComments => ({
+                                                                            ...prevEditingComments,
+                                                                            [`${fileIndex}-${key}`]: true
+                                                                        }));
+
+                                                                        // Update the temporary comments
+                                                                        setTempComments(value.comment_ana[0])
+                                                                    }}
+                                                                >
+                                                                    <PencilIcon className="h-5 w-5" />
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    </td>
+
+                                                    {/* Zoom on the anomaly */}
+                                                    <td className="border-b p-4">
+                                                        <button
+                                                            className="text-black hover:text-gray-700"
+                                                            onClick={() => {
+                                                                handleZoomClick(fileIndex, key, minDate, maxDate, zoomIn, setMinZoom, setMaxZoom, setZoomIn, setAnomalyChecked)
+                                                            }}
+                                                        >
+                                                            {
+                                                                zoomIn[`${fileIndex}-${key}`]
+                                                                    ? <BiSolidZoomIn className="h-5 w-5" />
+                                                                    : <BiSolidZoomOut className="h-5 w-5" />
+                                                            }
+                                                        </button>
+                                                    </td>
+
+                                                </tr>
+                                            );
+                                        })
+                                    ))}
+                                </tbody>
                             </table>
                         </div>
                     </div>
-            
+
                     {/* Visualization of the anomalies */}
                     <div className="w-1/2">
-                        <h2 className="text-xl font-bold mb-4 text-center">Visualisation</h2>
-                        <div
-                            ref={plotContainerRef} 
-                            className="flex justify-center h-[calc(60vh)] w-full"
-                        >
-                            <PlotComponent data={data} width={plotDimensions.width} height={plotDimensions.height} />
-                        </div>
+
+                        {/* Title and alert */}
+                        <h2 className="text-xl font-bold mb-4 text-center">Données brutes de température pour {site ? JSON.parse(site).value : 'Site introuvable'}</h2>
+                        {(!graphLoad && !isPending) && <div className="flex justify-center mb-4">
+                            <Alert severity="error" sx={{ bgcolor: '#ffc9c9', width: '40%' }}>
+                                {Object.values(anomalyChecked).filter((v) => !v).length} anomalies ont été détectées et non vérifiées.
+                            </Alert>
+                        </div>}
+
+                        {/* Graph */}
+                        {(!data || graphLoad || isPending) ?
+                            <div className="flex justify-center mt-6"><CircularProgress color="inherit" /></div> :
+                            <div className="flex justify-center h-[calc(60vh)] w-full">
+                                <PlotComponent data={data} files={files} fileNumber={files.length} minZoom={minZoom} maxZoom={maxZoom} />
+                            </div>
+                        }
                     </div>
                 </div>
             }

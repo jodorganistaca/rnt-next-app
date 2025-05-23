@@ -12,7 +12,7 @@ import { LayoutContextType } from '@/types/globals';
 
 // Default value for the context (fallback value)
 const defaultLayoutContext: LayoutContextType = {
-  setPageValid: () => {},
+  setPageValid: () => { },
 };
 
 // Context creation with the default value
@@ -45,12 +45,22 @@ export default function RootLayout({
   return (
     <LayoutContext.Provider value={{ setPageValid }}>
       <html lang="en">
+
+        {/* Font awesome icons CSS stylesheet */}
+        <head>
+          <link
+            rel="stylesheet"
+            href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+          />
+        </head>
+
+        {/* Body of the layout */}
         <body className={`${roboto.className} antialiased`}>
           <main className="flex min-h-screen flex-col px-10 py-6 bg-gray-300">
-            
-            {/* Stepper navigation container */} 
+
+            {/* Stepper navigation container */}
             <div className='flex justify-center items-center pb-2'>
-              <Stepper/>
+              <Stepper />
             </div>
 
             {/* Main content area */}
@@ -59,11 +69,12 @@ export default function RootLayout({
               {children}
             </div>
 
-            {/* Footer with pagination and copyright */}
+            {/*Pagination */}
             <div className="flex justify-center align-center w-full p-4 text-white text-center">
               <Pagination totalPages={7} isPageValid={isPageValid} />
             </div>
 
+            {/* Copyright */}
             <div className='flex justify-center text-white'>
               &copy; 2025 PÔLE ÉCLA (INRAE-OFB-USMB)
             </div>
@@ -76,11 +87,14 @@ export default function RootLayout({
 
 // Context access hook
 export const useLayout = () => {
+
+  // Initialize the context
   const context = useContext(LayoutContext);
+
   // Add fallback to prevent breaking in pages like /_not-found
   if (!context) {
     console.warn("useLayout called outside LayoutContext. Returning fallback.");
-    return { setPageValid: () => {} };
+    return { setPageValid: () => { } };
   }
 
   return context;
