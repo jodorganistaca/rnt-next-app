@@ -2,6 +2,7 @@
 
 // Imports
 import { BiSolidZoomIn, BiSolidZoomOut } from "react-icons/bi";
+import { IoIosAddCircle } from "react-icons/io";
 import { PencilIcon, CheckIcon } from '@heroicons/react/24/solid';
 import { useState, useMemo, useEffect, useTransition } from 'react';
 import { redirectUser } from "../lib/redirect";
@@ -17,21 +18,38 @@ import { customSelectStyles } from "../ui/customStyles";
 import { SelectOption } from "@/types/globals";
 import { QualificationFileGroup } from '@/types/validation';
 import Alert from '@mui/material/Alert';
+import { AnomalySelectModal } from "../ui/validation/anomalySelectModal";
+import { NewAnomalyModal } from "../ui/validation/newAnomalyModal";
 
 /**
- * ValidationPage component
- * 
- * This page is responsible for validating anomalies in temperature measurement data.
- * It loads session-based site and date parameters, fetches pre-qualified data,
- * displays anomalies in a tabular format, and visualizes raw data in a time-series graph.
- * 
- * Features:
- * - Displays a list of detected anomalies with editable quality and comment fields.
- * - Allows zoom-in/zoom-out interactions for inspecting anomalies on the plot.
- * - Tracks validation status of each anomaly and alerts the user to unverified entries.
- * - Syncs user interactions with application state for responsive UI updates.
- * 
- * @returns JSX.Element - The rendered ValidationPage containing anomaly data and interactive plot.
+ * ValidationPage Component
+ *
+ * This React component provides an interface for validating anomalies in temperature measurement data
+ * based on pre-qualified input. It fetches and displays anomaly data for a specified site and date,
+ * enabling users to inspect, edit, and validate anomalies interactively.
+ *
+ * ## Features:
+ * - **Session-Based Data Loading**: Automatically loads site and date from sessionStorage.
+ * - **Anomaly Table**: Lists all detected anomalies, including start/end timestamps, depth, type, quality, and comments.
+ * - **Interactive Editing**:
+ *   - Allows manual updates to anomaly quality and comments.
+ *   - Highlights unverified anomalies.
+ * - **Time-Series Visualization**:
+ *   - Displays raw temperature data in a graph.
+ *   - Provides zoom-in/out controls for anomaly-focused navigation.
+ * - **Validation Tracking**: Continuously checks and updates the overall validation status of the page.
+ * - **Modal Interfaces**:
+ *   - Supports selection of anomalies via modal interaction.
+ *   - Allows creation of new anomalies manually.
+ *
+ * ## Hooks & State:
+ * - Uses `useEffect` for lifecycle data loading and validation tracking.
+ * - Tracks numerous UI and data states: site, date, qualified files, zoom state, anomaly verification, comment editing, etc.
+ *
+ * @returns {JSX.Element} The rendered `ValidationPage` component including:
+ * - A dynamic anomaly table with editable fields.
+ * - A raw data plot with anomaly highlighting.
+ * - Optional modals for user interactions (selecting/creating anomalies).
  */
 export default function ValidationPage() {
 
@@ -46,7 +64,7 @@ export default function ValidationPage() {
     // Initialize the session parameters
     const [site, setSite] = useState<string | null>(null);
     const [userDate, setUserDate] = useState<string | null>(null);
-    const [files, setFiles] = useState<{ [key: number]: QualificationFileGroup }[]>([]);
+    const [files, setFiles] = useState<{ [key: string]: { [key: number]: QualificationFileGroup } }>({});
     const [data, setData] = useState<{ [key: string]: [number, number][] } | null>(null);
     const [anomalyChecked, setAnomalyChecked] = useState<{ [key: string]: boolean }>({});
     const [zoomIn, setZoomIn] = useState<{ [key: string]: boolean }>({});
@@ -56,6 +74,9 @@ export default function ValidationPage() {
     const [isPending, startTransition] = useTransition();
     const [editingComments, setEditingComments] = useState<{ [key: string]: boolean }>({});
     const [tempComments, setTempComments] = useState<string>("");
+    const [selectedAnomalies, setSelectedAnomalies] = useState<[number, number][]>([]);
+    const [isAnomalySelectModalOpen, setIsAnomalySelectModalOpen] = useState<boolean>(false);
+    const [isNewAnomalyModalOpen, setIsNewAnomalyModalOpen] = useState<boolean>(false);
 
     // State to track whether session data is loaded
     const [isSessionLoaded, setIsSessionLoaded] = useState<boolean>(false);
@@ -131,7 +152,7 @@ export default function ValidationPage() {
 
     // Set the graph and tab data
     useEffect(() => {
-        if (files && files.length !== 0) {
+        if (files && Object.keys(files).length !== 0) {
 
             // Format the graph data
             const formatData = async () => {
@@ -147,11 +168,10 @@ export default function ValidationPage() {
                 // Initialize the dictionaries
                 const newAnomalyChecked: Record<string, boolean> = {};
                 const newEditingComments: Record<string, boolean> = {};
-                const newAnomalyComments: Record<string, string> = {};
                 const newZoomIn: Record<string, boolean> = {};
 
                 // Add data to the dictionaries
-                files.map((file, fileIndex) => (
+                Object.entries(files).map(([fileIndex, file]) => (
                     Object.entries(file).map(([key, value]) => {
                         if (value.group_key[0] !== '00001') {
                             const compositeKey = `${fileIndex}-${key}`;
@@ -188,7 +208,15 @@ export default function ValidationPage() {
 
                     {/* Anomalies */}
                     <div className="w-1/2">
-                        <h2 className="text-xl font-bold mb-4 text-center">Anomalies</h2>
+                        <div className="flex justify-center items-center">
+                            <h2 className="text-xl font-bold mr-2 text-center">Anomalies</h2>
+                            <button
+                                className="text-black hover:text-gray-300"
+                                onClick={() => setIsNewAnomalyModalOpen(true)}
+                            >
+                                <IoIosAddCircle className="h-8 w-8" />
+                            </button>
+                        </div>
 
                         {/* Selection of the anomalies */}
                         <div className="overflow-auto max-h-[calc(60vh)]">
@@ -211,11 +239,16 @@ export default function ValidationPage() {
                                 <tbody>
 
                                     {/* One row per anomaly detected in every qualified file */}
-                                    {(files && anomalyChecked) && files.map((file, fileIndex) => (
-                                        Object.entries(file).map(([key, value]) => {
+                                    {(files && anomalyChecked) && Object.entries(files).map(([fileIndexStr, file]) => (
+                                        Object.entries(file)
+                                        .sort(([, valueA], [_, valueB]) => new Date(valueA.DateTime_raw[0]).getTime() - new Date(valueB.DateTime_raw[0]).getTime())
+                                        .map(([key, value]) => {
 
                                             // Don't display the clean data
                                             if (value.group_key[0] === '00001') return null;
+
+                                            // Convert the fileIndex to a number
+                                            const fileIndex = Number(fileIndexStr);
 
                                             // Format the dates as numbers (timestamps)
                                             const dates = value.DateTime_raw.map((dateStr: string) => new Date(dateStr).getTime());
@@ -264,12 +297,12 @@ export default function ValidationPage() {
                                                                     const selected = newValue as SelectOption;
                                                                     handleGroupChange(selected.value, 'quality_auto', fileIndex, Number(key), setFiles);
 
-                                                                    // Change the color or the row by updating the anomaly status
+                                                                    // Change the color of the row by updating the anomaly status
                                                                     setAnomalyChecked(prevAnomaly => ({
                                                                         ...prevAnomaly,
                                                                         [`${fileIndex}-${key}`]: true,
                                                                     }));
-                                                                })
+                                                                });
                                                             }}
                                                         />
                                                     </td>
@@ -290,7 +323,7 @@ export default function ValidationPage() {
                                                             {/* Modification button */}
                                                             {editingComments[`${fileIndex}-${key}`] ? (
                                                                 <button
-                                                                    className="text-black hover:text-green-700"
+                                                                    className="text-black hover:text-gray-300"
                                                                     onClick={() => {
                                                                         // Set the comments status
                                                                         setEditingComments(prevEditingComments => ({
@@ -306,7 +339,7 @@ export default function ValidationPage() {
                                                                 </button>
                                                             ) : (
                                                                 <button
-                                                                    className="text-black hover:text-blue-700"
+                                                                    className="text-black hover:text-gray-300"
                                                                     onClick={() => {
                                                                         // Set the comments status
                                                                         setEditingComments(prevEditingComments => ({
@@ -329,7 +362,17 @@ export default function ValidationPage() {
                                                         <button
                                                             className="text-black hover:text-gray-700"
                                                             onClick={() => {
-                                                                handleZoomClick(fileIndex, key, minDate, maxDate, zoomIn, setMinZoom, setMaxZoom, setZoomIn, setAnomalyChecked)
+                                                                handleZoomClick(
+                                                                    fileIndex, 
+                                                                    key, 
+                                                                    minDate, 
+                                                                    maxDate, 
+                                                                    zoomIn, 
+                                                                    setMinZoom, 
+                                                                    setMaxZoom, 
+                                                                    setZoomIn, 
+                                                                    setAnomalyChecked
+                                                                )
                                                             }}
                                                         >
                                                             {
@@ -353,7 +396,9 @@ export default function ValidationPage() {
                     <div className="w-1/2">
 
                         {/* Title and alert */}
-                        <h2 className="text-xl font-bold mb-4 text-center">Données brutes de température pour {site ? JSON.parse(site).value : 'Site introuvable'}</h2>
+                        <h2 className="text-xl font-bold mb-4 text-center">
+                            Données brutes de température pour {site ? JSON.parse(site).value : 'Site introuvable'}
+                        </h2>
                         {(!graphLoad && !isPending) && <div className="flex justify-center mb-4">
                             <Alert severity="error" sx={{ bgcolor: '#ffc9c9', width: '40%' }}>
                                 {Object.values(anomalyChecked).filter((v) => !v).length} anomalies ont été détectées et non vérifiées.
@@ -364,10 +409,40 @@ export default function ValidationPage() {
                         {(!data || graphLoad || isPending) ?
                             <div className="flex justify-center mt-6"><CircularProgress color="inherit" /></div> :
                             <div className="flex justify-center h-[calc(60vh)] w-full">
-                                <PlotComponent data={data} files={files} fileNumber={files.length} minZoom={minZoom} maxZoom={maxZoom} />
+                                <PlotComponent 
+                                    data={data} 
+                                    files={files} 
+                                    fileNumber={Object.entries(files).length} 
+                                    minZoom={minZoom} 
+                                    maxZoom={maxZoom} 
+                                    setSelectedAnomalies={setSelectedAnomalies} 
+                                    setIsAnomalySelectModalOpen={setIsAnomalySelectModalOpen} 
+                                />
                             </div>
                         }
                     </div>
+
+                    {/* Anomaly selection modal */}
+                    {isAnomalySelectModalOpen &&
+                        <AnomalySelectModal
+                            files={files}
+                            selectedAnomalies={selectedAnomalies}
+                            setIsAnomalySelectModalOpen={setIsAnomalySelectModalOpen}
+                            setFiles={setFiles}
+                            setAnomalyChecked={setAnomalyChecked}
+                            startTransition={startTransition}
+                        />
+                    }
+
+                    {/* New anomaly modal */}
+                    {isNewAnomalyModalOpen &&
+                        <NewAnomalyModal 
+                            files={files} 
+                            setIsNewAnomalyModalOpen={setIsNewAnomalyModalOpen} 
+                            setFiles={setFiles} 
+                            startTransition={startTransition}
+                        />    
+                    }
                 </div>
             }
         </div>

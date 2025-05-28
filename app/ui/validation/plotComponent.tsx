@@ -27,17 +27,18 @@ import 'highcharts/modules/exporting';
  * 
  * @returns {JSX.Element} A rendered Highcharts plot within the component.
  */
-const PlotComponent: React.FC<PlotComponentProps> = ({ data, files, fileNumber, minZoom, maxZoom }: PlotComponentProps) => {
+const PlotComponent: React.FC<PlotComponentProps> = ({ data, files, fileNumber, minZoom, maxZoom, setSelectedAnomalies, setIsAnomalySelectModalOpen }: PlotComponentProps) => {
 
     // Initialize the selected points and mode
-    const [selectedPoints, setSelectedPoints] = useState<any[]>([]);
     const [selectedMode, setSelectedMode] = useState<string>('zoom');
 
     // Initialize the chart reference
     const chartRef = useRef<HighchartsReact.RefObject>(null);
 
     // Create the graph options
-    const options = useMemo(() => getChartOptions(data, files, fileNumber, selectedMode, setSelectedPoints, setSelectedMode), [data, fileNumber, selectedMode]);
+    const options = useMemo(() => {
+        getChartOptions(data, files, fileNumber, selectedMode, setSelectedAnomalies, setSelectedMode, setIsAnomalySelectModalOpen)
+    }, [data, fileNumber, selectedMode]);
 
     // Focus the zoom on an anomaly with larger boundaries (1 day before and after)
     useEffect(() => {

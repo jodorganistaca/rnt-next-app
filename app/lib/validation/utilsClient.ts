@@ -3,7 +3,9 @@
 // Imports
 import { QualificationFileGroup } from '@/types/validation';
 import Highcharts from 'highcharts';
-import HighchartsReact from 'highcharts-react-official';
+import { MultiValue } from 'react-select';
+import { SelectOption } from '@/types/globals';
+import * as dfd from 'danfojs';
 
 /**
  * Updates the specified field (quality or comment) of a group in the file structure.
@@ -13,21 +15,21 @@ import HighchartsReact from 'highcharts-react-official';
  * @param selectedField - The field to update ("quality_auto" or other group-related key).
  * @param fileIndex - The index of the file in the file array.
  * @param key - The key identifying the specific group in the file.
- * @param setFiles - The state setter function for updating the files array.
+ * @param setFiles - The state setter function for updating the files dictionary.
  */
 export const handleGroupChange = (
     value: string,
     selectedField: keyof QualificationFileGroup,
     fileIndex: number,
     key: number,
-    setFiles: React.Dispatch<React.SetStateAction<{ [key: number]: QualificationFileGroup }[]>>
+    setFiles: React.Dispatch<React.SetStateAction<{ [key: string]: { [key: number]: QualificationFileGroup } }>>
 ) => {
 
     // Update the quality 
     setFiles(prevFiles => {
 
         // Retrieve the current group
-        const updatedFiles = [...prevFiles];
+        const updatedFiles = { ...prevFiles };
         const currentFile = { ...updatedFiles[fileIndex] };
         const currentGroup = { ...currentFile[key] };
 
@@ -99,10 +101,9 @@ export function generateBluePalette(count: number) {
 /**
  * Formats qualification file data for graphical representation.
  *
- * @param {Array<{ [key: number]: QualificationFileGroup }>} files - 
- *        An array of file objects, each containing one or more qualification data groups,
- *        typically organized by measurement depth and including metadata such as timestamps,
- *        analytical results, quality codes, and classification groups.
+ * @param {{ [key: string]: { [key: number]: QualificationFileGroup } }} files - 
+ *        A nested dictionary of files, where the first key is a string (file depth),
+ *        and the second key is a number representing a group, each mapping to a QualificationFileGroup.
  *
  * @returns {Promise<{ [key: string]: [number, number][] }>} A dictionary where:
  *  - Keys are strings representing data series labels (e.g., "10 m", "10 m - Incorrecte - N", "10 m - inter").
@@ -122,7 +123,7 @@ export function generateBluePalette(count: number) {
  * - "inter" for edge data (start/end points of a series).
  */
 export const formatGraphData = async (
-    files: { [key: number]: QualificationFileGroup }[]
+    files: { [key: string]: { [key: number]: QualificationFileGroup } }
 ): Promise<{ [key: string]: [number, number][] }> => {
 
     // Initialize the data dictionary
@@ -146,7 +147,7 @@ export const formatGraphData = async (
     };
 
     // Iterate over the files
-    files.forEach((file) => (
+    Object.values(files).forEach((file) => (
 
         // Construct the dictionary with depth as key and pairs of (date, temperature) as values
         Object.entries(file).forEach(([_, value]) => {
@@ -191,13 +192,18 @@ export const formatGraphData = async (
  *
  * @param {Highcharts.SelectEventObject} event - The event object from Highcharts when a selection is made.
  * The event contains the axis ranges (min and max) for both x and y axes, which are used to filter the data.
- * @param {React.Dispatch<React.SetStateAction<any[]>>} setSelectedPoints - The state setter function for updating the selected anomalies array.
+ * @param {{ [key: string]: { [key: number]: QualificationFileGroup } }} files - 
+ *        A nested dictionary of files, where the first key is a string (file depth),
+ *        and the second key is a number representing a group, each mapping to a QualificationFileGroup.
+ * @param {React.Dispatch<React.SetStateAction<[number, number][]>>} setSelectedAnomalies - The state setter function for updating the selected anomalies array.
+ * @param {React.Dispatch<React.SetStateAction<boolean>>} setIsAnomalySelectModalOpen - The state setter function for updating the opening state of the selected anomalies modal.
  * @returns {void} - This function does not return anything. It updates the state with the selected anomalies.
  */
 export function selectData(
     event: Highcharts.SelectEventObject,
-    files: { [key: number]: QualificationFileGroup }[],
-    setSelectedPoints: React.Dispatch<React.SetStateAction<any[]>>
+    files: { [key: string]: { [key: number]: QualificationFileGroup } },
+    setSelectedAnomalies: React.Dispatch<React.SetStateAction<[number, number][]>>,
+    setIsAnomalySelectModalOpen: React.Dispatch<React.SetStateAction<boolean>>
 ): void {
     // Prevent the default behavior of zooming when a selection is made
     event.preventDefault();
@@ -210,8 +216,8 @@ export function selectData(
 
     // Retrieve the selected anomalies
     const selectedAnomalies: [number, number][] = [];
-    files.map((file, fileIndex) => {
-        Object.entries(file).map(([key, value]) => {
+    Object.entries(files).map(([fileIndex, file]) => {
+        Object.entries(file).filter(([_, value]) => value.group_key[0] !== '00001').map(([key, value]) => {
 
             // Format the dates as numbers (timestamps)
             const dates = value.DateTime_raw.map((dateStr: string) => new Date(dateStr).getTime());
@@ -232,13 +238,16 @@ export function selectData(
 
             // Check if the anomaly is situated inside the selected container
             if (minTimeCondition && maxTimeCondition && minTempCondition && maxTempCondition) {
-                selectedAnomalies.push([fileIndex, Number(key)]);
+                selectedAnomalies.push([Number(fileIndex), Number(key)]);
             }
         })
     })
 
     // Update the state with the selected points
-    setSelectedPoints(selectedAnomalies);
+    setSelectedAnomalies(selectedAnomalies);
+
+    // Open the modal
+    setIsAnomalySelectModalOpen(true);
 };
 
 /**
@@ -430,18 +439,20 @@ export const formatTooltip = (x: number, y: number | undefined, series: Highchar
  * @param {Object} data - Object mapping series names to arrays of [x, y] data points.
  * @param {number} fileNumber - Number of files or datasets, used for color selection.
  * @param {string} selectedMode - Current interaction mode, either 'zoom' or 'select'.
- * @param {React.Dispatch<React.SetStateAction<any[]>>} setSelectedPoints - Setter to update selected points state.
+ * @param {React.Dispatch<React.SetStateAction<[number, number][]>>} setSelectedAnomalies - Setter to update selected anomalies array state.
  * @param {React.Dispatch<React.SetStateAction<string>>} setSelectedMode - Setter to update the current interaction mode.
+ * @param {React.Dispatch<React.SetStateAction<boolean>>} setIsAnomalySelectModalOpen - Setter to update the opening state of the selected anomalies modal.
  * 
  * @returns {Highcharts.Options} Highcharts chart configuration object.
  */
 export const getChartOptions = (
     data: { [key: string]: [number, number][] },
-    files: { [key: number]: QualificationFileGroup }[],
+    files: { [key: string]: { [key: number]: QualificationFileGroup } },
     fileNumber: number,
     selectedMode: string,
-    setSelectedPoints: React.Dispatch<React.SetStateAction<any[]>>,
-    setSelectedMode: React.Dispatch<React.SetStateAction<string>>
+    setSelectedAnomalies: React.Dispatch<React.SetStateAction<[number, number][]>>,
+    setSelectedMode: React.Dispatch<React.SetStateAction<string>>,
+    setIsAnomalySelectModalOpen: React.Dispatch<React.SetStateAction<boolean>>
 ): Highcharts.Options => {
     return {
         // Chart configuration
@@ -469,7 +480,7 @@ export const getChartOptions = (
             events: {
                 selection: function (event: Highcharts.SelectEventObject) {
                     if (selectedMode === 'select') {
-                        selectData(event, files, setSelectedPoints);
+                        selectData(event, files, setSelectedAnomalies, setIsAnomalySelectModalOpen);
                         return false;
                     };
                     return true;
@@ -605,4 +616,372 @@ export const handleZoomClick = async (
         ...prevAnomaly,
         [`${fileIndex}-${key}`]: true,
     }));
+}
+
+/**
+ * Checks for overlaps between a specified time interval and existing anomalies 
+ * across selected depths in a nested files structure.
+ *
+ * @param files - A nested dictionary where the first key is a depth (string), 
+ *                the second key is a numeric identifier for a group, and the 
+ *                value is a QualificationFileGroup containing anomaly data.
+ * @param startDatetime - The start datetime of the new anomaly (format: YYYY-MM-DDTHH:mm:00).
+ * @param endDatetime - The end date of the new anomaly (format: YYYY-MM-DDTHH:mm:00).
+ * @param selectedDepths - A list of selected depth options, each with a `value` corresponding 
+ *                         to a key in the outer `files` dictionary.
+ * 
+ * @returns An array of booleans, each indicating whether an overlap was found for the corresponding selected depth.
+ */
+export const checkAnomalyOverlap = (
+    files: { [key: string]: { [key: number]: QualificationFileGroup } },
+    startDatetime: Date,
+    endDatetime: Date,
+    selectedDepths: MultiValue<SelectOption>
+): boolean[] => {
+
+    // Filter the files with the selected depth(s)
+    const filteredFiles = Object.entries(files).filter(([depth, dict]) => selectedDepths.map((s) => s.value).includes(depth));
+
+    // Check the overlap with other anomalies
+    const checkOverlap = filteredFiles.map(([k, v]) => Object.values(v).filter((value) => value.group_key[0] !== '00001').some((value) => {
+
+        // Format the dates as numbers (timestamps)
+        const dates = value.DateTime_raw.map((dateStr: string) => new Date(dateStr).getTime());
+
+        // Get the date boundaries (minimum and maximum)
+        const minDate = new Date(Math.min(...dates));
+        const maxDate = new Date(Math.max(...dates));
+
+        // Presence of an overlap
+        if (startDatetime <= maxDate && endDatetime >= minDate) {
+            return true;
+        };
+
+        // Absence of overlap
+        return false;
+    }));
+
+    return checkOverlap;
+}
+
+/**
+ * Returns the group key of the first existing anomaly that overlaps with a new anomaly 
+ * defined by the given datetime range within a specific file.
+ * 
+ * This function iterates through all groups in the specified file (identified by `fileIndex`) 
+ * and checks for temporal overlap with the new anomaly. Only groups with a `group_key[0]` of '00001'
+ * are considered valid candidates for overlap (clean data).
+ *
+ * @param files - A nested dictionary where:
+ *                - the first key is a depth (string),
+ *                - the second key is a group index (number),
+ *                - the value is a QualificationFileGroup with anomaly data.
+ * @param startDatetime - Start date of the new anomaly in the format 'YYYY-MM-DDTHH:mm:00'.
+ * @param endDatetime - End date of the new anomaly in the format 'YYYY-MM-DDTHH:mm:00'.
+ * @param fileIndex - The key representing the depth in the `files` dictionary to search for overlap.
+ * 
+ * @returns The key of the first group that overlaps with the new anomaly timeframe, or `null` if none is found.
+ */
+export const getGroupKeyNewAnomaly = (
+    files: { [key: string]: { [key: number]: QualificationFileGroup } },
+    startDatetime: Date,
+    endDatetime: Date,
+    fileIndex: string
+): string | null => {
+
+    // Initialize the overlap key
+    let overlapKey = null;
+
+    // Check the overlap with other anomalies
+    for (const [key, value] of Object.entries(files[fileIndex])) {
+        if (value.group_key[0] === '00001') {
+
+            // Format the dates as numbers (timestamps)
+            const dates = value.DateTime_raw.map((dateStr: string) => new Date(dateStr).getTime());
+
+            // Get the date boundaries (minimum and maximum)
+            const minDate = new Date(Math.min(...dates));
+            const maxDate = new Date(Math.max(...dates));
+
+            // Presence of an overlap
+            if (startDatetime <= maxDate && endDatetime >= minDate) {
+                overlapKey = key;
+                break;
+            }
+        }
+    }
+
+    return overlapKey;
+}
+
+/**
+ * Converts a Danfo.js DataFrame into a dictionary with column names as keys
+ * and column values as arrays.
+ *
+ * @param df - A Danfo.js DataFrame coming from the same dictionary format to convert.
+ * @returns An object with keys corresponding to column names and values as arrays of column data.
+ */
+function dfToDict(df: dfd.DataFrame) {
+
+    // Initialize the new dictionary
+    const dict: { [key: string]: any[] } = {};
+
+    // Add every column of the dataframe to the dictionary
+    df.columns.forEach(col => {
+        dict[col] = df.column(col).values;
+    });
+
+    return dict as QualificationFileGroup;
+}
+
+/**
+ * Creates a new dictionary by inserting a "hole" of two keys after a specified insert key.
+ * 
+ * This function copies all key-value pairs from the input dictionary into a new dictionary.
+ * Keys less than or equal to the insertKey remain unchanged.
+ * Keys greater than the insertKey are shifted forward by 2 to make space.
+ * 
+ * This is useful when you want to insert new entries at insertKey + 1 and insertKey + 2
+ * without overwriting existing data.
+ * 
+ * @param dict - The original dictionary with numeric keys and QualificationFileGroup values.
+ * @param insertKey - The key after which to create space for two new entries.
+ * @returns A new dictionary with keys after insertKey shifted by 2.
+ */
+function insertAndShift(dict: { [key: number]: QualificationFileGroup }, insertKey: number) {
+
+    // Initialize the new dictionary and sort the keys of the original dictionary
+    const newDict: { [key: number]: QualificationFileGroup } = {};
+    const keys = Object.keys(dict).map(Number).sort((a, b) => a - b);
+
+    // Create the new dictionary
+    for (const key of keys) {
+        if (key <= insertKey) {
+            newDict[key] = dict[key];
+        } else {
+            newDict[key + 2] = dict[key];
+        }
+    }
+
+    return newDict;
+}
+
+/**
+ * Adds a new anomaly to the specified file and group within the files state.
+ *
+ * This function splits the existing group data based on the given anomaly date range
+ * into three subgroups: before, during, and after the anomaly period. It inserts a 
+ * "hole" in the group's key sequence to accommodate the new anomaly group, updates
+ * the group keys, quality values, comments, and group IDs accordingly, then updates
+ * the files state using the provided React state setter.
+ *
+ * @param startDate - The start date of the new anomaly in 'YYYY-MM-DD' format.
+ * @param endDate - The end date of the new anomaly in 'YYYY-MM-DD' format.
+ * @param startTime - The start time of the new anomaly in 'HH:mm' format.
+ * @param endTime - The end time of the new anomaly in 'HH:mm' format.
+ * @param qualityValue - The quality value to assign to the new anomaly group.
+ * @param type - The anomaly type as a string, used to update the group key.
+ * @param comments - Comments related to the new anomaly.
+ * @param fileIndex - The key identifying the file to update within the files dictionary.
+ * @param key - The numeric key representing the group within the file to modify.
+ * @param setFiles - React state setter function to update the files dictionary.
+ *
+ * @returns void
+ */
+export const addNewAnomaly = (
+    startDate: string,
+    endDate: string,
+    startTime: string,
+    endTime: string,
+    qualityValue: string,
+    type: string,
+    comments: string,
+    fileIndex: string,
+    key: number,
+    setFiles: React.Dispatch<React.SetStateAction<{ [key: string]: { [key: number]: QualificationFileGroup } }>>
+) => {
+
+    // Create the date objects 
+    const startDatetime = new Date(`${startDate}T${startTime}:00`);
+    const endDatetime = new Date(`${endDate}T${endTime}:00`);
+
+    // Update the files
+    setFiles(prevFiles => {
+
+        // Retrieve the current file and group
+        const updatedFiles = { ...prevFiles };
+        let currentFile = { ...updatedFiles[fileIndex] };
+        let currentGroup = { ...currentFile[key] };
+
+        // Transform the group into a dataframe
+        const groupDataframe = new dfd.DataFrame(currentGroup);
+
+        // Map the datetime values as numbers
+        const timestampsUTC = groupDataframe["DateTime_UTC"].values.map(
+            (val: string) => new Date(val).getTime()
+        );
+        groupDataframe.addColumn("DateTime_UTC", timestampsUTC, { inplace: true });
+
+        // Split into 3 sub groups (before, during and after the new anomaly)
+        const subGroupsDataFrame: dfd.DataFrame[] = [
+            groupDataframe.loc({ rows: groupDataframe['DateTime_UTC'].lt(startDatetime.getTime()) }),
+            groupDataframe.loc({ rows: groupDataframe['DateTime_UTC'].ge(startDatetime.getTime()).and(groupDataframe['DateTime_UTC'].le(endDatetime.getTime())) }),
+            groupDataframe.loc({ rows: groupDataframe['DateTime_UTC'].gt(endDatetime.getTime()) })
+        ];
+
+        // Reset the type of the datetimes to original format
+        const subGroups: QualificationFileGroup[] = subGroupsDataFrame.map((df: dfd.DataFrame) => {
+            const strUTC = df["DateTime_UTC"].values.map((val: number) => {
+                const date = new Date(val);
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, "0");
+                const day = String(date.getDate()).padStart(2, "0");
+                const hours = String(date.getHours()).padStart(2, "0");
+                const minutes = String(date.getMinutes()).padStart(2, "0");
+                const seconds = String(date.getSeconds()).padStart(2, "0");
+                return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+            });
+            df.addColumn("DateTime_UTC", strUTC, { inplace: true });
+            return dfToDict(df);
+        });
+
+        // Get the sizes of the groups
+        const groupSizes = subGroups.map((s) => s.DateTime_UTC.length);
+
+        // Update the group key, the quality, the comments and the group id
+        currentFile = insertAndShift(currentFile, key);
+        subGroups.forEach((sg, index) => {
+
+            // Anomaly group
+            if (index === 1) {
+                // Update the group key
+                const keyToModify = sg.group_key[0].slice(0, Number(type) - 1) + '1' + sg.group_key[0].slice(Number(type), -1) + qualityValue;
+                sg.group_key = Array(groupSizes[index]).fill(keyToModify);
+
+                // Update the quality, comments and group id of the group
+                sg.quality_auto = Array(groupSizes[index]).fill(qualityValue);
+                sg.comment_ana = Array(groupSizes[index]).fill(comments);
+                sg.group_id = Array(groupSizes[index]).fill(key + index);
+            }
+
+            // Add a group id value and update the file
+            if (index !== 0) {
+                currentFile[key + index] = sg;
+            } else {
+                currentFile[key] = sg;
+            }
+        })
+
+        // Update the files
+        updatedFiles[fileIndex] = currentFile;
+
+        return updatedFiles;
+    });
+};
+
+/**
+ * Handles the validation and creation of a new anomaly.
+ *
+ * This function checks for the presence of required fields, validates that
+ * the start date is before the end date, and ensures no overlapping anomalies exist.
+ * If all checks pass, it creates one or more anomalies for the selected depths
+ * and updates the state accordingly.
+ *
+ * @param {{ [key: string]: { [key: number]: QualificationFileGroup } }} files - The collection of qualification file groups, organized by file index and anomaly key.
+ * @param {string | null} startDate - The selected start date (in YYYY-MM-DD format).
+ * @param {string | null} endDate - The selected end date (in YYYY-MM-DD format).
+ * @param {string | null} startTime - The selected start time (in HH:mm format).
+ * @param {string | null} endTime - The selected end time (in HH:mm format).
+ * @param {MultiValue<SelectOption> | null} selectedDepths - An array of selected depths for the anomaly.
+ * @param {SelectOption | null} selectedQuality - The selected quality level of the anomaly.
+ * @param {SelectOption | null} selectedType - The selected type of anomaly.
+ * @param {string} comments - Optional comment for the anomaly.
+ * @param {React.Dispatch<React.SetStateAction<boolean>>} setShowError - State setter for displaying or hiding error messages.
+ * @param {React.Dispatch<React.SetStateAction<string>>} setMessageError - State setter for defining the error message text.
+ * @param {Function} startTransition - React transition function for batching UI updates.
+ * @param {React.Dispatch<React.SetStateAction<{ [key: string]: { [key: number]: QualificationFileGroup } }>>} setFiles - State setter for updating the `files` object with new anomalies.
+ * @param {React.Dispatch<React.SetStateAction<boolean>>} setIsNewAnomalyModalOpen - State setter for toggling the visibility of the new anomaly modal.
+ */
+export const handleAddAnomalyClick = (
+    files: { [key: string]: { [key: number]: QualificationFileGroup } },
+    startDate: string | null, 
+    endDate: string | null, 
+    startTime: string | null,
+    endTime: string | null,
+    selectedDepths: MultiValue<SelectOption> | null,
+    selectedQuality: SelectOption | null,
+    selectedType: SelectOption | null,
+    comments: string,
+    setShowError: React.Dispatch<React.SetStateAction<boolean>>,
+    setMessageError: React.Dispatch<React.SetStateAction<string>>,
+    startTransition: (callback: () => void) => void,
+    setFiles: React.Dispatch<React.SetStateAction<{ [key: string]: { [key: number]: QualificationFileGroup } }>>,
+    setIsNewAnomalyModalOpen: React.Dispatch<React.SetStateAction<boolean>>
+) => {
+    if (startDate && endDate && startTime && endTime && selectedDepths && selectedDepths.length !== 0 && selectedQuality && selectedType) {
+
+        // Create the date objects 
+        const startDatetime = new Date(`${startDate}T${startTime}:00`);
+        const endDatetime = new Date(`${endDate}T${endTime}:00`);
+
+        if (startDatetime.getTime() >= endDatetime.getTime()) {
+
+            // Show the error
+            setShowError(true);
+            setMessageError("Attention, votre date de début est postérieure à votre date de fin. Veuillez vérifier vos dates et heures de début et de fin.");
+
+        } else {
+            // Check the date overlap with other anomalies
+            const checkOverlap = checkAnomalyOverlap(files, startDatetime, endDatetime, selectedDepths);
+
+            if (checkOverlap.some((v) => v === true)) {
+
+                // Show the error
+                setShowError(true);
+                setMessageError("Attention, il y a des chevauchements entre anomalies. Veuillez vérifier vos dates et heures de début et de fin.");
+
+            } else {
+
+                // Add the anomaly
+                startTransition(() => {
+
+                    // Retrieve the group key of the anomaly
+                    const groupKeys: Array<string | null> = [];
+                    selectedDepths.forEach((d) => {
+                        groupKeys.push(getGroupKeyNewAnomaly(files, startDatetime, endDatetime, d.value));
+                    })
+
+                    // Add the anomaly to the files
+                    if (groupKeys.includes(null)) {
+                        setShowError(true);
+                        setMessageError("Une erreur est survenue. Il est impossible de créer l'anomalie. Veuillez modifier les informations.");
+                    } else {
+                        selectedDepths.forEach((d, index) => {
+                            addNewAnomaly(
+                                startDate,
+                                endDate,
+                                startTime,
+                                endTime,
+                                selectedQuality.value,
+                                selectedType.value,
+                                comments,
+                                d.value,
+                                Number(groupKeys[index]),
+                                setFiles
+                            );
+                        })
+                    }
+                });
+
+                // Close the modal
+                setShowError(false);
+                setIsNewAnomalyModalOpen(false);
+            }
+        }
+    } else {
+
+        // Show the error
+        setShowError(true);
+        setMessageError("Veuillez remplir tous les champs obligatoires (*)");
+    }
 }

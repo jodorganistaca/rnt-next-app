@@ -8,36 +8,39 @@ import * as dfd from 'danfojs';
 import { QualificationFileGroup } from '@/types/validation';
 
 /**
- * Retrieves and processes qualified temperature data files for a given site and date.
+ * Retrieves and processes qualified temperature data files for a specified site and date.
  *
- * @param {string} siteName - The name of the site from which to retrieve qualified data files.
- * @param {string} userDate - The date string used to filter the files (usually in YYYY-MM-DD format).
+ * @param {string} siteName - The name of the site to retrieve qualified data files from.
+ * @param {string} userDate - The date string used to filter files (typically in 'YYYY-MM-DD' format).
  *
- * @returns {Promise<Array<{ [key: number]: QualificationFileGroup }>>} 
- * A promise resolving to an array of objects, where each object maps a unique group ID to a corresponding 
- * `QualificationFileGroup`. Each group represents a distinct set of rows from the original CSV file, grouped 
- * by shared key identifiers (based on specific column values).
+ * @returns {Promise<{ [key: string]: { [key: number]: QualificationFileGroup } }>} 
+ * A promise that resolves to an object where each key corresponds to a depth identifier, and each value is a 
+ * dictionary mapping group IDs to their corresponding `QualificationFileGroup`. Each group represents a 
+ * subset of rows from the original CSV file grouped by unique key identifiers based on selected column values.
  *
- * ### Function Workflow:
- * 1. **Fetch Files**: Retrieves file names marked as "qualified" for the given site and date.
- * 2. **Parse CSV Files**: Reads each file, parses its content into structured JSON using semicolon delimiters.
- * 3. **DataFrame Processing**:
- *    - Converts JSON to a DataFrame using Danfo.js.
- *    - Filters for temperature data (`cd_param_ana === "1301"`).
- *    - Adds a `group_key` column based on a combination of specific fields.
- *    - Adds a `group_id` column to segment data into distinct row groups.
- * 4. **Group Data**: Groups rows by `group_id` and returns them as a dictionary of `QualificationFileGroup` entries.
+ * ### Workflow:
+ * 1. **Fetch Files**: Retrieves file paths marked as "qualified" for the specified site and date.
+ * 2. **Parse CSV Files**: Reads and parses each CSV file into JSON format, using semicolon delimiters.
+ * 3. **DataFrame Creation and Filtering**:
+ *    - Converts parsed JSON data into a Danfo.js DataFrame.
+ *    - Filters the data to include only temperature measurements (`cd_param_ana === "1301"`).
+ *    - Creates a `group_key` column by concatenating selected fields to uniquely identify row variations.
+ *    - Generates a `group_id` column that segments rows into distinct groups based on changes in `group_key`.
+ * 4. **Grouping and Structuring**:
+ *    - Groups rows by `group_id` and constructs a nested dictionary of groups (`QualificationFileGroup`).
+ *    - Uses the depth value (`depth_m`) as the primary key for the top-level dictionary.
+ *
  */
 export const getQualifyContent = async (
     siteName: string, 
     userDate: string
-): Promise<{ [key: number]: QualificationFileGroup }[]> => {
+): Promise<{ [key: string]: { [key: number]: QualificationFileGroup }}> => {
 
     // Retrieve the qualified files
     const qualifiedFileNames = await getFiles(siteName, userDate, "qualified");
 
     // Initialize the qualified files
-    let qualifiedFiles: { [key: number]: QualificationFileGroup }[] = [];
+    let qualifiedFiles: { [key: string]: { [key: number]: QualificationFileGroup } } = {};
 
     // Iterate over each qualified file names
     for (let i = 0; i < qualifiedFileNames.length; i++) {
@@ -78,7 +81,8 @@ export const getQualifyContent = async (
         const df_groups = df.groupby(['group_id']).groups;
         
         // Add the JSON data to the results
-        qualifiedFiles.push(df_groups as { [key: number]: QualificationFileGroup });
+        const depth = df.loc({rows: [0], columns: ['depth_m']}).values as any[][];
+        qualifiedFiles[depth[0][0]] = df_groups as { [key: number]: QualificationFileGroup };
     }
 
     return qualifiedFiles;

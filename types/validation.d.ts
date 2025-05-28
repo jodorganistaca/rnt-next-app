@@ -6,19 +6,22 @@ import type { HighchartsReactRefObject } from "highcharts-react-official";
  *
  * @property {Object} data - An object where each key corresponds to a series name and the value is an array of [x, y] coordinate pairs.
  * @param {Array<{ [key: number]: QualificationFileGroup }>} files - 
- *        An array of file objects, each containing one or more qualification data groups,
- *        typically organized by measurement depth and including metadata such as timestamps,
- *        analytical results, quality codes, and classification groups.
+ *      A nested dictionary of files, where the first key is a string (file depth),
+ *      and the second key is a number representing a group, each mapping to a QualificationFileGroup.
  * @property {number} fileNumber - A numeric identifier for the current file or dataset, used for coloring or series separation.
  * @property {number | null} minZoom - The minimum x-axis value to apply for initial zoom. Set to null to disable.
  * @property {number | null} maxZoom - The maximum x-axis value to apply for initial zoom. Set to null to disable.
+ * @property {React.Dispatch<React.SetStateAction<[number, number][]>>} setSelectedAnomalies - The state setter function of the selected anomalies array.
+ * @property {React.Dispatch<React.SetStateAction<boolean>>} setIsAnomalySelectModalOpen - The state setter function of the opening state of the modal for the selected anomalies.
  */
 export interface PlotComponentProps {
     data: { [key: string]: [number, number][] };
-    files: { [key: number]: QualificationFileGroup }[];
+    files: { [key: string]: { [key: number]: QualificationFileGroup } },
     fileNumber: number;
     minZoom: number | null;
     maxZoom: number | null;
+    setSelectedAnomalies: React.Dispatch<React.SetStateAction<[number, number][]>>,
+    setIsAnomalySelectModalOpen: React.Dispatch<React.SetStateAction<boolean>>
 }
 
 /**
@@ -81,4 +84,40 @@ interface QualificationFileGroup {
  */
 interface FieldUpdate {
     field: keyof QualificationFileGroup;
+}
+
+/**
+ * Props for the AnomalySelectModal component.
+ *
+ * @property files - A nested dictionary of files, where the first key is a string (file depth),
+ *                   and the second key is a number representing a group, each mapping to a QualificationFileGroup.
+ * @property selectedAnomalies - A list of selected anomalies, each represented by a tuple [fileIndex, groupIndex].
+ * @property setIsAnomalySelectModalOpen - A React state setter to control the visibility of the modal.
+ * @property setFiles - A React state setter to update the files object.
+ * @property setAnomalyChecked - A React state setter to update the checked state of anomalies by their keys.
+ * @property startTransition - A function from React's concurrent features to schedule a state update as a transition.
+ */
+export interface AnomalySelectModalProps {
+    files: { [key: string]: { [key: number]: QualificationFileGroup } },
+    selectedAnomalies: [number, number][],
+    setIsAnomalySelectModalOpen: React.Dispatch<React.SetStateAction<boolean>>,
+    setFiles: React.Dispatch<React.SetStateAction<{ [key: string]: { [key: number]: QualificationFileGroup } }>>,
+    setAnomalyChecked: React.Dispatch<React.SetStateAction<{ [key: string]: boolean }>>,
+    startTransition: (callback: () => void) => void
+}
+
+/**
+ * Props for the NewAnomalyModal component.
+ *
+ * @property files - A nested dictionary of files, where the outer key is a string (file depth),
+ *                   and the inner key is a number representing a group. Each group maps to a QualificationFileGroup object.
+ * @property setIsNewAnomalyModalOpen - A React state setter function to control the visibility of the New Anomaly Modal.
+ * @property setFiles - A React state setter function to update the nested dictionary of files.
+ * @property startTransition - A React function used to schedule state updates with lower priority using concurrent rendering.
+ */
+export interface NewAnomalyModalProps {
+    files: { [key: string]: { [key: number]: QualificationFileGroup } },
+    setIsNewAnomalyModalOpen: React.Dispatch<React.SetStateAction<boolean>>,
+    setFiles: React.Dispatch<React.SetStateAction<{ [key: string]: { [key: number]: QualificationFileGroup } }>>,
+    startTransition: (callback: () => void) => void
 }
