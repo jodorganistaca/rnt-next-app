@@ -7,6 +7,7 @@ import HighchartsReact from 'highcharts-react-official';
 import { PlotComponentProps } from '@/types/validation';
 import { getChartOptions } from '@/app/lib/validation/utilsClient';
 import 'highcharts/modules/exporting';
+import { CircularProgress } from '@mui/material';
 
 /**
  * PlotComponent is a React functional component that renders a Highcharts chart 
@@ -31,13 +32,22 @@ const PlotComponent: React.FC<PlotComponentProps> = ({ data, files, fileNumber, 
 
     // Initialize the selected points and mode
     const [selectedMode, setSelectedMode] = useState<string>('zoom');
+    const [options, setOptions] = useState<Highcharts.Options | null>(null);
 
     // Initialize the chart reference
     const chartRef = useRef<HighchartsReact.RefObject>(null);
 
     // Create the graph options
-    const options = useMemo(() => {
-        getChartOptions(data, files, fileNumber, selectedMode, setSelectedAnomalies, setSelectedMode, setIsAnomalySelectModalOpen)
+    useEffect(() => {
+        setOptions(getChartOptions(
+            data, 
+            files, 
+            fileNumber, 
+            selectedMode, 
+            setSelectedAnomalies, 
+            setSelectedMode, 
+            setIsAnomalySelectModalOpen
+        ));
     }, [data, fileNumber, selectedMode]);
 
     // Focus the zoom on an anomaly with larger boundaries (1 day before and after)
@@ -60,9 +70,10 @@ const PlotComponent: React.FC<PlotComponentProps> = ({ data, files, fileNumber, 
                 chart.xAxis[0].setExtremes();
             }
         }
-    }, [minZoom, maxZoom]);    
+    }, [minZoom, maxZoom]);
 
-    return (
+    return (!options ? 
+        <div className="flex justify-center mt-6"><CircularProgress color="inherit" /></div> :
         <HighchartsReact
             highcharts={Highcharts}
             options={options}

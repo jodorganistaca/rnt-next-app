@@ -182,7 +182,7 @@ export const formatGraphData = async (
         })
     ))
 
-    return graphData
+    return graphData;
 }
 
 /**
@@ -342,7 +342,7 @@ export const createPlotSeries = (
             return serie;
         })
 
-    return series
+    return series;
 }
 
 /**
@@ -904,8 +904,8 @@ export const addNewAnomaly = (
  */
 export const handleAddAnomalyClick = (
     files: { [key: string]: { [key: number]: QualificationFileGroup } },
-    startDate: string | null, 
-    endDate: string | null, 
+    startDate: string | null,
+    endDate: string | null,
     startTime: string | null,
     endTime: string | null,
     selectedDepths: MultiValue<SelectOption> | null,
@@ -985,3 +985,47 @@ export const handleAddAnomalyClick = (
         setMessageError("Veuillez remplir tous les champs obligatoires (*)");
     }
 }
+
+/**
+ * Converts a nested dictionary of grouped data into CSV-formatted strings.
+ * 
+ * This function takes a dictionary where each key corresponds to a group of `QualificationFileGroup` entries.
+ * Each group is converted into a Danfo.js DataFrame, concatenated together, cleaned (removal of group metadata),
+ * and then exported as a CSV-formatted string.
+ * 
+ * @param {Object} files - A dictionary of grouped files, where each top-level key maps to a dictionary of group entries.
+ * Each group entry is an object that can be interpreted as a tabular dataset.
+ * 
+ * @returns {Promise<Object>} - A promise that resolves to a dictionary where each top-level key is associated
+ * with a CSV string representing the concatenated and cleaned data for that group.
+ */
+export const dictToCSV = async (
+    files: { [key: string]: { [key: number]: QualificationFileGroup } },
+): Promise<{ [key: string]: string }> => {
+
+    // Initialize the output dictionary
+    const csvString: { [key: string]: string } = {};
+
+    // Iterate over the files
+    for (const [key, value] of Object.entries(files)) {
+
+        // Convert each sub-dict to a DataFrame
+        const dfs = Object.values(value).map((group) => new dfd.DataFrame(group));
+
+        // Concatenate all DataFrames into one
+        const concatenatedDf = dfd.concat({ dfList: dfs, axis: 0 });
+
+        // Delete the group key and group id columns
+        (concatenatedDf as dfd.DataFrame).drop({ columns: ["group_key", "group_id"], inplace: true });
+
+        // Add the csv string formatted dataframe
+        const subCSVString = dfd.toCSV(concatenatedDf, { sep: ";" });
+        if (subCSVString) {
+            csvString[key] = subCSVString;
+        } else {
+            csvString[key] = "";
+        }
+    };
+
+    return csvString;
+};

@@ -10,43 +10,89 @@ import { QualificationFileGroup } from '@/types/validation';
 /**
  * Retrieves and processes qualified temperature data files for a specified site and date.
  *
+ * This function loads and filters CSV files labeled as either "validated" or "qualified", 
+ * extracts only temperature-related measurements, assigns grouping metadata, 
+ * and returns the structured data as a nested dictionary.
+ *
  * @param {string} siteName - The name of the site to retrieve qualified data files from.
- * @param {string} userDate - The date string used to filter files (typically in 'YYYY-MM-DD' format).
+ * @param {string} userDate - The target date (format: 'YYYY-MM-DD') used to locate relevant files.
  *
  * @returns {Promise<{ [key: string]: { [key: number]: QualificationFileGroup } }>} 
- * A promise that resolves to an object where each key corresponds to a depth identifier, and each value is a 
- * dictionary mapping group IDs to their corresponding `QualificationFileGroup`. Each group represents a 
- * subset of rows from the original CSV file grouped by unique key identifiers based on selected column values.
+ * A promise resolving to an object where:
+ *   - Each top-level key is a depth value (`depth_m`),
+ *   - Each value is a dictionary mapping `group_id` to the corresponding `QualificationFileGroup`,
+ *     representing a segmented group of rows from the CSV file.
  *
  * ### Workflow:
- * 1. **Fetch Files**: Retrieves file paths marked as "qualified" for the specified site and date.
- * 2. **Parse CSV Files**: Reads and parses each CSV file into JSON format, using semicolon delimiters.
- * 3. **DataFrame Creation and Filtering**:
- *    - Converts parsed JSON data into a Danfo.js DataFrame.
- *    - Filters the data to include only temperature measurements (`cd_param_ana === "1301"`).
- *    - Creates a `group_key` column by concatenating selected fields to uniquely identify row variations.
- *    - Generates a `group_id` column that segments rows into distinct groups based on changes in `group_key`.
- * 4. **Grouping and Structuring**:
- *    - Groups rows by `group_id` and constructs a nested dictionary of groups (`QualificationFileGroup`).
- *    - Uses the depth value (`depth_m`) as the primary key for the top-level dictionary.
+ * 1. **Fetch File Paths**:
+ *    - Attempts to fetch files marked as "validated"; falls back to "qualified" if none are available.
+ *    - Ensures that any "qualified" files not included in "validated" are also processed.
  *
+ * 2. **File Parsing**:
+ *    - Reads each file as a UTF-8 string.
+ *    - Parses CSV content using a semicolon delimiter and converts it into a JSON array.
+ *
+ * 3. **DataFrame Transformation**:
+ *    - Constructs a Danfo.js DataFrame from parsed JSON.
+ *    - Adds an index column for tracking purposes.
+ *    - Filters to keep only temperature data (`cd_param_ana === "1301"`).
+ *
+ * 4. **Group Key Generation**:
+ *    - Creates a `group_key` column based on the concatenation of multiple identifying fields.
+ *    - Generates a `group_id` column that increases whenever `group_key` changes (used to segment the data).
+ *
+ * 5. **Data Structuring**:
+ *    - Groups the DataFrame by `group_id`.
+ *    - Uses the `depth_m` value of the first row as the top-level dictionary key.
+ *    - Converts each group into a `QualificationFileGroup` and stores in the final result.
  */
 export const getQualifyContent = async (
-    siteName: string, 
+    siteName: string,
     userDate: string
-): Promise<{ [key: string]: { [key: number]: QualificationFileGroup }}> => {
+): Promise<{ [key: string]: { [key: number]: QualificationFileGroup } }> => {
+
+    // Retrieve the validated files
+    const validatedFileNames = await getFiles(siteName, userDate, "validated");
 
     // Retrieve the qualified files
     const qualifiedFileNames = await getFiles(siteName, userDate, "qualified");
+
+    // Set the files of interest
+    let fileNames: string[] = [];
+    if (validatedFileNames.length === 0) {
+        fileNames = qualifiedFileNames;
+    } else {
+
+        // Set the file names
+        fileNames = validatedFileNames;
+
+        // Check for missing qualified files
+        if (qualifiedFileNames.length !== validatedFileNames.length) {
+
+            // Get the short file names
+            const shortQualifiedFileNames = qualifiedFileNames.map((filename) => filename.split("_").slice(2).join("_"));
+            const shortValidatedFileNames = validatedFileNames.map((filename) => filename.split("_").slice(2).join("_"));
+
+            // Retrieve the missing file names
+            const missingIndexes = shortQualifiedFileNames
+                .map((el, i) => (!shortValidatedFileNames.includes(el) ? i : -1))
+                .filter(i => i !== -1);
+
+            // Add the missing files to the validated files
+            missingIndexes.forEach((i) => {
+                fileNames.push(qualifiedFileNames[i]);
+            })
+        }
+    }
 
     // Initialize the qualified files
     let qualifiedFiles: { [key: string]: { [key: number]: QualificationFileGroup } } = {};
 
     // Iterate over each qualified file names
-    for (let i = 0; i < qualifiedFileNames.length; i++) {
+    for (let i = 0; i < fileNames.length; i++) {
         // Read the file content
-        const fileContent = fs.readFileSync(qualifiedFileNames[i], 'utf-8');
-        
+        const fileContent = fs.readFileSync(fileNames[i], 'utf-8');
+
         // Parse the content as JSON
         const jsonData = parse(fileContent, {
             columns: true,
@@ -58,11 +104,11 @@ export const getQualifyContent = async (
         const df = new dfd.DataFrame(jsonData);
 
         // Add an index column
-        df.addColumn("index", df.index);   
+        df.addColumn("index", df.index);
 
         // Filter the temperature data only
         df.query(df['cd_param_ana'].eq("1301"), { inplace: true });
-        
+
         // Add a key identifier for the rows variations
         const keys: string[] = df.values.map(row => {
             const arr = row as (string | number)[];
@@ -79,9 +125,9 @@ export const getQualifyContent = async (
 
         // Transform the dataframe into subdictionaries
         const df_groups = df.groupby(['group_id']).groups;
-        
+
         // Add the JSON data to the results
-        const depth = df.loc({rows: [0], columns: ['depth_m']}).values as any[][];
+        const depth = df.loc({ rows: [0], columns: ['depth_m'] }).values as any[][];
         qualifiedFiles[depth[0][0]] = df_groups as { [key: number]: QualificationFileGroup };
     }
 

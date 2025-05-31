@@ -12,7 +12,7 @@ import { useLayout } from "../layout";
 import dynamic from 'next/dynamic';
 const PlotComponent = dynamic(() => import('@/app/ui/validation/plotComponent'), { ssr: false });
 import { getQualifyContent } from '../lib/validation/utilsServer';
-import { formatGraphData, handleGroupChange, handleZoomClick } from '../lib/validation/utilsClient';
+import { dictToCSV, formatGraphData, handleGroupChange, handleZoomClick } from '../lib/validation/utilsClient';
 const Select = dynamic(() => import('react-select'), { ssr: false });
 import { customSelectStyles } from "../ui/customStyles";
 import { SelectOption } from "@/types/globals";
@@ -20,6 +20,7 @@ import { QualificationFileGroup } from '@/types/validation';
 import Alert from '@mui/material/Alert';
 import { AnomalySelectModal } from "../ui/validation/anomalySelectModal";
 import { NewAnomalyModal } from "../ui/validation/newAnomalyModal";
+import { saveComputedFile } from "../lib/putDepositFiles";
 
 /**
  * ValidationPage Component
@@ -77,6 +78,8 @@ export default function ValidationPage() {
     const [selectedAnomalies, setSelectedAnomalies] = useState<[number, number][]>([]);
     const [isAnomalySelectModalOpen, setIsAnomalySelectModalOpen] = useState<boolean>(false);
     const [isNewAnomalyModalOpen, setIsNewAnomalyModalOpen] = useState<boolean>(false);
+    const [validate, setValidate] = useState<boolean>(false);
+    const [savingFiles, startSavingFiles] = useTransition();
 
     // State to track whether session data is loaded
     const [isSessionLoaded, setIsSessionLoaded] = useState<boolean>(false);
@@ -154,6 +157,9 @@ export default function ValidationPage() {
     useEffect(() => {
         if (files && Object.keys(files).length !== 0) {
 
+            // Set the validation to false
+            setValidate(false);
+
             // Format the graph data
             const formatData = async () => {
                 // Set the graph data and the anomaly check status
@@ -194,11 +200,12 @@ export default function ValidationPage() {
 
     // Update the validation boolean
     useEffect(() => {
-        const isValid = Object.values(anomalyChecked).filter(value => value === false).length === 0 ? true : false;
+        const isValid = (validate && !savingFiles);
 
         // Transfer the validation to the main layout
         setPageValid(Boolean(isValid));
-    }, [anomalyChecked, setPageValid]);
+
+    }, [validate, savingFiles, setPageValid]);
 
     return (
         <div>
@@ -208,6 +215,8 @@ export default function ValidationPage() {
 
                     {/* Anomalies */}
                     <div className="w-1/2">
+
+                        {/* Title and addition button */}
                         <div className="flex justify-center items-center">
                             <h2 className="text-xl font-bold mr-2 text-center">Anomalies</h2>
                             <button
@@ -241,155 +250,194 @@ export default function ValidationPage() {
                                     {/* One row per anomaly detected in every qualified file */}
                                     {(files && anomalyChecked) && Object.entries(files).map(([fileIndexStr, file]) => (
                                         Object.entries(file)
-                                        .sort(([, valueA], [_, valueB]) => new Date(valueA.DateTime_raw[0]).getTime() - new Date(valueB.DateTime_raw[0]).getTime())
-                                        .map(([key, value]) => {
+                                            .sort(([, valueA], [_, valueB]) => new Date(valueA.DateTime_raw[0]).getTime() - new Date(valueB.DateTime_raw[0]).getTime())
+                                            .map(([key, value]) => {
 
-                                            // Don't display the clean data
-                                            if (value.group_key[0] === '00001') return null;
+                                                // Don't display the clean data
+                                                if (value.group_key[0] === '00001') return null;
 
-                                            // Convert the fileIndex to a number
-                                            const fileIndex = Number(fileIndexStr);
+                                                // Convert the fileIndex to a number
+                                                const fileIndex = Number(fileIndexStr);
 
-                                            // Format the dates as numbers (timestamps)
-                                            const dates = value.DateTime_raw.map((dateStr: string) => new Date(dateStr).getTime());
+                                                // Format the dates as numbers (timestamps)
+                                                const dates = value.DateTime_raw.map((dateStr: string) => new Date(dateStr).getTime());
 
-                                            // Get the date boundaries (minimum and maximum)
-                                            const minDate = new Date(Math.min(...dates));
-                                            const maxDate = new Date(Math.max(...dates));
+                                                // Get the date boundaries (minimum and maximum)
+                                                const minDate = new Date(Math.min(...dates));
+                                                const maxDate = new Date(Math.max(...dates));
 
-                                            return (
-                                                <tr key={`${fileIndex}-${key}`} className={`text-sm ${anomalyChecked[`${fileIndex}-${key}`] ? "odd:bg-gray-100" : "bg-red-200"}`}>
+                                                return (
+                                                    <tr key={`${fileIndex}-${key}`} className={`text-sm ${anomalyChecked[`${fileIndex}-${key}`] ? "odd:bg-gray-100" : "bg-red-200"}`}>
 
-                                                    {/* Starting date */}
-                                                    <td className="border-b p-4">
-                                                        {`${minDate.toLocaleDateString('fr-FR')} ${minDate.toLocaleTimeString('fr-FR')}`}
-                                                    </td>
+                                                        {/* Starting date */}
+                                                        <td className="border-b p-4">
+                                                            {`${minDate.toLocaleDateString('fr-FR')} ${minDate.toLocaleTimeString('fr-FR')}`}
+                                                        </td>
 
-                                                    {/* Ending date */}
-                                                    <td className="border-b p-4">
-                                                        {`${maxDate.toLocaleDateString('fr-FR')} ${maxDate.toLocaleTimeString('fr-FR')}`}
-                                                    </td>
+                                                        {/* Ending date */}
+                                                        <td className="border-b p-4">
+                                                            {`${maxDate.toLocaleDateString('fr-FR')} ${maxDate.toLocaleTimeString('fr-FR')}`}
+                                                        </td>
 
-                                                    {/* Depth */}
-                                                    <td className="border-b p-4">{`${value.depth_m[0]} m`}</td>
+                                                        {/* Depth */}
+                                                        <td className="border-b p-4">{`${value.depth_m[0]} m`}</td>
 
-                                                    {/* Type of anomaly */}
-                                                    <td className="border-b p-4">
-                                                        {dictAnomalies[String(value.group_key[0]).slice(0, -1) as keyof typeof dictAnomalies]}
-                                                    </td>
+                                                        {/* Type of anomaly */}
+                                                        <td className="border-b p-4">
+                                                            {dictAnomalies[String(value.group_key[0]).slice(0, -1) as keyof typeof dictAnomalies]}
+                                                        </td>
 
-                                                    {/* Quality of the data */}
-                                                    <td className="border-b p-4">
-                                                        <Select
-                                                            id="select_quality"
-                                                            className="mt-1 block w-full"
-                                                            options={qualityOptions}
-                                                            value={qualityOptions.find(option => option.value === String(value.quality_auto[0]))}
-                                                            styles={customSelectStyles}
-                                                            onChange={(newValue: unknown) => {
+                                                        {/* Quality of the data */}
+                                                        <td className="border-b p-4">
+                                                            <Select
+                                                                id="select_quality"
+                                                                className="mt-1 block w-full"
+                                                                options={qualityOptions}
+                                                                value={qualityOptions.find(option => option.value === String(value.quality_auto[0]))}
+                                                                styles={customSelectStyles}
+                                                                onChange={(newValue: unknown) => {
 
-                                                                // Start the graph loader
-                                                                setGraphLoad(true);
+                                                                    // Start the graph loader
+                                                                    setGraphLoad(true);
 
-                                                                // Decorrelate the data update from the click to accelerate the process
-                                                                startTransition(() => {
-                                                                    // Change the quality of the selected anomaly
-                                                                    const selected = newValue as SelectOption;
-                                                                    handleGroupChange(selected.value, 'quality_auto', fileIndex, Number(key), setFiles);
+                                                                    // Decorrelate the data update from the click to accelerate the process
+                                                                    startTransition(() => {
+                                                                        // Change the quality of the selected anomaly
+                                                                        const selected = newValue as SelectOption;
+                                                                        handleGroupChange(selected.value, 'quality_auto', fileIndex, Number(key), setFiles);
 
-                                                                    // Change the color of the row by updating the anomaly status
-                                                                    setAnomalyChecked(prevAnomaly => ({
-                                                                        ...prevAnomaly,
-                                                                        [`${fileIndex}-${key}`]: true,
-                                                                    }));
-                                                                });
-                                                            }}
-                                                        />
-                                                    </td>
-
-                                                    {/* Comments on the anomaly */}
-                                                    <td className="border-b p-4">
-                                                        <div className="flex items-center gap-2">
-
-                                                            {/* Text input */}
-                                                            <input
-                                                                type="text"
-                                                                value={editingComments[`${fileIndex}-${key}`] ? tempComments : value.comment_ana[0]}
-                                                                disabled={!editingComments[`${fileIndex}-${key}`]}
-                                                                onChange={(e) => setTempComments(e.target.value)}
-                                                                className="border rounded px-2 py-1 w-[calc(6vw)]"
-                                                            />
-
-                                                            {/* Modification button */}
-                                                            {editingComments[`${fileIndex}-${key}`] ? (
-                                                                <button
-                                                                    className="text-black hover:text-gray-300"
-                                                                    onClick={() => {
-                                                                        // Set the comments status
-                                                                        setEditingComments(prevEditingComments => ({
-                                                                            ...prevEditingComments,
-                                                                            [`${fileIndex}-${key}`]: false
-                                                                        }))
-
-                                                                        // Change the comments of the selected anomaly
-                                                                        handleGroupChange(tempComments, 'comment_ana', fileIndex, Number(key), setFiles);
-                                                                    }}
-                                                                >
-                                                                    <CheckIcon className="h-5 w-5" />
-                                                                </button>
-                                                            ) : (
-                                                                <button
-                                                                    className="text-black hover:text-gray-300"
-                                                                    onClick={() => {
-                                                                        // Set the comments status
-                                                                        setEditingComments(prevEditingComments => ({
-                                                                            ...prevEditingComments,
-                                                                            [`${fileIndex}-${key}`]: true
+                                                                        // Change the color of the row by updating the anomaly status
+                                                                        setAnomalyChecked(prevAnomaly => ({
+                                                                            ...prevAnomaly,
+                                                                            [`${fileIndex}-${key}`]: true,
                                                                         }));
+                                                                    });
+                                                                }}
+                                                            />
+                                                        </td>
 
-                                                                        // Update the temporary comments
-                                                                        setTempComments(value.comment_ana[0])
-                                                                    }}
-                                                                >
-                                                                    <PencilIcon className="h-5 w-5" />
-                                                                </button>
-                                                            )}
-                                                        </div>
-                                                    </td>
+                                                        {/* Comments on the anomaly */}
+                                                        <td className="border-b p-4">
+                                                            <div className="flex items-center gap-2">
 
-                                                    {/* Zoom on the anomaly */}
-                                                    <td className="border-b p-4">
-                                                        <button
-                                                            className="text-black hover:text-gray-700"
-                                                            onClick={() => {
-                                                                handleZoomClick(
-                                                                    fileIndex, 
-                                                                    key, 
-                                                                    minDate, 
-                                                                    maxDate, 
-                                                                    zoomIn, 
-                                                                    setMinZoom, 
-                                                                    setMaxZoom, 
-                                                                    setZoomIn, 
-                                                                    setAnomalyChecked
-                                                                )
-                                                            }}
-                                                        >
-                                                            {
-                                                                zoomIn[`${fileIndex}-${key}`]
-                                                                    ? <BiSolidZoomIn className="h-5 w-5" />
-                                                                    : <BiSolidZoomOut className="h-5 w-5" />
-                                                            }
-                                                        </button>
-                                                    </td>
+                                                                {/* Text input */}
+                                                                <input
+                                                                    type="text"
+                                                                    value={editingComments[`${fileIndex}-${key}`] ? tempComments : value.comment_ana[0]}
+                                                                    disabled={!editingComments[`${fileIndex}-${key}`]}
+                                                                    onChange={(e) => setTempComments(e.target.value)}
+                                                                    className="border rounded px-2 py-1 w-[calc(6vw)]"
+                                                                />
 
-                                                </tr>
-                                            );
-                                        })
+                                                                {/* Modification button */}
+                                                                {editingComments[`${fileIndex}-${key}`] ? (
+                                                                    <button
+                                                                        className="text-black hover:text-gray-300"
+                                                                        onClick={() => {
+                                                                            // Set the comments status
+                                                                            setEditingComments(prevEditingComments => ({
+                                                                                ...prevEditingComments,
+                                                                                [`${fileIndex}-${key}`]: false
+                                                                            }))
+
+                                                                            // Change the comments of the selected anomaly
+                                                                            handleGroupChange(tempComments, 'comment_ana', fileIndex, Number(key), setFiles);
+                                                                        }}
+                                                                    >
+                                                                        <CheckIcon className="h-5 w-5" />
+                                                                    </button>
+                                                                ) : (
+                                                                    <button
+                                                                        className="text-black hover:text-gray-300"
+                                                                        onClick={() => {
+                                                                            // Set the comments status
+                                                                            setEditingComments(prevEditingComments => ({
+                                                                                ...prevEditingComments,
+                                                                                [`${fileIndex}-${key}`]: true
+                                                                            }));
+
+                                                                            // Update the temporary comments
+                                                                            setTempComments(value.comment_ana[0])
+                                                                        }}
+                                                                    >
+                                                                        <PencilIcon className="h-5 w-5" />
+                                                                    </button>
+                                                                )}
+                                                            </div>
+                                                        </td>
+
+                                                        {/* Zoom on the anomaly */}
+                                                        <td className="border-b p-4">
+                                                            <button
+                                                                className="text-black hover:text-gray-700"
+                                                                onClick={() => {
+                                                                    handleZoomClick(
+                                                                        fileIndex,
+                                                                        key,
+                                                                        minDate,
+                                                                        maxDate,
+                                                                        zoomIn,
+                                                                        setMinZoom,
+                                                                        setMaxZoom,
+                                                                        setZoomIn,
+                                                                        setAnomalyChecked
+                                                                    )
+                                                                }}
+                                                            >
+                                                                {
+                                                                    zoomIn[`${fileIndex}-${key}`]
+                                                                        ? <BiSolidZoomIn className="h-5 w-5" />
+                                                                        : <BiSolidZoomOut className="h-5 w-5" />
+                                                                }
+                                                            </button>
+                                                        </td>
+
+                                                    </tr>
+                                                );
+                                            })
                                     ))}
                                 </tbody>
                             </table>
                         </div>
+
+                        {/* Validation button */}
+                        {savingFiles ?
+                            <div className="flex justify-center mt-6"><CircularProgress color="inherit" /></div> :
+                            <div className="flex justify-center items-center mt-6">
+                                <button
+                                    className="inline-flex items-center bg-black font-bold text-white py-3 px-6 rounded-md text-lg cursor-pointer hover:bg-gray-300 hover:text-black"
+                                    onClick={() => {
+
+                                        // Save the files into the validated folder
+                                        startSavingFiles(async () => {
+
+                                            // Transform the files dictionary into CSV string
+                                            const csvStrings = await dictToCSV(files);
+    
+                                            // Save the validated files into the right folder
+                                            for (const [key, value] of Object.entries(csvStrings)) {
+                                                const depth = String(Math.round(Number(key) * 100)).padStart(5, '0');
+                                                const sessionSite = sessionStorage.getItem("site");
+                                                const site = sessionSite ? JSON.parse(sessionSite).value : "";
+                                                await saveComputedFile(
+                                                    `${site}_${depth}.txt`, 
+                                                    value, 
+                                                    site, 
+                                                    sessionStorage.getItem("user_date") ?? "",
+                                                    "validated",
+                                                    false
+                                                );
+                                            }
+                                        });
+
+                                        // Update the validation state
+                                        setValidate(true);
+                                    }}
+                                >
+                                    Finaliser la validation
+                                </button>
+                            </div>
+                        }
                     </div>
 
                     {/* Visualization of the anomalies */}
@@ -409,14 +457,14 @@ export default function ValidationPage() {
                         {(!data || graphLoad || isPending) ?
                             <div className="flex justify-center mt-6"><CircularProgress color="inherit" /></div> :
                             <div className="flex justify-center h-[calc(60vh)] w-full">
-                                <PlotComponent 
-                                    data={data} 
-                                    files={files} 
-                                    fileNumber={Object.entries(files).length} 
-                                    minZoom={minZoom} 
-                                    maxZoom={maxZoom} 
-                                    setSelectedAnomalies={setSelectedAnomalies} 
-                                    setIsAnomalySelectModalOpen={setIsAnomalySelectModalOpen} 
+                                <PlotComponent
+                                    data={data}
+                                    files={files}
+                                    fileNumber={Object.entries(files).length}
+                                    minZoom={minZoom}
+                                    maxZoom={maxZoom}
+                                    setSelectedAnomalies={setSelectedAnomalies}
+                                    setIsAnomalySelectModalOpen={setIsAnomalySelectModalOpen}
                                 />
                             </div>
                         }
@@ -436,12 +484,12 @@ export default function ValidationPage() {
 
                     {/* New anomaly modal */}
                     {isNewAnomalyModalOpen &&
-                        <NewAnomalyModal 
-                            files={files} 
-                            setIsNewAnomalyModalOpen={setIsNewAnomalyModalOpen} 
-                            setFiles={setFiles} 
+                        <NewAnomalyModal
+                            files={files}
+                            setIsNewAnomalyModalOpen={setIsNewAnomalyModalOpen}
+                            setFiles={setFiles}
                             startTransition={startTransition}
-                        />    
+                        />
                     }
                 </div>
             }

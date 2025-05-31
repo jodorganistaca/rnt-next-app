@@ -66,12 +66,12 @@ export default function SynthesePage() {
             <h3 className="text-xl font-semibold mb-6">Téléchargement des résultats</h3>
             <div className="flex justify-center space-x-6">
     
-              {/* Qualified file */}
+              {/* Validated file(s) */}
               <button
-                onClick={() => handleDownload('qualified')}
+                onClick={() => handleDownload('validated')}
                 className="inline-flex items-center bg-gray-200 text-black py-3 px-6 rounded-md font-medium text-lg cursor-pointer hover:bg-gray-300 hover:text-white"
               >
-                <FaDownload className="h-5 w-5 mr-2" /> Fichier qualifié
+                <FaDownload className="h-5 w-5 mr-2" /> Fichier(s) validé(s)
               </button>
             </div>
           </div>
