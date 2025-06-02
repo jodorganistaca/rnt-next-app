@@ -9,6 +9,7 @@ export const customSelectStyles: StylesConfig<unknown, boolean, GroupBase<unknow
 
     return {
       ...provided,
+      zIndex: 10,
       backgroundColor: state.isSelected
         ? '#9e9e9e'
         : state.isFocused

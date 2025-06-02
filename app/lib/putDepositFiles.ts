@@ -137,6 +137,7 @@ export async function base64ToBlob(base64: string): Promise<Blob> {
  * @param {string} site - The site name used to determine the directory structure.
  * @param {date} date - The date of the deposit.
  * @param {string} [type] - The type of file to be saved.
+ * @param {boolean} [isBase64=true] - Set to false if `content` is a plain UTF-8 string (e.g. CSV).
  * @returns {Promise<string>} - A promise that resolves to the file path of the saved computed file.
  */
 export const saveComputedFile = async (
@@ -144,7 +145,8 @@ export const saveComputedFile = async (
   content: string | ArrayBuffer,
   site: string,
   date: string,
-  type?: string
+  type?: string,
+  isBase64: boolean = true, 
 ): Promise<string> => {
 
   // Replace spaces in the site name with underscores to ensure valid directory names
@@ -168,7 +170,7 @@ export const saveComputedFile = async (
     // Decode the Base64 or ArrayBuffer content and save to the file
     let buffer;
     if (typeof content === 'string') {
-      buffer = Buffer.from(content, 'base64');
+      buffer = isBase64 ? Buffer.from(content, 'base64') : Buffer.from(content, 'utf8');
     } else {
       buffer = Buffer.from(content);
     }
@@ -193,16 +195,17 @@ export const saveComputedFile = async (
  * 
  * @param {string} fileName - The file name to be removed.
  * @param {string} date - The date string used to locate the associated files and directories.
+ * @param {string} type - The type of file (qualified or validated).
  * 
  * @returns {Promise<void>} A promise that resolves when the files are successfully removed.
  */
-export const removeComputedFiles = async (fileName: string, date: string) => {
+export const removeComputedFiles = async (fileName: string, date: string, type: string) => {
   // Get the deleted item file and site name
   const deletedItemSite = fileName.split(/[_-]/)[0];
 
   // Get the qualified path
-  const qualifiedDirectoryPath = path.resolve(process.env.DEPOSIT_DIR ?? "", deletedItemSite, date, 'qualified');
-  const qualifiedFilePath = path.join(qualifiedDirectoryPath, `${date}_qualified_${fileName}`);
+  const qualifiedDirectoryPath = path.resolve(process.env.DEPOSIT_DIR ?? "", deletedItemSite, date, type);
+  const qualifiedFilePath = path.join(qualifiedDirectoryPath, `${date}_${type}_${fileName}`);
 
   // Delete the linked qualified file
   const deleteItemFiles = async () => {
