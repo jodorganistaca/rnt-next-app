@@ -102,11 +102,11 @@ export const getQualifyContent = async (
         // Transform the JSON into a dataframe
         const df = new dfd.DataFrame(jsonData);
 
-        // Save the non temperature data
-        const dfOtherParameters = dfd.toJSON(df.query(df['cd_param_ana'].ne("1301")), { format: 'row' });
-
         // Add an index column
         df.addColumn("index", df.index);
+
+        // Save the non temperature data
+        const dfOtherParameters = dfd.toJSON(df.query(df['cd_param_ana'].ne("1301")), { format: 'row' });
 
         // Filter the temperature data only
         df.query(df['cd_param_ana'].eq("1301"), { inplace: true });

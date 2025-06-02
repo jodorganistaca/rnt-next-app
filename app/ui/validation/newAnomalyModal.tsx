@@ -5,7 +5,7 @@ import { SelectOption } from "@/types/globals";
 import { MultiValue } from "react-select";
 import dynamic from 'next/dynamic';
 import { customSelectStyles } from "../customStyles";
-import { addNewAnomaly, checkAnomalyOverlap, getGroupKeyNewAnomaly, handleAddAnomalyClick } from "@/app/lib/validation/utilsClient";
+import { handleAddAnomalyClick } from "@/app/lib/validation/utilsClient";
 const Select = dynamic(() => import('react-select'), { ssr: false });
 
 /**
