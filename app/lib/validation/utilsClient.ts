@@ -1056,20 +1056,30 @@ export const createCSVString = async (
     for (const [key, value] of Object.entries(files)) {
 
         // Convert each sub-dict to a DataFrame
-        const dfs = Object.values(value).map((group) => new dfd.DataFrame(group));
+        const dfs = Object.values(value)
+            .filter(group => group['DateTime_raw'].length !== 0)
+            .map(group => new dfd.DataFrame(group));
 
-        // Concatenate all DataFrames into one
-        const concatenatedDf = dfd.concat({ dfList: dfs, axis: 0 });
+        // Check if the array is not empty
+        let tempCSVString = "";
+        if (dfs.length !== 0) {
 
-        // Delete the group key and group id columns
-        (concatenatedDf as dfd.DataFrame).drop({ columns: ["group_key", "group_id"], inplace: true });
+            // Concatenate all DataFrames into one
+            const concatenatedDf = dfd.concat({ dfList: dfs, axis: 0 });
+    
+            // Delete the group key and group id columns
+            (concatenatedDf as dfd.DataFrame).drop({ columns: ["group_key", "group_id"], inplace: true });
+    
+            // Compute the csv string formatted dataframe
+            const subCSVString = dfd.toCSV(concatenatedDf, { sep: ";" });
+            tempCSVString = subCSVString ? subCSVString : "";
+        };
 
-        // Add the csv string formatted dataframe
-        const subCSVString = dfd.toCSV(concatenatedDf, { sep: ";" });
-        if (subCSVString) {
-            csvString[key] = subCSVString;
+        // Add the formatted string
+        if (Object.keys(csvString).includes(key)) {
+            csvString[key] += tempCSVString;
         } else {
-            csvString[key] = "";
+            csvString[key] = tempCSVString;
         }
     };
 }
