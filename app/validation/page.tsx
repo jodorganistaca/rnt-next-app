@@ -153,7 +153,7 @@ export default function ValidationPage() {
             // Call the fetchData function to load data asynchronously
             fetchData();
         }
-    }, [isSessionLoaded, site]);
+    }, [isSessionLoaded, site, userDate]);
 
     // Set the graph and tab data
     useEffect(() => {
@@ -198,7 +198,7 @@ export default function ValidationPage() {
             // End the graph loading state
             setGraphLoad(false);
         }
-    }, [files]);
+    }, [files, zoomIn]);
 
     // Update the validation boolean
     useEffect(() => {

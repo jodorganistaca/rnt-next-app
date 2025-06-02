@@ -61,7 +61,7 @@ export const AnomalySelectModal: React.FC<AnomalySelectModalProps> = (
             value: d,
             label: d
         }))
-    }, []);
+    }, [files, selectedAnomalies]);
 
     // Set the quality and depth(s)
     useEffect(() => {
@@ -80,7 +80,7 @@ export const AnomalySelectModal: React.FC<AnomalySelectModalProps> = (
 
                     {/* Title and escape button */}
                     <div className="flex justify-between items-center pb-3">
-                        <h3 className="text-xl font-semibold">Modification d'anomalie(s)</h3>
+                        <h3 className="text-xl font-semibold">Modification d&apos;anomalie(s)</h3>
                         <button
                             onClick={() => { if (setIsAnomalySelectModalOpen) { setIsAnomalySelectModalOpen(false) } }}
                             className="text-gray-400 text-xl hover:text-gray-600"

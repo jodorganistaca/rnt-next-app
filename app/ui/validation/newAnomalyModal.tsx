@@ -70,7 +70,7 @@ export const NewAnomalyModal: React.FC<NewAnomalyModalProps> = ({ files, setIsNe
             value: d,
             label: d
         }))
-    }, []);
+    }, [files]);
 
     // Set the depth(s)
     useEffect(() => {
@@ -114,7 +114,7 @@ export const NewAnomalyModal: React.FC<NewAnomalyModalProps> = ({ files, setIsNe
                         {/* Start date */}
                         <div className="w-1/2">
                             <label htmlFor="start_date" className="block font-medium text-gray-700">
-                                Date du début de l'anomalie <span className="text-red-500">*</span>
+                                Date du début de l&apos;anomalie <span className="text-red-500">*</span>
                             </label>
                             <input
                                 type="date"
@@ -128,7 +128,7 @@ export const NewAnomalyModal: React.FC<NewAnomalyModalProps> = ({ files, setIsNe
                         {/* End date */}
                         <div className="w-1/2">
                             <label htmlFor="end_date" className="block font-medium text-gray-700">
-                                Date de fin de l'anomalie <span className="text-red-500">*</span>
+                                Date de fin de l&apos;anomalie <span className="text-red-500">*</span>
                             </label>
                             <input
                                 type="date"
@@ -228,7 +228,7 @@ export const NewAnomalyModal: React.FC<NewAnomalyModalProps> = ({ files, setIsNe
                     {/* Anomaly type */}
                     <div className='mb-4'>
                         <label htmlFor="select_type" className="block font-medium text-gray-700">
-                            Type d'anomalie <span className="text-red-500">*</span>
+                            Type d&apos;anomalie <span className="text-red-500">*</span>
                         </label>
                         <Select
                             id="select_type"

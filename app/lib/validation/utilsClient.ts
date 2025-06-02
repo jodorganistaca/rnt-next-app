@@ -162,7 +162,7 @@ export const formatGraphData = async (
             const dates = value.DateTime_raw.map((d) => new Date(d).getTime());
 
             // Add valid data to the dictionary
-            pushData(depth, (i) => isValid, dates, values);
+            pushData(depth, () => isValid, dates, values);
 
             // Add incorrect data to the dictionary
             pushData(`${depth} - Incorrecte - H`, () => groupKey === "10002", dates, values);
@@ -272,7 +272,7 @@ export const createPlotSeries = (
 
     // Initialize the curve counter and the set of legend items
     let counter = 0;
-    let seenLegend = new Set<string>();
+    const seenLegend = new Set<string>();
 
     // Set the markers of the anomalies
     const dictMarker: { [key: string]: string } = {
@@ -300,7 +300,7 @@ export const createPlotSeries = (
         .map(([name, points]) => {
 
             // Initialize the series dictionary
-            let serie: Highcharts.SeriesLineOptions | Highcharts.SeriesScatterOptions = {
+            const serie: Highcharts.SeriesLineOptions | Highcharts.SeriesScatterOptions = {
                 type: 'line',
                 data: points,
                 lineWidth: 1
@@ -331,9 +331,12 @@ export const createPlotSeries = (
                     radius: 5,
                     symbol: dictMarker[name.slice(-1)]
                 };
-                seenLegend.has(name.slice(-14))
-                    ? serie.showInLegend = false
-                    : seenLegend.add(name.slice(-14));
+                if (seenLegend.has(name.slice(-14))) {
+                    serie.showInLegend = false;
+                } else {
+                    seenLegend.add(name.slice(-14));
+                }; 
+                    
             }
 
             // Add the color of the curve
@@ -640,10 +643,10 @@ export const checkAnomalyOverlap = (
 ): boolean[] => {
 
     // Filter the files with the selected depth(s)
-    const filteredFiles = Object.entries(files).filter(([depth, dict]) => selectedDepths.map((s) => s.value).includes(depth));
+    const filteredFiles = Object.entries(files).filter(([depth, _]) => selectedDepths.map((s) => s.value).includes(depth));
 
     // Check the overlap with other anomalies
-    const checkOverlap = filteredFiles.map(([k, v]) => Object.values(v).filter((value) => value.group_key[0] !== '00001').some((value) => {
+    const checkOverlap = filteredFiles.map(([_, v]) => Object.values(v).filter((value) => value.group_key[0] !== '00001').some((value) => {
 
         // Format the dates as numbers (timestamps)
         const dates = value.DateTime_raw.map((dateStr: string) => new Date(dateStr).getTime());
@@ -724,11 +727,11 @@ export const getGroupKeyNewAnomaly = (
 function dfToDict(df: dfd.DataFrame) {
 
     // Initialize the new dictionary
-    const dict: { [key: string]: any[] } = {};
+    const dict: Partial<QualificationFileGroup> = {};
 
     // Add every column of the dataframe to the dictionary
     df.columns.forEach(col => {
-        dict[col] = df.column(col).values;
+        dict[col] = df.column(col).values as string[] | undefined;
     });
 
     return dict as QualificationFileGroup;
@@ -811,7 +814,7 @@ export const addNewAnomaly = (
         // Retrieve the current file and group
         const updatedFiles = { ...prevFiles };
         let currentFile = { ...updatedFiles[fileIndex] };
-        let currentGroup = { ...currentFile[key] };
+        const currentGroup = { ...currentFile[key] };
 
         // Transform the group into a dataframe
         const groupDataframe = new dfd.DataFrame(currentGroup);

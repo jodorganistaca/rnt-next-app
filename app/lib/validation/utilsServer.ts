@@ -84,8 +84,8 @@ export const getQualifyContent = async (
     }
 
     // Initialize the qualified files
-    let qualifiedFiles: { [key: string]: { [key: number]: QualificationFileGroup } } = {};
-    let qualifiedFilesOtherParameters: { [key: string]: { [key: number]: QualificationFileGroup } } = {};
+    const qualifiedFiles: { [key: string]: { [key: number]: QualificationFileGroup } } = {};
+    const qualifiedFilesOtherParameters: { [key: string]: { [key: number]: QualificationFileGroup } } = {};
 
     // Iterate over each qualified file names
     for (let i = 0; i < fileNames.length; i++) {
@@ -126,7 +126,7 @@ export const getQualifyContent = async (
         const df_groups = df.groupby(['group_id']).groups;
 
         // Add the JSON data to the results
-        const depth = df.loc({ rows: [0], columns: ['depth_m'] }).values as any[][];
+        const depth = df.loc({ rows: [0], columns: ['depth_m'] }).values as string[][];
         qualifiedFiles[depth[0][0]] = df_groups as { [key: number]: QualificationFileGroup };
         qualifiedFilesOtherParameters[depth[0][0]] = { 0: dfOtherParameters as QualificationFileGroup };
     }

@@ -48,7 +48,7 @@ const PlotComponent: React.FC<PlotComponentProps> = ({ data, files, fileNumber, 
             setSelectedMode, 
             setIsAnomalySelectModalOpen
         ));
-    }, [data, fileNumber, selectedMode]);
+    }, [data, fileNumber, selectedMode, files, setIsAnomalySelectModalOpen, setSelectedAnomalies]);
 
     // Focus the zoom on an anomaly with larger boundaries (1 day before and after)
     useEffect(() => {
