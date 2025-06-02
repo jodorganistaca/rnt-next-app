@@ -92,26 +92,35 @@ export const AddSensorModal: React.FC<AddSensorModalProps> = ({ setIsModalSensor
    * @returns {void}
    */
   const handleSubmit = () => {
+    // Check if all required fields are filled
     if (sensorManufacturer && sensorModel && sensorUnit && sensorMethod && sensorPrecision) {
       setShowError(false);
 
-      // Add 'En cours de validation' option and set as selected
+      // Create a new option with the sensor manufacturer name
       const pendingOption: SelectOption = {
         value: sensorManufacturer,
         label: sensorManufacturer,
       };
 
+      // Add the new option to the dropdown if it doesn't already exist
       setSensorModelOptions((prev) => {
         const exists = prev.find((opt) => opt.value === pendingOption.value);
         return exists ? prev : [...prev, pendingOption];
       });
 
+      // Set the selected sensor model to the newly added one
       setSelectedSensorModel(pendingOption);
+
+      // Update the corresponding field in the edited row
       updateEditedRow(pendingOption.value);
+
+      // Close the modal
       setIsModalSensorOpen(false);
 
-      // Send the email
+      // Retrieve the user's email from session storage
       const userMail = sessionStorage.getItem("user_mail");
+
+      // If the user's email exists, send a request email with the new sensor details
       if (userMail) {
         sendEmail({
           email: userMail,

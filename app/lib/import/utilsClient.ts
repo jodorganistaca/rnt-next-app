@@ -194,6 +194,7 @@ export const showToast = (
  */
 const fetchSensorModelFromSerial = async (serialNumber: string): Promise<string> => {
   try {
+    // Send a POST request to the backend API with the sensor serial number
     const response = await fetch('/api/import', {
       method: 'POST',
       headers: {
@@ -202,7 +203,10 @@ const fetchSensorModelFromSerial = async (serialNumber: string): Promise<string>
       body: JSON.stringify({ serialNumber }),
     });
 
+    // Parse the JSON response from the server
     const data = await response.json();
+
+    // Return the sensor model if found, otherwise return an empty string
     return data.sensorModel || "";
   } catch (error) {
     console.error('Erreur lors de la récupération du modèle du capteur:', error);
