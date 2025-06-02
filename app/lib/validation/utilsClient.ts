@@ -1062,7 +1062,7 @@ export const createCSVString = async (
         const concatenatedDf = dfd.concat({ dfList: dfs, axis: 0 });
 
         // Delete the group key and group id columns
-        (concatenatedDf as dfd.DataFrame).drop({ columns: ["index", "group_key", "group_id"], inplace: true });
+        (concatenatedDf as dfd.DataFrame).drop({ columns: ["group_key", "group_id"], inplace: true });
 
         // Add the csv string formatted dataframe
         const subCSVString = dfd.toCSV(concatenatedDf, { sep: ";" });
