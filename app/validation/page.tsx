@@ -66,6 +66,7 @@ export default function ValidationPage() {
     const [site, setSite] = useState<string | null>(null);
     const [userDate, setUserDate] = useState<string | null>(null);
     const [files, setFiles] = useState<{ [key: string]: { [key: number]: QualificationFileGroup } }>({});
+    const [filesOtherParam, setFilesOtherParam] = useState<{ [key: string]: { [key: number]: QualificationFileGroup } }>({});
     const [data, setData] = useState<{ [key: string]: [number, number][] } | null>(null);
     const [anomalyChecked, setAnomalyChecked] = useState<{ [key: string]: boolean }>({});
     const [zoomIn, setZoomIn] = useState<{ [key: string]: boolean }>({});
@@ -145,7 +146,8 @@ export default function ValidationPage() {
 
                 // Get and set the files
                 const qualifiedFiles = await getQualifyContent(siteSelected, folderDate);
-                setFiles(qualifiedFiles);
+                setFiles(qualifiedFiles[0]);
+                setFilesOtherParam(qualifiedFiles[1]);
             };
 
             // Call the fetchData function to load data asynchronously
@@ -412,7 +414,7 @@ export default function ValidationPage() {
                                         startSavingFiles(async () => {
 
                                             // Transform the files dictionary into CSV string
-                                            const csvStrings = await dictToCSV(files);
+                                            const csvStrings = await dictToCSV(files, filesOtherParam);
     
                                             // Save the validated files into the right folder
                                             for (const [key, value] of Object.entries(csvStrings)) {

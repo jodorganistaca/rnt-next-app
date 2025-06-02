@@ -479,7 +479,7 @@ export const getChartOptions = (
             // Select event
             events: {
                 selection: function (event: Highcharts.SelectEventObject) {
-                    if (selectedMode === 'select') {
+                    if (selectedMode === 'select' && event.xAxis) {
                         selectData(event, files, setSelectedAnomalies, setIsAnomalySelectModalOpen);
                         return false;
                     };
@@ -987,25 +987,71 @@ export const handleAddAnomalyClick = (
 }
 
 /**
- * Converts a nested dictionary of grouped data into CSV-formatted strings.
+ * Converts two nested dictionaries of grouped data into CSV strings.
  * 
- * This function takes a dictionary where each key corresponds to a group of `QualificationFileGroup` entries.
- * Each group is converted into a Danfo.js DataFrame, concatenated together, cleaned (removal of group metadata),
- * and then exported as a CSV-formatted string.
+ * This function processes temperature data and other parameter data,
+ * concatenating and formatting them into CSV strings using Danfo.js,
+ * and stores the results in a single output dictionary.
+ *
+ * @param {Object} files - A dictionary of temperature data.
+ *                         Each key maps to another dictionary, where group IDs map to 
+ *                         `QualificationFileGroup` entries. Each group represents 
+ *                         a subset of the dataset.
+ *
+ * @param {Object} filesOtherParam - A dictionary of other parameter data 
+ *                                   structured similarly to `files`.
  * 
- * @param {Object} files - A dictionary of grouped files, where each top-level key maps to a dictionary of group entries.
- * Each group entry is an object that can be interpreted as a tabular dataset.
- * 
- * @returns {Promise<Object>} - A promise that resolves to a dictionary where each top-level key is associated
- * with a CSV string representing the concatenated and cleaned data for that group.
+ * @returns {Promise<Object>} A promise that resolves to a dictionary of CSV strings.
+ *                            Each top-level key (e.g., depth or parameter ID) maps to a
+ *                            CSV string representing the full concatenated data.
+ *
+ * ### Workflow:
+ * 1. Initializes an empty dictionary to store the CSV strings.
+ * 2. Processes the temperature data using `createCSVString`.
+ * 3. Processes the other parameter data using `createCSVString`.
+ * 4. Returns the populated dictionary of CSV strings.
  */
 export const dictToCSV = async (
     files: { [key: string]: { [key: number]: QualificationFileGroup } },
+    filesOtherParam: { [key: string]: { [key: number]: QualificationFileGroup } }
 ): Promise<{ [key: string]: string }> => {
 
     // Initialize the output dictionary
     const csvString: { [key: string]: string } = {};
 
+    // Add the temperature data
+    await createCSVString(files, csvString);
+
+    // Add the other parameters data
+    await createCSVString(filesOtherParam, csvString);
+
+    return csvString;
+};
+
+/**
+ * Converts a nested dictionary of grouped qualification file data into CSV strings.
+ *
+ * @param {Object} files - A dictionary where each key corresponds to a depth or category, and each value is 
+ *                         another dictionary mapping group IDs to `QualificationFileGroup` objects.
+ *                         Each group represents a subset of a dataset grouped by unique characteristics.
+ * 
+ * @param {Object} csvString - A dictionary to store the resulting CSV string for each top-level key in `files`.
+ *                             This object is modified in place.
+ *
+ * @returns {Promise<void>} A promise that resolves once all CSV strings have been generated.
+ *
+ * ### Workflow:
+ * 1. **Iterate over entries** of the input `files` object.
+ * 2. **Convert each group** (array of rows) into a Danfo.js DataFrame.
+ * 3. **Concatenate all DataFrames** into a single unified DataFrame.
+ * 4. **Drop unnecessary columns** such as "index", "group_key", and "group_id".
+ * 5. **Convert the cleaned DataFrame to a CSV string** using semicolon (`;`) as a separator.
+ * 6. **Store the resulting CSV string** in the `csvString` dictionary under the corresponding key.
+ */
+export const createCSVString = async (
+    files: { [key: string]: { [key: number]: QualificationFileGroup } },
+    csvString: { [key: string]: string }
+): Promise<void> => {
     // Iterate over the files
     for (const [key, value] of Object.entries(files)) {
 
@@ -1016,7 +1062,7 @@ export const dictToCSV = async (
         const concatenatedDf = dfd.concat({ dfList: dfs, axis: 0 });
 
         // Delete the group key and group id columns
-        (concatenatedDf as dfd.DataFrame).drop({ columns: ["group_key", "group_id"], inplace: true });
+        (concatenatedDf as dfd.DataFrame).drop({ columns: ["index", "group_key", "group_id"], inplace: true });
 
         // Add the csv string formatted dataframe
         const subCSVString = dfd.toCSV(concatenatedDf, { sep: ";" });
@@ -1026,6 +1072,4 @@ export const dictToCSV = async (
             csvString[key] = "";
         }
     };
-
-    return csvString;
-};
+}
