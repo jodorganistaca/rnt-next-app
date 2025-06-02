@@ -180,6 +180,37 @@ export const showToast = (
 };
 
 /**
+ * Fetches the sensor model associated with a given serial number by sending a POST request to the `/api/import` endpoint.
+ * 
+ * This function is used to retrieve the model name of a sensor based on its serial number. It sends the serial number
+ * to the backend API and expects a JSON response containing the corresponding sensor model.
+ * 
+ * If the request is successful and a model is found, the model string is returned. If no model is found or an error occurs,
+ * an empty string is returned.
+ * 
+ * @param {string} serialNumber - The serial number of the sensor whose model needs to be fetched.
+ * 
+ * @returns {Promise<string>} A promise that resolves to the sensor model as a string, or an empty string if not found or an error occurs.
+ */
+const fetchSensorModelFromSerial = async (serialNumber: string): Promise<string> => {
+  try {
+    const response = await fetch('/api/import', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ serialNumber }),
+    });
+
+    const data = await response.json();
+    return data.sensorModel || "";
+  } catch (error) {
+    console.error('Erreur lors de la récupération du modèle du capteur:', error);
+    return "";
+  }
+};
+
+/**
  * Parses the provided CSV file, processes the data, and updates the imported items state.
  * This function uploads the file to the server for parsing and then updates the imported items list with the parsed data.
  * 
@@ -252,6 +283,10 @@ export const importAPI = async (
     // Prepare the parsed data to be added to the imported items list
     const parsedData: ImportTableRow[] = [];
 
+    // Fetch the sensor model if available
+    const sensorSerialNumber = result.SN[0];
+    const sensorModel = await fetchSensorModelFromSerial(sensorSerialNumber);
+
     // Iterate over each parameter
     result.param.forEach((p) => {
       parsedData.push(
@@ -276,9 +311,9 @@ export const importAPI = async (
           }),
           timezone: result.timezone[0],
           parametre: p,
-          sensorSerialNumber: result.SN[0],
+          sensorSerialNumber,
           testDeviation: false,
-          sensorModel: "",
+          sensorModel,
           detectedErrors: result.df_date_errors.length > 0 ? "Oui" : "Non",
           fileContent: result.content_formatted[0],
           fileErrors: result.df_date_errors || [],

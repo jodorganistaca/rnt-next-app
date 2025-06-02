@@ -175,21 +175,14 @@ export const handleSaveClick = (
     setImportedItems: React.Dispatch<React.SetStateAction<ImportTableRow[]>>,
     setEditingIndex: React.Dispatch<React.SetStateAction<number | null>>
 ) => {
-    // If 'En cours de validation' is not in editedRow, add it to the updated row
-    const updatedRow = {
-        ...importedItems[index],
+    // Edits the imported items array
+    const updatedItems = [...importedItems];
+    updatedItems[index] = {
+        ...updatedItems[index],
         ...editedRow
     };
 
-    // Make sure the sensor model is set to 'En cours de validation' if it's not already
-    if (editedRow.sensorModel === "En cours de validation" || !updatedRow.sensorModel) {
-        updatedRow.sensorModel = "En cours de validation";
-    }
-
-    // Update the array with the modified row
-    const updatedItems = [...importedItems];
-    updatedItems[index] = updatedRow;
-
+    // Set the variables
     setImportedItems(updatedItems);
     setEditingIndex(null);
 };

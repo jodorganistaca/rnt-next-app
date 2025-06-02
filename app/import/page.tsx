@@ -577,9 +577,13 @@ export default function ImportPage() {
               setIsModalSensorOpen={setIsModalSensorOpen}
               setSensorModelOptions={setSensorModelOptions}
               setSelectedSensorModel={setSelectedSensorModel}
+              updateEditedRow={(newVal) => {
+                setEditedRow((prev) => ({ ...prev, sensorModel: newVal }));
+              }}
               units={units}
               methods={methods}
               isLoading={isLoading}
+              onCancel={() => setSelectedSensorModel(null)}
             />
           )}
 

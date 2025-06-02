@@ -127,18 +127,22 @@ export interface ViewFileErrorModalProps {
  * It takes a boolean value indicating whether the modal should be open (true) or closed (false).
  * @property {Function} setSensorModelOptions - A function to update the list of sensor model options in ImportPage.
  * @property {Function} setSelectedSensorModel - A function to update the selected sensor model in ImportPage.
+ * @property {Function} updateEditedRow - A function to update the sensor model value in the edited row of the import table.
  * @property {SelectOption[]} sensorModelOptions - The current list of sensor model options in ImportPage.
  * @property {Unit[]} units - An array of all available units to display on the dropdown. 
  * @property {Method[]} methods - An array of all available methods to display on the dropdown.
  * @property {boolean} isLoading - A boolean indicating the loading state of the database request. 
+ * @property {Function} [onCancel] - Optional function triggered when the modal is manually closed without submitting.
  */
 export interface AddSensorModalProps {
   setIsModalSensorOpen: (value: boolean) => void;
   setSensorModelOptions: (value: React.SetStateAction<SelectOption[]>) => void;
   setSelectedSensorModel: (value: React.SetStateAction<SelectOption | null>) => void;
+  updateEditedRow: (newSensorModel: string) => void;
   units: Unit[];
   methods: Method[];
-  isLoading: boolean
+  isLoading: boolean;
+  onCancel?: () => void;
 }
 
 /**

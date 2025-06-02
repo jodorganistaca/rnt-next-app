@@ -58,3 +58,49 @@ export async function GET(req: Request): Promise<NextResponse> {
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
   }
 }
+
+/**
+ * Handles the POST request to retrieve the model of a sensor based on its serial number.
+ * The function queries the `bd_thermie` database to find the corresponding sensor model.
+ * 
+ * @param {Request} req - The incoming request object containing the sensor serial number in the body.
+ * @returns {NextResponse} - Returns a JSON response with the sensor model if found, null if not found,
+ *                           or an error message if the request is invalid or a server error occurs.
+ */
+export async function POST(req: Request): Promise<NextResponse> {
+  try {
+    // Parse the JSON body and extract the serial number
+    const { serialNumber } = await req.json();
+
+    // Check if the serial number was provided
+    if (!serialNumber) {
+      return NextResponse.json({ error: 'Missing serial number' }, { status: 400 });
+    }
+
+    // Get a database connection from the pool
+    const pool = getPool("bd_thermie");
+
+    // SQL query to retrieve the sensor model for the given serial number
+    const query = `
+      SELECT mod_mat_ana_temp AS sensorModel
+      FROM t_mat_ana_mat
+      WHERE ref_mat_ana_temp = $1
+        AND ref_mat_ana_temp NOT LIKE 'inconnue'
+        AND id_typ_mat IS NOT NULL
+    `;
+
+    // Execute the query with the provided serial number
+    const result = await pool.query(query, [serialNumber]);
+
+    // Return the sensor model if found, otherwise return null
+    if (result.rows.length > 0) {
+      return NextResponse.json({ sensorModel: result.rows[0].sensormodel }, { status: 200 });
+    } else {
+      return NextResponse.json({ sensorModel: null }, { status: 200 }); // No match is OK
+    }
+
+  } catch (error) {
+    console.error('Erreur lors de la recherche du modèle de capteur:', error);
+    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
+  }
+}
