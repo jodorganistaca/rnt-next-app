@@ -18,7 +18,7 @@ import { SelectOption } from "@/types/globals";
  * @param {object} props - The props passed to the modal component.
  * @returns JSX.Element - The rendered modal component for adding a new sensor.
  */
-export const AddSensorModal: React.FC<AddSensorModalProps> = ({ setIsModalSensorOpen, setSensorModelOptions, setSelectedSensorModel, units, methods, isLoading }) => {
+export const AddSensorModal: React.FC<AddSensorModalProps> = ({ setIsModalSensorOpen, setSensorModelOptions, setSelectedSensorModel, updateEditedRow, units, methods, isLoading, onCancel }) => {
 
   // State hooks for storing the input values
   const [showError, setShowError] = useState<boolean>(false);
@@ -92,25 +92,35 @@ export const AddSensorModal: React.FC<AddSensorModalProps> = ({ setIsModalSensor
    * @returns {void}
    */
   const handleSubmit = () => {
+    // Check if all required fields are filled
     if (sensorManufacturer && sensorModel && sensorUnit && sensorMethod && sensorPrecision) {
       setShowError(false);
 
-      // Add 'En cours de validation' option and set as selected
+      // Create a new option with the sensor manufacturer name
       const pendingOption: SelectOption = {
-        value: "En cours de validation",
-        label: "En cours de validation",
+        value: sensorManufacturer,
+        label: sensorManufacturer,
       };
 
+      // Add the new option to the dropdown if it doesn't already exist
       setSensorModelOptions((prev) => {
         const exists = prev.find((opt) => opt.value === pendingOption.value);
         return exists ? prev : [...prev, pendingOption];
       });
 
+      // Set the selected sensor model to the newly added one
       setSelectedSensorModel(pendingOption);
+
+      // Update the corresponding field in the edited row
+      updateEditedRow(pendingOption.value);
+
+      // Close the modal
       setIsModalSensorOpen(false);
 
-      // Send the email
+      // Retrieve the user's email from session storage
       const userMail = sessionStorage.getItem("user_mail");
+
+      // If the user's email exists, send a request email with the new sensor details
       if (userMail) {
         sendEmail({
           email: userMail,
@@ -136,46 +146,14 @@ export const AddSensorModal: React.FC<AddSensorModalProps> = ({ setIsModalSensor
     <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
       <div className="bg-white rounded-lg shadow-lg max-w-lg w-full p-6">
 
-        {/* Code of the measure unit */}
-        <div className='mb-6'>
-          <label htmlFor="sensor_unit" className="block font-medium text-gray-700">
-            Code Sandre de l’unité de mesure <span className="text-red-500">*</span>
-          </label>
-          <Select
-            id="sensor_unit"
-            className="mt-1 block w-full"
-            placeholder="Sélectionner une unité de mesure..."
-            styles={sensorUnit ? customSelectStyles : {
-              ...customSelectStyles,
-              control: (provided) => ({
-                ...provided,
-                borderColor: 'red',
-                borderWidth: 2
-              }),
-            }}
-            isClearable
-            isSearchable
-            value={sensorUnit ? sensorUnit : null}
-            isLoading={isLoading}
-            onChange={(newValue: unknown) => {
-              const selected = newValue as SelectOption;
-              setSensorUnit(selected);
-            }}
-            options={units.length !== 0 ?
-              units.map(unit => ({
-                value: unit.cd_urf,
-                label: `${unit.lb_urf} (${unit.sym_urf})`
-              })) : [{ value: "none", label: "Aucune unité disponible", isDisabled: true }]
-            }
-          />
-        </div>
         {/* Modal Header */}
         <div className="flex justify-between items-center border-b pb-3">
           <h3 className="text-xl font-semibold">Ajouter un nouveau capteur</h3>
           <button
             onClick={() => {
               setShowError(false);
-              setIsModalSensorOpen(false)
+              setIsModalSensorOpen(false);
+              if (onCancel) onCancel();
             }}
             className="text-gray-400 text-xl hover:text-gray-600"
           >
