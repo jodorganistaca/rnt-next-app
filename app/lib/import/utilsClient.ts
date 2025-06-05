@@ -21,8 +21,8 @@ export const validateFile = (
   importedItems: ImportTableRow[]
 ) => {
   return new Promise<void>((resolve, reject) => {
-    // Check that the file has a .txt or .csv extension
-    if (!name.endsWith(".txt") && !name.endsWith(".csv")) {
+    // Check for valid file extensions (.txt or .csv), case-insensitive
+    if (!/\.(txt|csv)$/i.test(name)) {
       reject("type");
       return;
     }
@@ -33,8 +33,9 @@ export const validateFile = (
       return;
     }
 
-    // Ensure the file name matches the required format: "string_number.txt" or "string_number_(anything).txt"
-    if (!/^[A-Za-z]+\d+_\d+(_[A-Za-z0-9_]+)?\.(txt|csv)$/.test(name)) {
+    // string_number[optional f|v|u][_anything].txt/csv (case-insensitive)
+    const pattern = /^[A-Za-z]+\d+_\d+(f|v|u)?(_[A-Za-z0-9_]+)?\.(txt|csv)$/i;
+    if (!pattern.test(name)) {
       reject("format");
       return;
     }
