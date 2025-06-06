@@ -40,6 +40,23 @@ export interface ImportTableRow {
 }
 
 /**
+ * Represents an encoded file that is categorized by parameter.
+ * 
+ * This object is used when the API returns processed file outputs 
+ * organized by parameter type. Each parameter maps to an encoded file
+ * with its original filename and Base64-encoded content.
+ *
+ * @interface EncodedFile
+ *
+ * @property {string} filename - The original name of the file corresponding to the given parameter.
+ * @property {string} content - The Base64-encoded content of the file.
+ */
+export interface EncodedFile {
+  filename: string;
+  content: string;
+}
+
+/**
  * Represents the response from the API when reading a temperature file.
  *
  * @interface ReadTemperatureFileResponse
@@ -56,6 +73,7 @@ export interface ImportTableRow {
  * @property {DateErrorDetail[]} df_date_errors - Detailed information about detected date errors.
  * @property {string[]} [error] - An error message if an error occured during the API computing (optional).
  * @property {string[]} [details] - The details of the API error (optional).
+ * @property {Record<string, EncodedFile>} files_by_param - A mapping of parameter names to their associated encoded files.
  */
 export interface ReadTemperatureFileResponse {
   input_filename: string[];
@@ -71,6 +89,7 @@ export interface ReadTemperatureFileResponse {
   df_date_errors: DateErrorDetail[];
   error?: string[];
   details?: string[];
+  files_by_param: Record<string, EncodedFile>;
 }
 
 /**

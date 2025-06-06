@@ -294,6 +294,7 @@ export const importAPI = async (
 
     // Iterate over each parameter
     result.param.forEach((p) => {
+      const paramFile = result.files_by_param[`param_${p}`];
       parsedData.push(
         {
           fileName: result.input_filename[0],
@@ -320,7 +321,7 @@ export const importAPI = async (
           testDeviation: false,
           sensorModel,
           detectedErrors: result.df_date_errors.length > 0 ? "Oui" : "Non",
-          fileContent: result.content_formatted[0],
+          fileContent: paramFile?.content[0] || result.content_formatted[0],
           fileErrors: result.df_date_errors || [],
         }
       )
