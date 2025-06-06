@@ -65,7 +65,6 @@ export const getMaxDepth = (data: ImportTableRow[]): number => {
  * @param {ImportTableRow[]} existingData - List of imported `.txt` files, including their content and metadata.
  * @param {string | null} site - The site identifier, used for directory and naming conventions.
  * @param {string | null} siteMaxDepth - The maximum depth of the site, useful for data filtering.
- * @param {ParamCode[]} paramCodes - List of parameter codes for filtering or specific processing needs.
  *
  * @returns {Promise<void>} Resolves when all files have been processed, updating the state accordingly.
  */
@@ -75,8 +74,7 @@ export const qualify = async (
   setNFiles: React.Dispatch<React.SetStateAction<number>>,
   existingData: ImportTableRow[],
   site: string | null,
-  siteMaxDepth: string | null,
-  paramCodes: ParamCode[]
+  siteMaxDepth: string | null
 ): Promise<void> => {
   return new Promise<void>(async (resolve, reject) => {
 
@@ -86,19 +84,30 @@ export const qualify = async (
       return;
     }
 
+    // Filter files with parametre === "1301"
+    const filesToQualify = existingData.filter(file => file.parametre === "1301");
+
     // If no files are found, reject with a specific error
-    if (existingData.length === 0) {
+    if (filesToQualify.length === 0) {
       reject("No files found to qualify.");
       setNFiles(0);
       return;
     } else {
-      setNFiles(existingData.length);
+      setNFiles(filesToQualify.length);
     }
 
     // Qualify every file
     for (let i = 0; i < existingData.length; i++) {
       try {
-        const response = await qualifyAPI(existingData[i].fileContent, existingData[i].fileName, existingData[i].profondeur, site, siteMaxDepth, paramCodes);
+        const param = existingData[i].parametre;
+        const response = await qualifyAPI(
+          existingData[i].fileContent, 
+          existingData[i].fileName, 
+          existingData[i].profondeur, 
+          site, 
+          siteMaxDepth, 
+          [{ "value": param}]
+        );
 
         // Check if the server response is successful (status 200-299)
         if (response) {
@@ -110,7 +119,6 @@ export const qualify = async (
           reject("api");
           return;
         }
-
         // Parse the response JSON to get the result of the file processing
         const result: QualifiedTemperatureFileResponse = await response.json();
 
@@ -154,13 +162,15 @@ export const qualify = async (
           cd_qualif_acq_res_ana: parseInt(row["cd_qualif_acq_res_ana"])
         }));
 
-        // Process the data to compute daily means
-        const dailyMeans = await computeDailyMeans(typedData);
-        setDailyMeans((prev) => [...(prev || []), ...dailyMeans]);
+        // Only compute daily means and update state if parametre === "1301"
+        if (param === "1301") {
+          const dailyMeans = await computeDailyMeans(typedData);
+          setDailyMeans((prev) => [...(prev || []), ...dailyMeans]);
+        }
 
         // Call the server-side function to save the file
         await saveComputedFile(
-          existingData[i].fileName,
+          `param${param}_${existingData[i].fileName}`,
           result.content_qualified[0],
           site,
           sessionStorage.getItem("user_date") ?? "",
@@ -228,7 +238,6 @@ const qualifyAPI = async (
 
   // Edit the parameters code
   const editedParamCodes = paramCodes.map(param => `&cd_param_ana=${param.value}`).join('');
-  // const editedUnitCodes = unitCodes.map(unit => `&cd_unit_ana=${unit.value}`).join('');
 
   // Send a POST request to the server to process the file and get the parsed data
   const response = await fetch(

@@ -74,11 +74,8 @@ export const parseFileContent = (csvString: string, dataType: string) => {
   // Remove the header row and split each remaining row by the ';' delimiter to get columns.
   const rows = rawRows.slice(1).map(row => row.split(';'));
 
-  // Filter the rows with the specified parameter
-  const filteredRows = rows.filter(row => row[4] === dataType);
-
   // Map over each row to create an object with the desired fields (id, dateRaw, date, and value).
-  return filteredRows.map((row, index) => ({
+  return rows.map((row, index) => ({
     id: index,
     dateRaw: new Date(row[0]),
     date: new Date(row[1]),
