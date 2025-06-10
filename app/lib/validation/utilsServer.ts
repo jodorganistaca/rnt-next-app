@@ -6,6 +6,7 @@ import { parse } from 'csv-parse/sync';
 import { getFiles } from '../putDepositFiles';
 import * as dfd from 'danfojs';
 import { QualificationFileGroup } from '@/types/validation';
+import path from 'path';
 
 /**
  * Retrieves and processes qualified data files for a specified site and date.
@@ -53,7 +54,14 @@ export const getQualifyContent = async (
     const validatedFileNames = await getFiles(siteName, userDate, "validated");
 
     // Retrieve the qualified files
-    const qualifiedFileNames = await getFiles(siteName, userDate, "qualified");
+    const allQualifiedFileNames = await getFiles(siteName, userDate, "qualified");
+
+    // Filter files with "_temp_" in the third segment
+    const qualifiedFileNames = allQualifiedFileNames.filter((filePath) => {
+        const fileName = path.basename(filePath); // Extract filename from path
+        const segments = fileName.split("_");
+        return segments[2] === "temp"; // Only keep files with 'temp' as the third segment
+    });
 
     // Set the files of interest
     let fileNames: string[] = [];
