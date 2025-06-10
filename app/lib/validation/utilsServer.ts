@@ -58,9 +58,9 @@ export const getQualifyContent = async (
 
     // Filter files with "_temp_" in the third segment
     const qualifiedFileNames = allQualifiedFileNames.filter((filePath) => {
-        const fileName = path.basename(filePath); // Extract filename from path
+        const fileName = path.basename(filePath);
         const segments = fileName.split("_");
-        return segments[2] === "temp"; // Only keep files with 'temp' as the third segment
+        return segments[2] === "temp";
     });
 
     // Set the files of interest
