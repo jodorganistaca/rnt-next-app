@@ -156,11 +156,10 @@ export const qualify = async (
           repetition: parseInt(row["repetition"]),
           highRoc: parseInt(row["highRoc"]),
           quality_auto: row["quality_auto"],
-          correct_pc: parseFloat(row["correct_pc"]),
           day_UTC: row["day_UTC"],
           site_max_depth: parseInt(row["site_max_depth"]),
           comment_ana: row["comment_ana"],
-          cd_qualif_acq_res_ana: parseInt(row["cd_qualif_acq_res_ana"])
+          cd_stat_res_ana: row["cd_stat_res_ana"]
         }));
 
         // Only compute daily means and update state if parametre === "1301"

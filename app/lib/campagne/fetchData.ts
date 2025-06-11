@@ -1,13 +1,13 @@
 // Imports
 import { useState, useEffect } from 'react';
-import { Interlocutor, Producer } from '@/types/campagne';
+import { Interlocutor } from '@/types/campagne';
 
 /**
  * Custom hook for fetching data from the API related to interlocutors and producers.
  * 
  * This hook handles fetching the following dataset:
- * - Interlocutor: Retrieves information about data interlocutors from the `/api/campagnes?type=interlocutor` endpoint.
- * - Producer: Retrieves information about data producers from the `/api/campagnes?type=producer` endpoint.
+ * - Interlocutor: Retrieves information about data interlocutors from the `/api/campagnes` endpoint.
+ * - Producer: Retrieves information about data producers from the `/api/campagnes` endpoint.
  * 
  * The fetched data is stored in local state variables using the `useState` hook, 
  * and the data is fetched only once when the component mounts via the `useEffect` hook.
@@ -21,7 +21,7 @@ import { Interlocutor, Producer } from '@/types/campagne';
  */
 const useFetchData = () => {
   // State hooks to store fetched data
-  const [producers, setProducers] = useState<Producer[]>([]);
+  const [producers, setProducers] = useState<Interlocutor[]>([]);
   const [interlocutors, setInterlocutors] = useState<Interlocutor[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -30,14 +30,10 @@ const useFetchData = () => {
     const fetchAPIs = async () => {
       try {
         // Fetching interlocutors data
-        const interlocutorsResponse = await fetch('/api/campagnes?type=interlocutor');
+        const interlocutorsResponse = await fetch('/api/campagnes');
         const interlocutorsData: Interlocutor[] = await interlocutorsResponse.json();
         setInterlocutors(interlocutorsData);
-
-        // Fetching producers data
-        const producersResponse = await fetch('/api/campagnes?type=producer');
-        const producersData: Producer[] = await producersResponse.json();
-        setProducers(producersData);
+        setProducers(interlocutorsData);
 
         // Unset loading state
         setIsLoading(false);

@@ -23,10 +23,14 @@ import { NavigationConfirmModal } from "./navigationConfirmModal";
  * @param {Object} props - The component props
  * @param {number} props.totalPages - The total number of pages available
  * @param {boolean} props.isPageValid - Whether the current page has passed validation
+ * @param {React.Dispatch<React.SetStateAction<boolean>>} props.setLoading - The state setter of the loader
  * 
  * @returns {JSX.Element} The full pagination UI
  */
-export default function Pagination({ totalPages, isPageValid }: { totalPages: number, isPageValid: boolean }) {
+export default function Pagination(
+  { totalPages, isPageValid, setLoading }: 
+  { totalPages: number, isPageValid: boolean, setLoading: React.Dispatch<React.SetStateAction<boolean>> }
+) {
   const pathname = usePathname();
 
   // A mapping of page numbers to URL paths
@@ -54,6 +58,7 @@ export default function Pagination({ totalPages, isPageValid }: { totalPages: nu
           direction="left"
           href={dictPage[(parseInt(currentPage) - 1).toString()]}
           isDisabled={parseInt(currentPage) <= 1}
+          setLoading={setLoading}
         />
 
         {/* Page numbers */}
@@ -74,6 +79,7 @@ export default function Pagination({ totalPages, isPageValid }: { totalPages: nu
                   page > parseInt(currentPage) + 1 || 
                   page === parseInt(currentPage) + 1 && !isPageValid
                 }
+                setLoading={setLoading}
               />
             );
           })}
@@ -84,6 +90,7 @@ export default function Pagination({ totalPages, isPageValid }: { totalPages: nu
           direction="right"
           href={dictPage[(parseInt(currentPage) + 1).toString()]}
           isDisabled={parseInt(currentPage) >= totalPages || !isPageValid}
+          setLoading={setLoading}
         />
       </div>
     </>
@@ -101,6 +108,7 @@ export default function Pagination({ totalPages, isPageValid }: { totalPages: nu
  * @param {boolean} props.isActive - Whether the page number is currently active
  * @param {('first' | 'last' | 'middle')} [props.position] - The position of the page number in the pagination
  * @param {boolean} props.isDisabled - If true, disables navigation and visual interaction
+ * @param {React.Dispatch<React.SetStateAction<boolean>>} props.setLoading - The state setter of the loader
  * 
  * @returns JSX.Element - The rendered pagination number with appropriate behavior
  */
@@ -109,13 +117,15 @@ function PaginationNumber({
   href,
   isActive,
   position,
-  isDisabled
+  isDisabled,
+  setLoading
 }: {
   page: number | string;
   href: string;
   position?: 'first' | 'last' | 'middle';
   isActive: boolean;
   isDisabled: boolean;
+  setLoading: React.Dispatch<React.SetStateAction<boolean>>
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -124,10 +134,16 @@ function PaginationNumber({
 
   /**
    * Handles click on a page number.
-   * Shows a modal if navigating from 'import' to an earlier step to confirm potential data loss.
+   * Shows a modal if navigating from 'import', 'qualification' , 'validation' or 'synthese'
+   * to an earlier step to confirm potential data loss.
    */
   const handleClick = (e: React.MouseEvent) => {
+    
+    // Prevent the default behaviour
     e.preventDefault();
+
+    // Set the loading state
+    setLoading(true);
 
     // Extract the current and target page names from the URLs
     const current = pathname.split('/').pop();
@@ -193,13 +209,15 @@ function PaginationNumber({
 
 /**
  * PaginationArrow component renders a left or right arrow to navigate between pages.
- * If the user is on the "import" page and tries to go back to "campagne", "station" or "accueil",
+ * If the user is on the "import", "qualification", "validation" or "synthese" page 
+ * and tries to go back to "campagne", "station" or "accueil",
  * a confirmation modal will appear to warn about possible data loss.
  *
  * @param {Object} props - The component props
  * @param {string} props.href - The path to navigate to on click
  * @param {('left' | 'right')} props.direction - The direction of the arrow (left or right)
  * @param {boolean} [props.isDisabled] - If true, disables the arrow (optional)
+ * @param {React.Dispatch<React.SetStateAction<boolean>>} props.setLoading - The state setter of the loader
  * 
  * @returns JSX.Element - The arrow navigation element
  */
@@ -207,10 +225,12 @@ function PaginationArrow({
   href,
   direction,
   isDisabled,
+  setLoading
 }: {
   href: string;
   direction: 'left' | 'right';
   isDisabled?: boolean;
+  setLoading: React.Dispatch<React.SetStateAction<boolean>>
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -222,7 +242,12 @@ function PaginationArrow({
    * Shows confirmation if leaving 'import' and going to an earlier step.
    */
   const handleClick = (e: React.MouseEvent) => {
+
+    // Prevent the default behaviour
     e.preventDefault();
+
+    // Set the loading state
+    setLoading(true);
 
     // Define pages that are considered "back navigation" from 'import'
     const current = pathname.split('/').pop();
@@ -230,9 +255,10 @@ function PaginationArrow({
 
     // Show a warning if the user tries to leave "import" and go to a previous step
     const backNavigationPages = ['accueil', 'station', 'campagne'];
+    const warningBackNavigationPages = ['import', 'qualification', 'validation', 'synthese'];
 
-    // If navigating back from 'import', show modal
-    if (current === 'import' && backNavigationPages.includes(target || '')) {
+    // If navigating back from a page after campagne, show modal
+    if (warningBackNavigationPages.includes(current || '') && backNavigationPages.includes(target || '')) {
       setPendingHref(href);
       setShowModal(true);
       return;

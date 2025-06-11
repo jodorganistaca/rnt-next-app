@@ -48,7 +48,11 @@ export const WarningModal: React.FC<WarningModalProps> = ({ setIsModalWarningOpe
                   const formatted_parameters = jsonValue.map(
                     (p: { [key: string]: string }) => p.label
                   ).join("; ");
+                  const formatted_parameter_codes = jsonValue.map(
+                    (p: { [key: string]: string }) => p.value
+                  ).join("; ");
                   tempSessionData[key] = formatted_parameters;
+                  tempSessionData[`${key.slice(0, -1)}_codes`] = formatted_parameter_codes;
                   break;
 
                 // Other selected parameters
