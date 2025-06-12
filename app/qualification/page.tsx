@@ -126,10 +126,7 @@ export default function QualificationPage() {
       // Fetch the qualified data
       const fetchData = async () => {
         // Load all imported data from the JSON file based on the user's email and session date
-        const allData = await loadFromFile(userMail+"_"+userDate+"_"+"importedItems.json");
-
-        // Filter the data to include only rows where the parameter code is "1301" / Temperature
-        const existingData = allData.filter(item => item.parametre === "1301");
+        const existingData = await loadFromFile(userMail+"_"+userDate+"_"+"importedItems.json");
 
         // Check if the importedItems are empty
         if (existingData.length !== 0) {
@@ -144,8 +141,7 @@ export default function QualificationPage() {
             setNFiles,
             existingData,
             siteSelected,
-            resolvedSiteMaxDepth,
-           [{ "value": "1301"}]
+            resolvedSiteMaxDepth
           );
           
           // Check for the validity of the page

@@ -8,8 +8,7 @@ import { SelectOption } from '@/types/globals';
 import * as dfd from 'danfojs';
 
 /**
- * Updates the specified field (quality or comment) of a group in the file structure.
- * If the field is "quality_auto", it also updates the `group_key` for the group accordingly.
+ * Updates the specified field (quality or comment) and the status of a group in the file structure.
  *
  * @param value - The new value to apply to the selected field.
  * @param selectedField - The field to update ("quality_auto" or other group-related key).
@@ -36,11 +35,8 @@ export const handleGroupChange = (
         // Get the size of the group
         const groupSize = currentGroup.DateTime_UTC.length;
 
-        // Update the quality key of the group
-        if (selectedField === "quality_auto") {
-            const keyToModify = currentGroup.group_key[0].slice(0, -1) + value;
-            currentGroup.group_key = Array(groupSize).fill(keyToModify);
-        }
+        // Update the data status
+        currentGroup.cd_stat_res_ana = Array(groupSize).fill('3');
 
         // Update the quality or comments of the group
         currentGroup[selectedField] = Array(groupSize).fill(value);
@@ -101,26 +97,33 @@ export function generateBluePalette(count: number) {
 /**
  * Formats qualification file data for graphical representation.
  *
- * @param {{ [key: string]: { [key: number]: QualificationFileGroup } }} files - 
- *        A nested dictionary of files, where the first key is a string (file depth),
- *        and the second key is a number representing a group, each mapping to a QualificationFileGroup.
+ * @param {{ [key: string]: { [key: number]: QualificationFileGroup } }} files -
+ *        A nested dictionary of files, where the first key is a string (e.g., file identifier),
+ *        and the second key is a group ID, each mapping to a QualificationFileGroup.
  *
  * @returns {Promise<{ [key: string]: [number, number][] }>} A dictionary where:
- *  - Keys are strings representing data series labels (e.g., "10 m", "10 m - Incorrecte - N", "10 m - inter").
- *  - Values are arrays of [timestamp, value] pairs. If a value does not meet the condition for that category,
- *    it is recorded as `NaN`.
+ *  - Keys are strings representing series labels (e.g., "10 m", "10 m - Incorrecte - N", "10 m - inter").
+ *  - Values are arrays of [timestamp, value] pairs. If a value does not match the condition,
+ *    it is recorded as `NaN` for that series.
  *
  * ### Processing Logic:
- * For each group of measurements (per depth), the function extracts:
- * - Valid data (where `quality_auto` is "1").
- * - Incorrect data based on various `group_key` values (e.g., "10002", "01002", etc.).
- * - Uncertain data based on other `group_key` values (e.g., "10003", "00013", etc.).
- * - "Inter" points representing only the first and last timestamps between anomalies.
+ * For each measurement group (per depth), the function extracts:
  *
- * Each quality classification is stored under a specific label format:
- * - "Incorrecte - H/N/R/V" for incorrect types (Outlier, Negative, Repetitive, Variation).
- * - "Incertaine - H/N/R/V" for uncertain types.
- * - "inter" for edge data (start/end points of a series).
+ * 1. **Valid Data**:
+ *    - Where `quality_auto[0] === "1"`, values are considered valid and assigned to the base depth label (e.g., "10 m").
+ *
+ * 2. **Incorrect Data (quality_auto[0] === "2")**, classified into:
+ *    - `Incorrecte - H` : If `outlier` is "1" or "-1".
+ *    - `Incorrecte - N` : If not an outlier, but `negative` is "1" or "-1".
+ *    - `Incorrecte - R` : If not an outlier or negative, but `repetition` is "1" or "-1".
+ *    - `Incorrecte - V` : If none of the above, but `highRoc` is "1" or "-1".
+ *
+ * 3. **Uncertain Data (quality_auto[0] === "3")**, classified similarly:
+ *    - `Incertaine - H`, `N`, `R`, `V` — based on the same cascade of conditions as for incorrect data.
+ *
+ * 4. **Edge Points ("inter")**:
+ *    - First and last data points of each series (i === 0 or i === dates.length - 1) are also recorded
+ *      under the label `${depth} - inter` for use in interpolation or visualization contexts.
  */
 export const formatGraphData = async (
     files: { [key: string]: { [key: number]: QualificationFileGroup } }
@@ -155,26 +158,33 @@ export const formatGraphData = async (
             // Initialize the parameters
             const depth = `${value.depth_m[0]} m`;
             const values = value.res_ana;
-            const groupKey = value.group_key[0];
-            const isValid = value.quality_auto[0] === "1";
 
             // Format the date as numbers (timestamps)
             const dates = value.DateTime_raw.map((d) => new Date(d).getTime());
+
+            // Define the conditions
+            const isOutlier = ["1", "-1"].includes(value.outlier[0]);
+            const isNegative = ["1", "-1"].includes(value.negative[0]);
+            const isRepetition = ["1", "-1"].includes(value.repetition[0]);
+            const isHighRoc = ["1", "-1"].includes(value.highRoc[0]);
+            const isValid = value.quality_auto[0] === "1";
+            const isIncorrect = value.quality_auto[0] === "2";
+            const isDoubtful = value.quality_auto[0] === "3";
 
             // Add valid data to the dictionary
             pushData(depth, () => isValid, dates, values);
 
             // Add incorrect data to the dictionary
-            pushData(`${depth} - Incorrecte - H`, () => groupKey === "10002", dates, values);
-            pushData(`${depth} - Incorrecte - N`, () => groupKey === "01002", dates, values);
-            pushData(`${depth} - Incorrecte - R`, () => groupKey === "00102", dates, values);
-            pushData(`${depth} - Incorrecte - V`, () => groupKey === "00012", dates, values);
+            pushData(`${depth} - Incorrecte - H`, () => isOutlier && isIncorrect, dates, values);
+            pushData(`${depth} - Incorrecte - N`, () => !isOutlier && isNegative && isIncorrect, dates, values);
+            pushData(`${depth} - Incorrecte - R`, () => !isOutlier && !isNegative && isRepetition && isIncorrect, dates, values);
+            pushData(`${depth} - Incorrecte - V`, () => !isOutlier && !isNegative && !isRepetition && isHighRoc && isIncorrect, dates, values);
 
             // Add doubtful data to the dictionary
-            pushData(`${depth} - Incertaine - H`, () => groupKey === "10003", dates, values);
-            pushData(`${depth} - Incertaine - N`, () => groupKey === "01003" || groupKey === "000-13", dates, values);
-            pushData(`${depth} - Incertaine - R`, () => groupKey === "00103", dates, values);
-            pushData(`${depth} - Incertaine - V`, () => groupKey === "00013" || groupKey === "000-13", dates, values);
+            pushData(`${depth} - Incertaine - H`, () => isOutlier && isDoubtful, dates, values);
+            pushData(`${depth} - Incertaine - N`, () => !isOutlier && isNegative && isDoubtful, dates, values);
+            pushData(`${depth} - Incertaine - R`, () => !isOutlier && !isNegative && isRepetition && isDoubtful, dates, values);
+            pushData(`${depth} - Incertaine - V`, () => !isOutlier && !isNegative && !isRepetition && isHighRoc && isDoubtful, dates, values);
 
             // Add joined segments to the data
             pushData(`${depth} - inter`, (i) => i === 0 || i === dates.length - 1, dates, values);
@@ -217,7 +227,7 @@ export function selectData(
     // Retrieve the selected anomalies
     const selectedAnomalies: [number, number][] = [];
     Object.entries(files).map(([fileIndex, file]) => {
-        Object.entries(file).filter(([_, value]) => value.group_key[0] !== '00001').map(([key, value]) => {
+        Object.entries(file).filter(([_, value]) => value.quality_auto[0] !== '1').map(([key, value]) => {
 
             // Format the dates as numbers (timestamps)
             const dates = value.DateTime_raw.map((dateStr: string) => new Date(dateStr).getTime());
@@ -335,8 +345,8 @@ export const createPlotSeries = (
                     serie.showInLegend = false;
                 } else {
                     seenLegend.add(name.slice(-14));
-                }; 
-                    
+                };
+
             }
 
             // Add the color of the curve
@@ -608,11 +618,19 @@ export const handleZoomClick = async (
         setMaxZoom(null);
     }
 
-    // Change the icon and the status of the zoom
-    setZoomIn(prevZoom => ({
-        ...prevZoom,
-        [`${fileIndex}-${key}`]: !zoomStatus,
-    }));
+    // Change the status of the zoom
+    if (!zoomStatus) {
+        setZoomIn(prevZoom =>
+            Object.fromEntries(
+                Object.keys(prevZoom).map(key => [key, true])
+            )
+        );
+    } else {
+        setZoomIn(prevZoom => ({
+            ...prevZoom,
+            [`${fileIndex}-${key}`]: !zoomStatus,
+        }));
+    }
 
     // Change the color or the row by updating the anomaly status
     setAnomalyChecked(prevAnomaly => ({
@@ -646,7 +664,7 @@ export const checkAnomalyOverlap = (
     const filteredFiles = Object.entries(files).filter(([depth, _]) => selectedDepths.map((s) => s.value).includes(depth));
 
     // Check the overlap with other anomalies
-    const checkOverlap = filteredFiles.map(([_, v]) => Object.values(v).filter((value) => value.group_key[0] !== '00001').some((value) => {
+    const checkOverlap = filteredFiles.map(([_, v]) => Object.values(v).filter((value) => value.quality_auto[0] !== '1').some((value) => {
 
         // Format the dates as numbers (timestamps)
         const dates = value.DateTime_raw.map((dateStr: string) => new Date(dateStr).getTime());
@@ -672,7 +690,7 @@ export const checkAnomalyOverlap = (
  * defined by the given datetime range within a specific file.
  * 
  * This function iterates through all groups in the specified file (identified by `fileIndex`) 
- * and checks for temporal overlap with the new anomaly. Only groups with a `group_key[0]` of '00001'
+ * and checks for temporal overlap with the new anomaly. Only groups with a `quality_auto[0]` of '1'
  * are considered valid candidates for overlap (clean data).
  *
  * @param files - A nested dictionary where:
@@ -697,7 +715,7 @@ export const getGroupKeyNewAnomaly = (
 
     // Check the overlap with other anomalies
     for (const [key, value] of Object.entries(files[fileIndex])) {
-        if (value.group_key[0] === '00001') {
+        if (value.quality_auto[0] === '1') {
 
             // Format the dates as numbers (timestamps)
             const dates = value.DateTime_raw.map((dateStr: string) => new Date(dateStr).getTime());
@@ -775,7 +793,7 @@ function insertAndShift(dict: { [key: number]: QualificationFileGroup }, insertK
  * This function splits the existing group data based on the given anomaly date range
  * into three subgroups: before, during, and after the anomaly period. It inserts a 
  * "hole" in the group's key sequence to accommodate the new anomaly group, updates
- * the group keys, quality values, comments, and group IDs accordingly, then updates
+ * quality values, comments, and group IDs accordingly, then updates
  * the files state using the provided React state setter.
  *
  * @param startDate - The start date of the new anomaly in 'YYYY-MM-DD' format.
@@ -857,9 +875,8 @@ export const addNewAnomaly = (
 
             // Anomaly group
             if (index === 1) {
-                // Update the group key
-                const keyToModify = sg.group_key[0].slice(0, Number(type) - 1) + '1' + sg.group_key[0].slice(Number(type), -1) + qualityValue;
-                sg.group_key = Array(groupSizes[index]).fill(keyToModify);
+                // Update the error type
+                sg[type] = Array(groupSizes[index]).fill(1);
 
                 // Update the quality, comments and group id of the group
                 sg.quality_auto = Array(groupSizes[index]).fill(qualityValue);
@@ -1022,34 +1039,40 @@ export const dictToCSV = async (
     // Initialize the output dictionary
     const csvString: { [key: string]: string } = {};
 
-    // Add the temperature data
-    await createCSVString(files, csvString);
-
-    // Add the other parameters data
-    await createCSVString(filesOtherParam, csvString);
+    // Add the data
+    [files, filesOtherParam].forEach(async (f) => {
+        await createCSVString(f, csvString);
+    })
 
     return csvString;
 };
 
 /**
- * Converts a nested dictionary of grouped qualification file data into CSV strings.
+ * Converts grouped qualification file data into CSV strings using Danfo.js.
  *
- * @param {Object} files - A dictionary where each key corresponds to a depth or category, and each value is 
- *                         another dictionary mapping group IDs to `QualificationFileGroup` objects.
- *                         Each group represents a subset of a dataset grouped by unique characteristics.
- * 
- * @param {Object} csvString - A dictionary to store the resulting CSV string for each top-level key in `files`.
- *                             This object is modified in place.
+ * @param {{ [key: string]: { [key: number]: QualificationFileGroup } }} files -
+ *        A nested dictionary where each top-level key (typically a file name or depth label)
+ *        maps to an object whose keys are group identifiers and whose values are
+ *        `QualificationFileGroup` objects (i.e., rows of measured data).
  *
- * @returns {Promise<void>} A promise that resolves once all CSV strings have been generated.
+ * @param {{ [key: string]: string }} csvString -
+ *        An object that will be filled in-place with CSV strings for each top-level key in `files`.
+ *        The keys in this output will follow the format:
+ *        - `${key}-${param}` if the key doesn't already include a hyphen (`-`)
+ *        - `${key}` as-is if it already includes a hyphen.
  *
- * ### Workflow:
- * 1. **Iterate over entries** of the input `files` object.
- * 2. **Convert each group** (array of rows) into a Danfo.js DataFrame.
- * 3. **Concatenate all DataFrames** into a single unified DataFrame.
- * 4. **Drop unnecessary columns** such as "index", "group_key", and "group_id".
- * 5. **Convert the cleaned DataFrame to a CSV string** using semicolon (`;`) as a separator.
- * 6. **Store the resulting CSV string** in the `csvString` dictionary under the corresponding key.
+ * @returns {Promise<void>} A promise that resolves when all CSV strings are generated.
+ *
+ * @async
+ *
+ * ### Processing Steps:
+ * 1. Iterates over the outer dictionary (`files`) to process each group set individually.
+ * 2. Filters out any groups that contain no data (`DateTime_raw.length === 0`).
+ * 3. Converts each group to a `danfo.DataFrame`, then concatenates all into a single DataFrame.
+ * 4. Adds a derived column: `cd_qualif_acq_res_ana`, a copy of `quality_auto`.
+ * 5. Extracts the value of `cd_param_ana` from the first row to generate the output key (if needed).
+ * 6. Converts the final DataFrame to a CSV string with a semicolon (`;`) separator.
+ * 7. Stores the CSV string in the `csvString` object under the formatted key.
  */
 export const createCSVString = async (
     files: { [key: string]: { [key: number]: QualificationFileGroup } },
@@ -1065,24 +1088,29 @@ export const createCSVString = async (
 
         // Check if the array is not empty
         let tempCSVString = "";
+        let param = "";
         if (dfs.length !== 0) {
 
             // Concatenate all DataFrames into one
-            const concatenatedDf = dfd.concat({ dfList: dfs, axis: 0 });
-    
-            // Delete the group key and group id columns
-            (concatenatedDf as dfd.DataFrame).drop({ columns: ["group_key", "group_id"], inplace: true });
-    
+            const concatenatedDf = dfd.concat({ dfList: dfs, axis: 0 }) as dfd.DataFrame;
+
+            // Add the validated results column
+            concatenatedDf.addColumn("cd_qualif_acq_res_ana", concatenatedDf['quality_auto'], { inplace: true });
+
+            // Set the param
+            const paramValue = concatenatedDf.loc({ rows: [0], columns: ['cd_param_ana'] }).values as string[][];
+            param = paramValue[0][0];
+
             // Compute the csv string formatted dataframe
             const subCSVString = dfd.toCSV(concatenatedDf, { sep: ";" });
             tempCSVString = subCSVString ? subCSVString : "";
         };
 
         // Add the formatted string
-        if (Object.keys(csvString).includes(key)) {
-            csvString[key] += tempCSVString;
-        } else {
+        if (key.includes('-')) {
             csvString[key] = tempCSVString;
+        } else {
+            csvString[`${key}-${param}`] = tempCSVString;
         }
     };
 }

@@ -21,6 +21,7 @@ import Alert from '@mui/material/Alert';
 import { AnomalySelectModal } from "../ui/validation/anomalySelectModal";
 import { NewAnomalyModal } from "../ui/validation/newAnomalyModal";
 import { saveComputedFile } from "../lib/putDepositFiles";
+import { parameterDict } from "../lib/constants";
 
 /**
  * ValidationPage Component
@@ -67,6 +68,7 @@ export default function ValidationPage() {
     const [userDate, setUserDate] = useState<string | null>(null);
     const [files, setFiles] = useState<{ [key: string]: { [key: number]: QualificationFileGroup } }>({});
     const [filesOtherParam, setFilesOtherParam] = useState<{ [key: string]: { [key: number]: QualificationFileGroup } }>({});
+    const [fileNames, setFileNames] = useState<{ [key: string]: string }>({});
     const [data, setData] = useState<{ [key: string]: [number, number][] } | null>(null);
     const [anomalyChecked, setAnomalyChecked] = useState<{ [key: string]: boolean }>({});
     const [zoomIn, setZoomIn] = useState<{ [key: string]: boolean }>({});
@@ -85,15 +87,6 @@ export default function ValidationPage() {
     // State to track whether session data is loaded
     const [isSessionLoaded, setIsSessionLoaded] = useState<boolean>(false);
 
-    // Dictionary of anomalies
-    const dictAnomalies = useMemo(() => ({
-        '1000': 'Hors bornes',
-        '0100': 'Négative',
-        '0010': 'Répétition',
-        '0001': 'Variation brutale',
-        '000-1': 'Variation brutale'
-    }), []);
-
     // Quality options
     const qualityOptions = useMemo(() => [
         { value: '1', label: '1 - Correcte' },
@@ -106,7 +99,6 @@ export default function ValidationPage() {
         // Function to check the access
         async function checkAccess() {
             await redirectUser(router, pathname);
-            setLoadPage(false);
         }
         checkAccess();
 
@@ -146,13 +138,18 @@ export default function ValidationPage() {
 
                 // Get and set the files
                 const qualifiedFiles = await getQualifyContent(siteSelected, folderDate);
-                setFiles(qualifiedFiles[0]);
-                setFilesOtherParam(qualifiedFiles[1]);
+                setFiles(qualifiedFiles[0] as { [key: string]: { [key: number]: QualificationFileGroup } });
+                setFilesOtherParam(qualifiedFiles[1] as { [key: string]: { [key: number]: QualificationFileGroup } });
+                setFileNames(qualifiedFiles[2] as { [key: string]: string });
             };
 
             // Call the fetchData function to load data asynchronously
             fetchData();
         }
+
+        // End the page loading state
+        setLoadPage(false);
+
     }, [isSessionLoaded, site, userDate]);
 
     // Set the graph and tab data
@@ -181,7 +178,7 @@ export default function ValidationPage() {
                 // Add data to the dictionaries
                 Object.entries(files).map(([fileIndex, file]) => (
                     Object.entries(file).map(([key, value]) => {
-                        if (value.group_key[0] !== '00001') {
+                        if (value.quality_auto[0] !== '1') {
                             const compositeKey = `${fileIndex}-${key}`;
                             newAnomalyChecked[compositeKey] = false;
                             newEditingComments[compositeKey] = false;
@@ -256,7 +253,7 @@ export default function ValidationPage() {
                                             .map(([key, value]) => {
 
                                                 // Don't display the clean data
-                                                if (value.group_key[0] === '00001') return null;
+                                                if (value.quality_auto[0] === '1') return null;
 
                                                 // Convert the fileIndex to a number
                                                 const fileIndex = Number(fileIndexStr);
@@ -286,7 +283,12 @@ export default function ValidationPage() {
 
                                                         {/* Type of anomaly */}
                                                         <td className="border-b p-4">
-                                                            {dictAnomalies[String(value.group_key[0]).slice(0, -1) as keyof typeof dictAnomalies]}
+                                                            {["1", "-1"].includes(value.outlier[0]) ?
+                                                                "Hors bornes" : ["1", "-1"].includes(value.negative[0]) ?
+                                                                "Négative" : ["1", "-1"].includes(value.repetition[0]) ?
+                                                                "Répétition" : ["1", "-1"].includes(value.highRoc[0]) ?
+                                                                "Variation brutale" : ""
+                                                            }
                                                         </td>
 
                                                         {/* Quality of the data */}
@@ -418,11 +420,18 @@ export default function ValidationPage() {
     
                                             // Save the validated files into the right folder
                                             for (const [key, value] of Object.entries(csvStrings)) {
-                                                const depth = String(Math.round(Number(key) * 100)).padStart(5, '0');
+
+                                                // Retrieve the file metadata
+                                                const depth = key.split('-')[0];
+                                                const param = key.split('-')[1];
+                                                const fileName = fileNames[depth];
+                                                const fileParam = parameterDict[param];
                                                 const sessionSite = sessionStorage.getItem("site");
                                                 const site = sessionSite ? JSON.parse(sessionSite).value : "";
+
+                                                // Save the validated file
                                                 await saveComputedFile(
-                                                    `${site}_${depth}.txt`, 
+                                                    `${fileParam}_${fileName}`, 
                                                     value, 
                                                     site, 
                                                     sessionStorage.getItem("user_date") ?? "",
