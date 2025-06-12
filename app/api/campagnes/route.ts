@@ -7,7 +7,7 @@ import { getPool } from '@/app/lib/db';
  * 
  * @returns {NextResponse} - Returns a JSON response with the queried data or an error message.
  */
-export async function GET(req: Request): Promise<NextResponse> {
+export async function GET(): Promise<NextResponse> {
   try {
     // Get the appropriate database pool based on the 'db' parameter
     const pool = getPool("bd_thermie");

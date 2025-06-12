@@ -60,7 +60,7 @@ import { QualificationFileGroup } from '@/types/validation';
 export const getQualifyContent = async (
     siteName: string,
     userDate: string
-): Promise<Object[]> => {
+): Promise<object[]> => {
 
     // Retrieve the validated files
     const validatedFileNames = await getFiles(siteName, userDate, "validated");

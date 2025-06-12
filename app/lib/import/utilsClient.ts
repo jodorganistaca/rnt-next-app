@@ -60,14 +60,13 @@ export const validateFile = (
  * (`id`, `dateRaw`, `date`, and `value`).
  * 
  * @param {string} csvString - The CSV string to parse.
- * @param {string} dataType - The type of data of interest.
  * @returns {Array} - An array of objects where each object represents a row of data with the following properties:
  *                    `id`: The index of the row in the array.
  *                    `dateRaw`: The original date in the first column (parsed as a JavaScript Date object).
  *                    `date`: The date in the second column (parsed as a JavaScript Date object).
  *                    `value`: The value in the sixth column (parsed as a floating point number).
  */
-export const parseFileContent = (csvString: string, dataType: string) => {
+export const parseFileContent = (csvString: string) => {
   // Split the CSV string into rows based on line breaks.
   const rawRows = csvString.split('\n');
 
