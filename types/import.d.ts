@@ -146,30 +146,6 @@ export interface AddSensorModalProps {
 }
 
 /**
- * Props for the AddSiteModal.
- * 
- * @interface AddSiteModalProps
- * @property {Function} setIsModalSiteOpen - A function that sets the visibility of the modal. 
- * It takes a boolean value indicating whether the modal should be open (true) or closed (false).
- */
-export interface AddSiteModalProps {
-  setIsModalSiteOpen: (value: boolean) => void;
-}
-
-/**
- * Props for the AddStationModal.
- * 
- * @interface AddStationModalProps
- * @property {LatLngExpression} sitePosition - The latitude and longitude values of the selected site.
- * @property {Function} setIsModalStationOpen - A function that sets the visibility of the modal. 
- * It takes a boolean value indicating whether the modal should be open (true) or closed (false).
- */
-export interface AddStationModalProps {
-  sitePosition: LatLngExpression;
-  setIsModalStationOpen: (value: boolean) => void;
-}
-
-/**
  * Represents a mapping of error messages categorized by different types.
  * 
  * @interface ErrorTypeMap

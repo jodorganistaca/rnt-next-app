@@ -16,38 +16,32 @@ import ValidationInfo from '@/content/validation.mdx';
 import SyntheseInfo from '@/content/synthese.mdx';
 
 /**
- * `Header` component renders a navigation header with a button that opens a modal displaying 
- * MDX content based on the current pathname (slug). The modal allows users to view detailed
- * information on various topics, like "accueil", "station", etc.
+ * Header component used at the top of each page in the application.
  *
- * @file header.tsx
- * 
- * @description
- * - The component includes an icon button that triggers a modal.
- * - The modal content is dynamically loaded based on the current pathname (`slug`), 
- *   where each slug corresponds to a specific MDX file.
- * - The modal displays the MDX content related to the current page, such as `accueil.mdx`, 
- *   `station.mdx`, etc.
- * - The modal has buttons for accepting or declining the action, which simply closes the modal.
- * - The content to be displayed in the modal is mapped via a `mdxContentMap` object that maps 
- *   slugs to specific MDX components.
+ * Features:
+ * - Displays a dynamic title based on the current route pathname.
+ * - Contains two buttons: one for opening a modal with contextual MDX help content,
+ *   and one for opening a user information modal.
+ * - Conditionally enables or disables edit functionality depending on the route.
  *
+ * Behavior:
+ * - Extracts the last segment of the current pathname as a slug to determine the context.
+ * - Fetches and displays corresponding MDX help content when the info modal is opened.
+ * - Uses `mdxContentMap` to associate routes with specific MDX components.
+ *
+ * State:
+ * - `isModalInfoOpen`: Controls visibility of the info modal.
+ * - `isModalUserOpen`: Controls visibility of the user modal.
+ * - `isEditable`: Determines if the current page supports editing.
+ * - `ModalContent`: Stores the MDX component to render in the info modal.
+ *
+ * Dependencies:
+ * - Next.js `usePathname` hook for routing.
+ * - React icons `InformationCircleIcon` and `BiSolidUserCircle`.
+ * - Tailwind CSS for layout and styling.
+ *
+ * @returns {JSX.Element} Header bar component with dynamic title and modals.
  */
-
-// Define a type for the valid slugs (pathnames)
-type Slug = 'accueil' | 'station' | 'campagne' | 'import' | 'qualification' | 'validation' | 'synthese';
-
-// Map of slugs to their corresponding MDX content components
-const mdxContentMap: Record<Slug, React.ElementType> = {
-  accueil: AccueilInfo,
-  station: StationInfo,
-  campagne: CampagneInfo,
-  import: ImportInfo,
-  qualification: QualificationInfo,
-  validation: ValidationInfo,
-  synthese: SyntheseInfo
-};
-
 export default function Header() {
 
   // Get the current pathname
@@ -61,6 +55,20 @@ export default function Header() {
   // Store the MDX component to render
   const [ModalContent, setModalContent] = useState<React.ElementType | null>(null);
 
+  // Define a type for the valid slugs (pathnames)
+  type Slug = 'accueil' | 'station' | 'campagne' | 'import' | 'qualification' | 'validation' | 'synthese';
+
+  // Map of slugs to their corresponding MDX content components
+  const mdxContentMap: Record<Slug, React.ElementType> = {
+    accueil: AccueilInfo,
+    station: StationInfo,
+    campagne: CampagneInfo,
+    import: ImportInfo,
+    qualification: QualificationInfo,
+    validation: ValidationInfo,
+    synthese: SyntheseInfo
+  };
+
   useEffect(() => {
     // Get pathname (slug part)
     const slug = pathname.split('/').pop() as Slug;
@@ -68,7 +76,7 @@ export default function Header() {
     // Set isEditable conditionally based on pathname
     const nonEditablePaths: Slug[] = ['import', 'qualification', 'validation', 'synthese'];
     setIsEditable(!nonEditablePaths.includes(slug));
-    
+
     // When the modal opens, fetch the MDX content based on the pathname
     const fetchContent = () => {
       // Dynamically set the correct MDX component based on the slugs
@@ -127,7 +135,7 @@ export default function Header() {
       )}
 
       {/* User modal */}
-      {isModalUserOpen && <UserModal setIsModalUserOpen={setIsModalUserOpen} exitHidden={false} isEditable={isEditable}/>}
+      {isModalUserOpen && <UserModal setIsModalUserOpen={setIsModalUserOpen} exitHidden={false} isEditable={isEditable} />}
     </>
   );
 }

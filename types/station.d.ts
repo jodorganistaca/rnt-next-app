@@ -38,7 +38,7 @@ export interface SiteThermie {
  */
 export interface Station {
   cd_station: string;
-  lat_station: number; 
+  lat_station: number;
   long_station: number;
 }
 
@@ -50,8 +50,8 @@ export interface Station {
  * @property {string} max - The maximum or most recent date when data was recorded at the station.
  */
 export interface LastStationDate {
-    cd_station: string;
-    max: string;
+  cd_station: string;
+  max: string;
 }
 
 /**
@@ -67,13 +67,13 @@ export interface LastStationDate {
  * @property {Site[]} sites - An array of all available sites to display as markers on the map. Each site includes a unique code, name, and geographic location.
  */
 export interface MapComponentProps {
-    selectedStation: SelectOption | null;
-    latitude: number | null;
-    longitude: number | null;
-    mapLatitude: number;
-    mapLongitude: number;
-    popupContent: string;
-    sites: Site[];
+  selectedStation: SelectOption | null;
+  latitude: number | null;
+  longitude: number | null;
+  mapLatitude: number;
+  mapLongitude: number;
+  popupContent: string;
+  sites: Site[];
 }
 
 /**
@@ -86,4 +86,28 @@ export interface MapComponentProps {
 export interface MapComponentModalProps {
   mapLatitude: number | null;
   mapLongitude: number | null;
+}
+
+/**
+ * Props for the AddSiteModal.
+ * 
+ * @interface AddSiteModalProps
+ * @property {Function} setIsModalSiteOpen - A function that sets the visibility of the modal. 
+ * It takes a boolean value indicating whether the modal should be open (true) or closed (false).
+ */
+export interface AddSiteModalProps {
+  setIsModalSiteOpen: (value: boolean) => void;
+}
+
+/**
+ * Props for the AddStationModal.
+ * 
+ * @interface AddStationModalProps
+ * @property {LatLngExpression} sitePosition - The latitude and longitude values of the selected site.
+ * @property {Function} setIsModalStationOpen - A function that sets the visibility of the modal. 
+ * It takes a boolean value indicating whether the modal should be open (true) or closed (false).
+ */
+export interface AddStationModalProps {
+  sitePosition: LatLngExpression;
+  setIsModalStationOpen: (value: boolean) => void;
 }

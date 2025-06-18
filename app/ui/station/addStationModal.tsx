@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
 const Select = dynamic(() => import('react-select'), { ssr: false });
-import { AddStationModalProps } from "@/types/import";
+import { AddStationModalProps } from "@/types/station";
 import { customSelectStyles } from '../customStyles';
 import { sendEmail } from "@/app/lib/mail";
 const MapComponentModal = dynamic(() => import('@/app/ui/mapComponentModal'), { ssr: false });
@@ -55,7 +55,7 @@ export const AddStationModal: React.FC<AddStationModalProps> = ({ sitePosition, 
             Bonjour,
 
             <p>
-                Je souhaiterais ajouter un capteur à la base de données afin de pouvoir déposer mes données.<br>
+                Je souhaiterais ajouter une station à la base de données afin de pouvoir déposer mes données.<br>
                 Voici les informations associées : 
             </p>
 

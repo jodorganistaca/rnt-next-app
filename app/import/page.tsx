@@ -514,7 +514,8 @@ export default function ImportPage() {
                             </td>
                             : <td className="border-b p-4">{item.detectedErrors}</td>
                           }
-
+                          
+                          {/* Edition icon */}
                           <td className="border-b p-4 text-center">
                             {editingIndex === index ? (
                               <button
@@ -532,7 +533,8 @@ export default function ImportPage() {
                               </button>
                             )}
                           </td>
-
+                          
+                          {/* Deletion icon */}
                           <td className="border-b p-4 text-center">
                             <button
                               className="text-black hover:text-red-700"

@@ -1,6 +1,6 @@
 // Imports
 import React, { useState } from "react";
-import { AddSiteModalProps } from "@/types/import";
+import { AddSiteModalProps } from "@/types/station";
 import { sendEmail } from "@/app/lib/mail";
 import dynamic from 'next/dynamic';
 const MapComponentModal = dynamic(() => import('@/app/ui/mapComponentModal'), { ssr: false });
@@ -58,7 +58,7 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({ setIsModalSiteOpen }
             Bonjour,
 
             <p>
-                Je souhaiterais ajouter un capteur à la base de données afin de pouvoir déposer mes données.<br>
+                Je souhaiterais ajouter un site à la base de données afin de pouvoir déposer mes données.<br>
                 Voici les informations associées : 
             </p>
 

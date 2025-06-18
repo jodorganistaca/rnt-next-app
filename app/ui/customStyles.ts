@@ -1,7 +1,19 @@
+// Imports
 import { SelectOption } from "@/types/globals";
 import { GroupBase, OptionProps, StylesConfig } from "react-select";
 
-// Custom colors for the dropdowns
+/**
+ * Custom styles configuration for a React Select dropdown.
+ *
+ * This object defines the visual styling of each option in the dropdown.
+ * It modifies background color, font color, and font weight based on the
+ * selection or focus state of each option.
+ *
+ * Special styling is applied to options with an empty string (`''`) as their value,
+ * making them appear italic and greyed out to visually indicate they are placeholders or special entries.
+ *
+ * @type {StylesConfig<unknown, boolean, GroupBase<unknown>>}
+ */
 export const customSelectStyles: StylesConfig<unknown, boolean, GroupBase<unknown>> = {
   option: (provided, state: OptionProps<unknown, boolean, GroupBase<unknown>>) => {
     // Cast state.data to SelectOption to access its properties

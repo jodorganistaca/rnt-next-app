@@ -48,11 +48,11 @@ export async function GET(req: Request): Promise<NextResponse> {
       return NextResponse.json(result.rows, { status: 200 });
     } else {
       console.error('Aucune donnée trouvée');
-      return NextResponse.json({ error: 'Aucune station trouvée' }, { status: 404 });
+      return NextResponse.json({ error: 'Aucun interlocuteur trouvée' }, { status: 404 });
     }
 
   } catch (error) {
-    console.error('Erreur lors de la récupération des stations:', error);
+    console.error('Erreur lors de la récupération des interlocuteurs:', error);
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
   }
 }

@@ -14,8 +14,8 @@ import ReactDOMServer from 'react-dom/server';
  *
  * @component
  * @param {MapComponentModalProps} props - Component props.
- * @param {number | null} props.mapLatitude - The latitude to center the map and place the marker. If null, no marker is shown.
- * @param {number | null} props.mapLongitude - The longitude to center the map and place the marker. If null, no marker is shown.
+ * @param {number | null} props.mapLatitude - The latitude to center the map and place the marker.
+ * @param {number | null} props.mapLongitude - The longitude to center the map and place the marker.
  * @returns {JSX.Element} A Leaflet map with optional marker and automatic zoom and centering behavior.
  */
 const MapComponentModal: React.FC<MapComponentModalProps> = ({ mapLatitude, mapLongitude }: MapComponentModalProps) => {

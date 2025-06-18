@@ -2,8 +2,8 @@
  * Represents a interlocutor of data with its name and code.
  * 
  * @interface Interlocutor
- * @property {string} nom_int - The name identifying the interlocutor.
- * @property {string} cd_int - The code identifying the interlocutor.
+ * @property {string} nom_inc - The name identifying the interlocutor.
+ * @property {string} cd_inc - The code identifying the interlocutor.
  */
 export interface Interlocutor {
     nom_inc: string;
