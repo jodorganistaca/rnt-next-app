@@ -26,7 +26,7 @@ export const ViewFileContentModal: React.FC<ViewFileContentModalProps> = ({ setI
 
   // Parse the file content
   const decodedContent = decodeBase64ToUTF8(fileContent);
-  const csvData = parseFileContent(decodedContent, dataType);
+  const csvData = parseFileContent(decodedContent);
 
   // Correspondances of the parameters names and codes
   const parameterDict: Record<string, string> = {

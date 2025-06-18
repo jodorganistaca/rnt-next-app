@@ -142,13 +142,13 @@ export default function CampagnePage() {
   useEffect(() => {
     // Filter producers by the search term entered by the user
     const filteredProducers = producers.filter((producer) =>
-      producer.nom_int.toLowerCase().includes(searchTerm.toLowerCase())
+      producer.nom_inc.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
     // Map filtered producers to options suitable for the Select component
     setAvailableProducers(filteredProducers.map(producer => ({
-      value: producer.cd_int,
-      label: `${producer.nom_int} (${producer.cd_int})`
+      value: producer.cd_inc,
+      label: `${producer.nom_inc} (${producer.cd_inc})`
     })));
   }, [searchTerm, producers]);
 
@@ -344,7 +344,7 @@ export default function CampagnePage() {
 
                 {/* Interlocutor */}
                 <div>
-                  <label htmlFor="select_interlocutor" className="block text-gray-700 font-medium">Interlocuteur <span className="text-red-500">*</span></label>
+                  <label htmlFor="select_interlocutor" className="block text-gray-700 font-medium">Gestionnaire <span className="text-red-500">*</span></label>
                   <Select
                     id="select_interlocutor"
                     className="mt-1 block w-full"
@@ -404,8 +404,8 @@ export default function CampagnePage() {
                     onInputChange={(value) => setSearchTerm(value)}
                     options={availableProducers.length === 0 ?
                       producers.map(producer => ({
-                        value: producer.cd_int,
-                        label: `${producer.nom_int} (${producer.cd_int})`
+                        value: producer.cd_inc,
+                        label: `${producer.nom_inc} (${producer.cd_inc})`
                       })).slice(0, numberProducers) :
                       availableProducers.slice(0, numberProducers)
                     }

@@ -2,13 +2,15 @@
 
 // Imports
 import '@/app/ui/globals.css';
-import { useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { roboto } from '@/app/ui/fonts';
 import Stepper from './ui/stepper';
 import Pagination from './ui/pagination';
 import Header from './ui/header';
 import { createContext, useContext } from 'react';
 import { LayoutContextType } from '@/types/globals';
+import { CircularProgress } from '@mui/material';
 
 // Default value for the context (fallback value)
 const defaultLayoutContext: LayoutContextType = {
@@ -36,11 +38,18 @@ export default function RootLayout({
 
   // Check the state of the fields of the current page
   const [isPageValid, setIsPageValid] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const pathname = usePathname();
 
   // Function to modify the validation state of the page
   const setPageValid = (isValid: boolean) => {
     setIsPageValid(isValid);
   };
+
+  // Stop the loader when the page has changed 
+  useEffect(() => {
+    setLoading(false);
+  }, [pathname]);
 
   return (
     <LayoutContext.Provider value={{ setPageValid }}>
@@ -65,13 +74,18 @@ export default function RootLayout({
 
             {/* Main content area */}
             <div className="flex-1 p-8 bg-white rounded-lg shadow-lg">
-              <Header />
-              {children}
+              {loading ? 
+                <div className="flex justify-center mt-6"><CircularProgress color="inherit" /></div> : 
+                <div>
+                  <Header />
+                  {children}
+                </div>
+              }
             </div>
 
             {/*Pagination */}
             <div className="flex justify-center align-center w-full p-4 text-white text-center">
-              <Pagination totalPages={7} isPageValid={isPageValid} />
+              <Pagination totalPages={7} isPageValid={isPageValid} setLoading={setLoading} />
             </div>
 
             {/* Copyright */}

@@ -21,8 +21,8 @@ export const validateFile = (
   importedItems: ImportTableRow[]
 ) => {
   return new Promise<void>((resolve, reject) => {
-    // Check that the file has a .txt or .csv extension
-    if (!name.endsWith(".txt") && !name.endsWith(".csv")) {
+    // Check for valid file extensions (.txt or .csv), case-insensitive
+    if (!/\.(txt|csv)$/i.test(name)) {
       reject("type");
       return;
     }
@@ -33,8 +33,9 @@ export const validateFile = (
       return;
     }
 
-    // Ensure the file name matches the required format: "string_number.txt" or "string_number_(anything).txt"
-    if (!/^[A-Za-z]+\d+_\d+(_[A-Za-z0-9_]+)?\.(txt|csv)$/.test(name)) {
+    // string_number[optional f|v|u][_anything].txt/csv (case-insensitive)
+    const pattern = /^[A-Za-z]+\d+_\d+(f|v|u)?(_[A-Za-z0-9_]+)?\.(txt|csv)$/i;
+    if (!pattern.test(name)) {
       reject("format");
       return;
     }
@@ -59,25 +60,21 @@ export const validateFile = (
  * (`id`, `dateRaw`, `date`, and `value`).
  * 
  * @param {string} csvString - The CSV string to parse.
- * @param {string} dataType - The type of data of interest.
  * @returns {Array} - An array of objects where each object represents a row of data with the following properties:
  *                    `id`: The index of the row in the array.
  *                    `dateRaw`: The original date in the first column (parsed as a JavaScript Date object).
  *                    `date`: The date in the second column (parsed as a JavaScript Date object).
  *                    `value`: The value in the sixth column (parsed as a floating point number).
  */
-export const parseFileContent = (csvString: string, dataType: string) => {
+export const parseFileContent = (csvString: string) => {
   // Split the CSV string into rows based on line breaks.
   const rawRows = csvString.split('\n');
 
   // Remove the header row and split each remaining row by the ';' delimiter to get columns.
   const rows = rawRows.slice(1).map(row => row.split(';'));
 
-  // Filter the rows with the specified parameter
-  const filteredRows = rows.filter(row => row[4] === dataType);
-
   // Map over each row to create an object with the desired fields (id, dateRaw, date, and value).
-  return filteredRows.map((row, index) => ({
+  return rows.map((row, index) => ({
     id: index,
     dateRaw: new Date(row[0]),
     date: new Date(row[1]),
@@ -293,6 +290,7 @@ export const importAPI = async (
 
     // Iterate over each parameter
     result.param.forEach((p) => {
+      const paramFile = result.files_by_param[`param_${p}`];
       parsedData.push(
         {
           fileName: result.input_filename[0],
@@ -319,7 +317,7 @@ export const importAPI = async (
           testDeviation: false,
           sensorModel,
           detectedErrors: result.df_date_errors.length > 0 ? "Oui" : "Non",
-          fileContent: result.content_formatted[0],
+          fileContent: paramFile?.content[0] || result.content_formatted[0],
           fileErrors: result.df_date_errors || [],
         }
       )

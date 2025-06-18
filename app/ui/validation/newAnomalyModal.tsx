@@ -54,10 +54,10 @@ export const NewAnomalyModal: React.FC<NewAnomalyModalProps> = ({ files, setIsNe
 
     // Set the type options
     const typeOptions: SelectOption[] = useMemo(() => [
-        { value: '1', label: 'Hors bornes' },
-        { value: '2', label: 'Négative' },
-        { value: '3', label: 'Répétition' },
-        { value: '4', label: 'Variation brutale' }
+        { value: 'outlier', label: 'Hors bornes' },
+        { value: 'negative', label: 'Négative' },
+        { value: 'repetition', label: 'Répétition' },
+        { value: 'highRoc', label: 'Variation brutale' }
     ], []);
 
     // Set the depth(s) option(s)

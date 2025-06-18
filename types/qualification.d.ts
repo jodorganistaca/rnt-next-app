@@ -3,14 +3,10 @@
  * Represents the response structure for a qualified temperature file.
  *
  * @interface QualifiedTemperatureFileResponse
- * @property {string[]} df_anomalies - A list of anomalies detected during the qualification process.
- * @property {string} correct_pc - The percentage of correct values after the qualification process.
  * @property {string[]} content_qualified - The base64 encoded content of the qualified file(s).
  * @property {string[]} [error] - An optional array of error messages if any issues occurred during processing.
  */
-interface QualifiedTemperatureFileResponse{
-    df_anomalies: string[];
-    correct_pc: string;
+interface QualifiedTemperatureFileResponse {
     content_qualified: string[];
     error?: string[];
 }
@@ -25,18 +21,17 @@ interface QualifiedTemperatureFileResponse{
  * @property {number} depth_m - The depth in meters.
  * @property {number} cd_param_ana - The parameter code.
  * @property {number} res_ana - The value of the parameter.
- * @property {number} cd_unit_ana - The unit code of the parameter.
- * @property {number} cd_mat_ana - The material code.
+ * @property {string} cd_unit_ana - The unit code of the parameter.
+ * @property {string} cd_mat_ana - The material code.
  * @property {number} outlier - Whether the data point is an outlier (0 or 1).
  * @property {number} negative - Whether the data point is negative (0 or 1).
  * @property {number} repetition - Whether the data point is a repetition (0 or 1).
  * @property {number} highRoc - The rate of change, indicating fast changes.
- * @property {number} quality_auto - Automatic quality score of the data.
- * @property {number} correct_pc - The percentage of correct data.
+ * @property {string} quality_auto - Automatic quality score of the data.
  * @property {string} day_UTC - The day in UTC format.
  * @property {string} site_max_depth - The maximum depth of the site.
  * @property {string} comment_ana - Comments regarding the analysis.
- * @property {number} cd_qualif_acq_res_ana - Quality control flag for the acquired results.
+ * @property {string} cd_stat_res_ana - Status of the analysis result.
  */
 interface QualificationData {
     DateTime_raw: string;
@@ -52,11 +47,10 @@ interface QualificationData {
     repetition: number;
     highRoc: number;
     quality_auto: string;
-    correct_pc: number;
     day_UTC: string;
     site_max_depth: number;
     comment_ana: string;
-    cd_qualif_acq_res_ana: number;
+    cd_stat_res_ana: string;
 }
 
 /**
@@ -101,5 +95,4 @@ interface HighchartsTimelineProps {
     roc_colour?: string;
     repetition_colour?: string;
     height: number;
-  }
-  
+}

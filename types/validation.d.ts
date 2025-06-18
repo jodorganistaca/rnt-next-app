@@ -42,13 +42,11 @@ export interface PlotComponentProps {
  * @property {string[]} repetition - Flags indicating repeated values (0 or 1).
  * @property {string[]} highRoc - Flags indicating high rate-of-change anomalies (0 or 1).
  * @property {string[]} quality_auto - Automatically determined quality flags (1, 2 or 3).
- * @property {string[]} correct_pc - Correction percentages applied (as strings).
  * @property {string[]} day_UTC - Day of the measurement in UTC.
  * @property {string[]} site_max_depth - Maximum depth per site (as strings).
  * @property {string[]} comment_ana - Comments related to the analysis.
- * @property {string[]} cd_qualif_acq_res_ana - Qualification acquisition codes for results.
+ * @property {string[]} cd_stat_res_ana - Status of the analysis result.
  * @property {number[]} group_id - Numeric ID used to group records.
- * @property {string[]} group_key - Unique string key for the group.
  * @property {string[]} [key] - Allows for additional arbitrary string array fields.
  */
 interface QualificationFileGroup {
@@ -65,13 +63,11 @@ interface QualificationFileGroup {
     repetition: string[];
     highRoc: string[];
     quality_auto: string[];
-    correct_pc: string[];
     day_UTC: string[];
     site_max_depth: string[];
     comment_ana: string[];
-    cd_qualif_acq_res_ana: string[];
+    cd_stat_res_ana: string[];
     group_id: number[];
-    group_key: string[];
     [key: string]: string[];
 }
 
