@@ -4,6 +4,8 @@ import { ParamCode } from '@/types/globals';
 import { ImportTableRow, ReadTemperatureFileResponse, ErrorTypeMap } from '@/types/import';
 import { Bounce, toast } from 'react-toastify';
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
 /**
  * Validates a file based on specific criteria.
  * 
@@ -192,7 +194,7 @@ export const showToast = (
 const fetchSensorModelFromSerial = async (serialNumber: string): Promise<string> => {
   try {
     // Send a POST request to the backend API with the sensor serial number
-    const response = await fetch('/api/import', {
+    const response = await fetch(`${basePath}/api/import`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

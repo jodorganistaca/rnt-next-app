@@ -3,6 +3,8 @@ import JSZip from 'jszip';
 import { createFileFromPath, getFiles, saveComputedFile, saveMetadataWithoutFileContent } from '../putDepositFiles';
 import { computeReport } from './getReport';
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
 /**
  * Downloads all `.txt` files as a zip file.
  * 
@@ -70,7 +72,7 @@ export const handleGeneratePdf = async (sessionData: { [key: string]: string }) 
     const markdown = await computeReport(sessionData);
 
     // POST the markdown report to the PDF rendering API
-    const response = await fetch('/api/synthese', {
+    const response = await fetch(`${basePath}/api/synthese`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
