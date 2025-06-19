@@ -3,6 +3,7 @@ import JSZip from 'jszip';
 import { createFileFromPath, getFiles, saveComputedFile, saveMetadataWithoutFileContent } from '../putDepositFiles';
 import { computeReport } from './getReport';
 
+// Base URL for API calls, from env or defaults to empty string.
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 /**

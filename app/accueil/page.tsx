@@ -9,6 +9,7 @@ import WelcomePage2 from '@/content/welcomePage2.mdx'
 import { useLayout } from '../layout';
 import { useEffect } from 'react';
 
+// Base URL for API calls, from env or defaults to empty string.
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 /**

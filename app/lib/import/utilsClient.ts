@@ -4,6 +4,7 @@ import { ParamCode } from '@/types/globals';
 import { ImportTableRow, ReadTemperatureFileResponse, ErrorTypeMap } from '@/types/import';
 import { Bounce, toast } from 'react-toastify';
 
+// Base URL for API calls, from env or defaults to empty string.
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 /**

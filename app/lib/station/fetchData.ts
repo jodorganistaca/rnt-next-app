@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { Site, SiteThermie, Station, LastStationDate } from '@/types/station';
 
+// Base URL for API calls, from env or defaults to empty string.
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 /**
