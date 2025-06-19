@@ -2,6 +2,9 @@
 import { useState, useEffect } from 'react';
 import { Sensor, Unit, Method } from '@/types/import';
 
+// Base URL for API calls, from env or defaults to empty string.
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
 /**
  * Custom hook for fetching data from the API related to sensors.
  * 
@@ -33,17 +36,17 @@ const useFetchData = () => {
         const fetchAPIs = async () => {
         try {
             // Fetching sensors data
-            const sensorsResponse = await fetch('/api/import?type=sensor');
+            const sensorsResponse = await fetch(`${basePath}/api/import?type=sensor`);
             const sensorsData: Sensor[] = await sensorsResponse.json();
             setSensors(sensorsData);
 
             // Fetching units data
-            const unitsResponse = await fetch('/api/import?type=unit');
+            const unitsResponse = await fetch(`${basePath}/api/import?type=unit`);
             const unitsData: Unit[] = await unitsResponse.json();
             setUnits(unitsData);
 
             // Fetching methods data
-            const methodsResponse = await fetch('/api/import?type=method');
+            const methodsResponse = await fetch(`${basePath}/api/import?type=method`);
             const methodsData: Method[] = await methodsResponse.json();
             setMethods(methodsData);
 

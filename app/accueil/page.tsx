@@ -9,6 +9,9 @@ import WelcomePage2 from '@/content/welcomePage2.mdx'
 import { useLayout } from '../layout';
 import { useEffect } from 'react';
 
+// Base URL for API calls, from env or defaults to empty string.
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
 /**
  * @file AccueilPage.tsx
  * @description 
@@ -74,14 +77,14 @@ export default function AccueilPage() {
         {/* Right - Enterprise Logos */}
         <div className="flex flex-wrap sm:space-x-6 justify-center sm:justify-end items-center">
           <Image
-            src="/logo_LAQ_texte.png"
+            src={`${basePath}/logo_LAQ_texte.png`}
             alt="Logo LAQ"
             width={150}
             height={150}
             className="mb-4 sm:mb-0"
           />
           <Image
-            src="/ecla.png"
+            src={`${basePath}/logo_LAQ_texte.png`}
             alt="ECLA"
             height={60}
             width={Math.round((985 / 1024) * 60)} // Auto width based on aspect ratio
@@ -90,7 +93,7 @@ export default function AccueilPage() {
             className="mb-4 sm:mb-0"
           />
           <Image
-            src="/ofb.png"
+            src={`${basePath}/ofb.png`}
             alt="OFB"
             height={60}
             width={Math.round((800 / 600) * 60)}
@@ -99,7 +102,7 @@ export default function AccueilPage() {
             className="mb-4 sm:mb-0"
           />
           <Image
-            src="/inrae.png"
+            src={`${basePath}/inrae.png`}
             alt="INRAE"
             height={60}
             width={Math.round((2560 / 677) * 60)}
@@ -108,7 +111,7 @@ export default function AccueilPage() {
             className="mb-4 sm:mb-0"
           />
           <Image
-            src="/usmb.png"
+            src={`${basePath}/usmb.png`}
             alt="USMB"
             height={60}
             width={Math.round((800 / 296) * 60)}

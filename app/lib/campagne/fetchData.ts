@@ -2,6 +2,9 @@
 import { useState, useEffect } from 'react';
 import { Interlocutor } from '@/types/campagne';
 
+// Base URL for API calls, from env or defaults to empty string.
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
 /**
  * Custom hook for fetching data from the API related to interlocutors and producers.
  * 
@@ -30,7 +33,7 @@ const useFetchData = () => {
     const fetchAPIs = async () => {
       try {
         // Fetching interlocutors data
-        const interlocutorsResponse = await fetch('/api/campagnes');
+        const interlocutorsResponse = await fetch(`${basePath}/api/campagnes`);
         const interlocutorsData: Interlocutor[] = await interlocutorsResponse.json();
         setInterlocutors(interlocutorsData);
         setProducers(interlocutorsData);

@@ -2,6 +2,9 @@
 import { useState, useEffect } from 'react';
 import { Site, SiteThermie, Station, LastStationDate } from '@/types/station';
 
+// Base URL for API calls, from env or defaults to empty string.
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
 /**
  * Custom hook for fetching data from APIs related to sites, stations, and dates.
  * 
@@ -33,14 +36,14 @@ const useFetchData = () => {
     const fetchAPIs = async () => {
       try {
         // Fetching site data from plando
-        const sitesResponse = await fetch('/api/stations');
+        const sitesResponse = await fetch(`${basePath}/api/stations`);
         if (!sitesResponse.ok) {
           throw `${sitesResponse.statusText}`;
         }
         const sitesData: Site[] = await sitesResponse.json();
         
         // Fetching site data from thermie
-        const sitesThermieResponse = await fetch('/api/stations?db=thermie&type=site');
+        const sitesThermieResponse = await fetch(`${basePath}/api/stations?db=thermie&type=site`);
         if (!sitesThermieResponse.ok) {
           throw `${sitesThermieResponse.statusText}`;
         }
@@ -74,7 +77,7 @@ const useFetchData = () => {
         setSites(sitesData);
 
         // Fetching station data
-        const stationsResponse = await fetch('/api/stations?db=thermie&type=station');
+        const stationsResponse = await fetch(`${basePath}/api/stations?db=thermie&type=station`);
         if (!stationsResponse.ok) {
           throw `${stationsResponse.statusText}`;
         }
@@ -82,7 +85,7 @@ const useFetchData = () => {
         setStations(stationsData);
 
         // Fetching last station date data
-        const datesResponse = await fetch('/api/stations?db=thermie&type=lastDate');
+        const datesResponse = await fetch(`${basePath}/api/stations?db=thermie&type=lastDate`);
         if (!datesResponse.ok) {
           throw `${datesResponse.statusText}`;
         }

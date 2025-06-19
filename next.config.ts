@@ -26,6 +26,7 @@ const withMDX = require('@next/mdx')({
 });
 
 const nextConfig: NextConfig = {
+  basePath: '/laq/thermie',
   output: "standalone",
   // Configure `pageExtensions` to include markdown and MDX files
   pageExtensions: ['js', 'jsx', 'md', 'mdx', 'ts', 'tsx'],
@@ -46,7 +47,7 @@ const nextConfig: NextConfig = {
       {
         source: '/',
         destination: '/accueil',
-        permanent: true, // permanent redirect (301)
+        permanent: true,
       },
     ];
   },
