@@ -1,0 +1,101 @@
+import Image from 'next/image';
+
+
+Nous vous conseillons d'ouvrir cette page dans une fenêtre séparée. Cliquez [ici](www/tab1_welcomePage.html) *(lien à mettre à jour !)*.
+<br/>
+#### 1.  <u>Définition de la <span style={{ color: "#7030A0" }}>station</span> </u>  
+
+<Image
+  src="/laq/thermie/illustration_lexique_sta.png"
+  alt="Illustration Lexique Station"
+  width={200}
+  height={150}
+  className="float-right"
+/>
+
+Dans la base de données, chaque capteur est associé à une station. Les **stations** sont reliées à une **entité hydrographique** (ex: un lac).
+
+<br/>
+#### 2. <u>Définition de la campagne de mesure </u>  
+
+Les données sont traitées par campagne de mesure. Une campagne de mesure correspond à la période entre la pose du(des) capteur(s) et leur(s) relève.  
+Pour chaque campagne, l'application vous demandra de spécifier :   
+
+Vous devez spécifier :
+- **Organisme responsable** : Ex: Parc national des Écrins.
+- **Producteur des données** : Ex: OFB.
+- **Gestionnaire des données** : Ex: pôle ECLA (OFB/INRAE/USMB).
+
+Ainsi, l'OFB peut être propriétaire du matériel de suivi d'un lac, confie le terrain au Parc national des Ecrins, et la gestion des données au pôle ECLA (OFB/INRAE/USMB).
+
+<br/>
+#### 3. <u>Noms des fichiers </u>
+
+Un fichier par capteur doit être fourni à l'application. Les formats de fichiers autorisés sont : `.txt` et `.csv`   
+
+Les noms des fichiers à qualifier doivent suivre la convention suivante et commencer par :  
+**<span style={{ color: "#117F48" }}>nom-de-la-station</span>_<span style={{ color: "#84D6B4" }}>emplacement-capteur</span>_<span style={{ color: "#C4077B" }}>SN.000000</span>**
+
+* **<span style={{ color: "#117F48" }}>nom-de-la-station</span>** :  
+  Il est recommandé de <a href="mailto:thermie-pe-aix@inrae.fr">nous contacter</a> si votre station n'existe pas encore dans la base de données. Cela permettra de créer un nom de station homogène par rapport aux autres (ou d'utiliser un nom en lien avec l'entité hydrographique de votre station).  
+  Exemple : `GDL44-03` fait référence à la station 3 du plan d'eau de Grand Lieu (`GDL44`).
+
+* **<span style={{ color: "#84D6B4" }}>emplacement-capteur</span>** *(optionnel)* :  
+  Typiquement, il s'agira d'une profondeur ou d'une côte.  
+  Si c'est une profondeur, elle doit être renseignée en centimètres sur **5 caractères**.  
+  Exemples :
+  - Un capteur à **1.25 m** → `00125`
+  - Un capteur à **110 m** → `11000`
+
+* **<span style={{ color: "#C4077B" }}>SN.000000</span>** *(optionnel)* :  
+  Numéro de série du capteur (important pour le suivi).  
+  Si manquant, un **UUID** peut être demandé.
+
+<br/>
+
+#### 📊 <u>Tableau des fichiers </u>
+
+
+<div style={{padding: '20px' }}>
+  <table>
+    <thead>
+      <tr>
+        <th style={{ border: '1px solid #ddd', padding: '8px' }}>Nom de fichier</th>
+        <th style={{ border: '1px solid #ddd', padding: '8px' }}>Entité hydrographique</th>
+        <th style={{ border: '1px solid #ddd', padding: '8px' }}>Station</th>
+        <th style={{ border: '1px solid #ddd', padding: '8px' }}>Emplacement du capteur</th>
+        <th style={{ border: '1px solid #ddd', padding: '8px' }}>Caractéristique de l'emplacement</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td style={{ border: '1px solid #ddd', padding: '8px' }}>BIM13_00050.txt</td>
+        <td style={{ border: '1px solid #ddd', padding: '8px' }}>BIM13</td>
+        <td style={{ border: '1px solid #ddd', padding: '8px' }}>BIM13</td>
+        <td style={{ border: '1px solid #ddd', padding: '8px' }}>0.5 m</td>
+        <td style={{ border: '1px solid #ddd', padding: '8px' }}>profondeur</td>
+      </tr>
+      <tr>
+        <td style={{ border: '1px solid #ddd', padding: '8px' }}>GDL44-03_00030.txt</td>
+        <td style={{ border: '1px solid #ddd', padding: '8px' }}>GDL44</td>
+        <td style={{ border: '1px solid #ddd', padding: '8px' }}>GDL44-03</td>
+        <td style={{ border: '1px solid #ddd', padding: '8px' }}>0.3 m</td>
+        <td style={{ border: '1px solid #ddd', padding: '8px' }}>profondeur</td>
+      </tr>
+      <tr>
+        <td style={{ border: '1px solid #ddd', padding: '8px' }}>GDL44-11_00030f.txt</td>
+        <td style={{ border: '1px solid #ddd', padding: '8px' }}>GDL44</td>
+        <td style={{ border: '1px solid #ddd', padding: '8px' }}>GDL44-11</td>
+        <td style={{ border: '1px solid #ddd', padding: '8px' }}>0.3 m</td>
+        <td style={{ border: '1px solid #ddd', padding: '8px' }}>côte</td>
+      </tr>
+      <tr>
+        <td style={{ border: '1px solid #ddd', padding: '8px' }}>GDL44-11_aff.txt</td>
+        <td style={{ border: '1px solid #ddd', padding: '8px' }}>GDL44</td>
+        <td style={{ border: '1px solid #ddd', padding: '8px' }}>GDL44-11</td>
+        <td style={{ border: '1px solid #ddd', padding: '8px' }}>affluent</td>
+        <td style={{ border: '1px solid #ddd', padding: '8px' }}>NA</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
