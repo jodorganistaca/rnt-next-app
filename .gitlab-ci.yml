@@ -6,10 +6,10 @@ deploy_to_server:
   only:
     - main
   variables:
-    DEPLOY_PATH: "/opt/COCTEL"
-    project_name: "template"
+    DEPLOY_PATH: "/opt/LAQ/RNT"
+    project_name: "next-app"
     container_name: "laq-nextjs-container"
-    image_name: "laq-nextjs"
+    image_name: "laq-rnt-nextjs"
     run_args: "-p 3000:3000 -v /opt/COCTEL/template/temp:/app/temp -e DEPOSIT_DIR=/app/temp"
   before_script:
     - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
