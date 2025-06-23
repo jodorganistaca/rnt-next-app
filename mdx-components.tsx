@@ -8,9 +8,6 @@ export const oswald = Oswald({ subsets: ['latin'] });
 // For the paragraphs
 export const roboto = Roboto({ subsets: ['latin'], weight: ['400', '700'] });
 
-// Base URL for API calls, from env or defaults to empty string.
-// const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
-
 /**
  * `useMDXComponents` is a custom hook that accepts an object of MDX components and returns it.
  * This function is typically used to customize or extend the default MDX components 
