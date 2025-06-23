@@ -9,7 +9,7 @@ export const oswald = Oswald({ subsets: ['latin'] });
 export const roboto = Roboto({ subsets: ['latin'], weight: ['400', '700'] });
 
 // Base URL for API calls, from env or defaults to empty string.
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
+// const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 /**
  * `useMDXComponents` is a custom hook that accepts an object of MDX components and returns it.
@@ -80,7 +80,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
         sizes="100vw"
         style={{ width: '100%', height: 'auto' }}
         {...(props as ImageProps)}
-        src={`${basePath}${props.src}`}
+        src={`${props.src}`}
       />
     ),
     ...components, // Spread the rest of the components
