@@ -1,5 +1,14 @@
 stages:
+  - test
   - deploy
+
+test_runner:
+  stage: test
+  script:
+    - echo "GitLab Runner is working!"
+    - hostname
+    - whoami
+    - date
 
 deploy_to_server:
   stage: deploy
