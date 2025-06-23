@@ -1,16 +1,25 @@
 stages:
+  - test
   - deploy
+
+test_runner:
+  stage: test
+  script:
+    - echo " GitLab Runner is working!"
+    - hostname
+    - whoami
+    - date
 
 deploy_to_server:
   stage: deploy
   only:
     - main
   variables:
-    DEPLOY_PATH: "/opt/COCTEL"
-    project_name: "template"
+    DEPLOY_PATH: "/opt/LAQ/RNT"
+    project_name: "next-app"
     container_name: "laq-nextjs-container"
-    image_name: "laq-nextjs"
-    run_args: "-p 3000:3000 -v /opt/COCTEL/template/temp:/app/temp -e DEPOSIT_DIR=/app/temp"
+    image_name: "laq-rnt-nextjs"
+    run_args: "-p 3000:3000 -v /opt/LAQ/RNT/next-app/temp:/app/temp -e DEPOSIT_DIR=/app/temp"
   before_script:
     - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
     - eval $(ssh-agent -s)
