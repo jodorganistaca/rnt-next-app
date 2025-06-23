@@ -5,7 +5,7 @@ stages:
 test_runner:
   stage: test
   script:
-    - echo "GitLab Runner is working!"
+    - echo " GitLab Runner is working!"
     - hostname
     - whoami
     - date
