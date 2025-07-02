@@ -260,7 +260,7 @@ export const importAPI = async (
 
     // Send a POST request to the server to process the file and get the parsed data
     const response = await fetch(
-      `${process.env.RAPI_HOST}/1/read_temperature_file?` +
+      `${process.env.RAPI_HOST}/read_temperature_file/?` +
       `site_name=${site}&` +
       `${siteMaxDepth ? `site_max_depth=${siteMaxDepth}&` : ""}` +
       `start_date=${startDate}&` +
