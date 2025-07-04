@@ -69,10 +69,6 @@ export default function AccueilPage() {
           <EnvelopeIcon className="h-5 w-5 text-gray-700" /> {/* Email icon */}
           <p className="font-medium">Email: thermie-pe-aix@inrae.fr</p>
         </div>
-        <div className="text-gray-700 flex flex-col sm:flex-row space-x-0 sm:space-x-3 items-center sm:items-start">
-          <PhoneIcon className="h-5 w-5 text-gray-700" /> {/* Phone icon */}
-          <p className="font-medium">Phone: +33 04 42 66 99 10</p>
-        </div>
 
         {/* Right - Enterprise Logos */}
         <div className="flex flex-wrap sm:space-x-6 justify-center sm:justify-end items-center">
