@@ -37,7 +37,7 @@ export const validateFile = (
     }
 
     // string_number[optional f|v|u][_anything].txt/csv (case-insensitive)
-    const pattern = /^[A-Za-z]+\d+_\d+(f|v|u)?(_[A-Za-z0-9_]+)?\.(txt|csv)$/i;
+    const pattern = /^[A-Za-z0-9]+_\d+(f|v|u)?(_[A-Za-z0-9_]+)?\.(txt|csv)$/i;
     if (!pattern.test(name)) {
       reject("format");
       return;
