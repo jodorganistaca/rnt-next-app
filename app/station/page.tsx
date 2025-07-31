@@ -19,6 +19,7 @@ import { removeComputedFiles } from '../lib/putDepositFiles';
 import CircularProgress from '@mui/material/CircularProgress';
 import { SelectOption } from '@/types/globals';
 import { UserModal } from '../ui/header/userModal';
+import { Station } from '@/types/station';
 
 /**
  * Page component that renders a user interface for selecting a site and station,
@@ -58,6 +59,7 @@ export default function StationPage() {
   const [oldPointDate, setOldPointDate] = useState<string | null>(null);
 
   // Initialize the variables
+  const [filteredStations, setFilteredStations] = useState<Station[]>([]);
   const [inputLatitude, setInputLatitude] = useState<number | null>(latitudeStation ? Number(latitudeStation) : null);
   const [inputLongitude, setInputLongitude] = useState<number | null>(longitudeStation ? Number(longitudeStation) : null);
   const [checkboxChecked, setCheckboxChecked] = useState<boolean>(false);
@@ -76,17 +78,6 @@ export default function StationPage() {
   const [loadPage, setLoadPage] = useState(true);
   const [userMail, setUserMail] = useState<string | null>(null);
   const [isUserInfoCompleted, setIsUserInfoCompleted] = useState<boolean>(false);
-
-  // Filter stations based on selected site
-  const filteredStations = selectedSite
-    ? stations.filter(station => station.cd_station === selectedSite.value)
-    : [];
-  const filteredDates = selectedSite
-    ? dates.filter(date => date.cd_station === selectedSite.value)
-    : dates;
-  const lastDate = filteredDates.length > 0
-    ? new Date(filteredDates[0].max).toLocaleDateString("fr-FR")
-    : "Aucune donnée";
 
   // Initialize the page
   useEffect(() => {
@@ -205,6 +196,14 @@ export default function StationPage() {
     }
   }
 
+  // Filter stations based on selected site
+  useEffect(() => {
+    const newFilteredStations = selectedSite
+      ? stations.filter(station => station.cd_entite_hydro === selectedSite.value)
+      : [];
+    setFilteredStations(newFilteredStations);
+  }, [selectedSite]);
+
   // Update latitude and longitude when the selected site changes
   useEffect(() => {
     if (selectedSite && selectedSite.value !== "") {
@@ -306,6 +305,16 @@ export default function StationPage() {
 
   // Update the popup content whenever any value changes
   useEffect(() => {
+
+    // Retrieve the most recent bancarized data date
+    const filteredDates = (selectedSite && selectedStation)
+      ? dates.filter(date => (date.cd_entite_hydro === selectedSite.value && date.cd_station == selectedStation.value))
+      : dates;
+    const lastDate = filteredDates.length > 0
+      ? new Date(filteredDates[0].max).toLocaleDateString("fr-FR")
+      : "Aucune donnée";
+
+    // Create the popup content
     const htmlContent = ReactDOMServer.renderToString(
       <table className="table-auto w-full border-collapse">
         <tbody>
@@ -325,7 +334,7 @@ export default function StationPage() {
       </table>
     );
     setPopupContent(htmlContent);
-  }, [selectedSite, selectedStation, lastDate]);
+  }, [selectedSite, selectedStation]);
 
   // Update the validation boolean
   useEffect(() => {

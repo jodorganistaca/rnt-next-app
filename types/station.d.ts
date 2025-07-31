@@ -38,6 +38,7 @@ export interface SiteThermie {
  */
 export interface Station {
   cd_station: string;
+  cd_entite_hydro: string;
   lat_station: number;
   long_station: number;
 }
@@ -51,6 +52,7 @@ export interface Station {
  */
 export interface LastStationDate {
   cd_station: string;
+  cd_entite_hydro: string;
   max: string;
 }
 
