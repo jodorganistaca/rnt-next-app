@@ -66,7 +66,6 @@ export interface LastStationDate {
  * @property {number} mapLatitude - The latitude used to center the map.
  * @property {number} mapLongitude - The longitude used to center the map.
  * @property {string} popupContent - The HTML content to display inside the popup associated with the selected station.
- * @property {Site[]} sites - An array of all available sites to display as markers on the map. Each site includes a unique code, name, and geographic location.
  */
 export interface MapComponentProps {
   selectedStation: SelectOption | null;
@@ -75,7 +74,6 @@ export interface MapComponentProps {
   mapLatitude: number;
   mapLongitude: number;
   popupContent: string;
-  sites: Site[];
 }
 
 /**

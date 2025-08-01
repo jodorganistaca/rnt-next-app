@@ -4,7 +4,6 @@ import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MapComponentProps } from '@/types/station';
-import { MdLocationPin } from "react-icons/md";
 import { IoPin } from "react-icons/io5";
 import ReactDOMServer from 'react-dom/server';
 
@@ -17,18 +16,10 @@ import ReactDOMServer from 'react-dom/server';
  * @param {MapComponentProps} props - The props for the MapComponent.
  * @returns JSX.Element - A Leaflet map containing the marker, popup, and map actions.
  */
-const MapComponent: React.FC<MapComponentProps> = ({ selectedStation, latitude, longitude, mapLatitude, mapLongitude, popupContent, sites }: MapComponentProps) => {
+const MapComponent: React.FC<MapComponentProps> = ({ selectedStation, latitude, longitude, mapLatitude, mapLongitude, popupContent }: MapComponentProps) => {
 
   // Reference to the marker, which will be manipulated directly.
   const markerRef = useRef<L.Marker | null>(null);
-  // Custom GPS pin icon for the marker of the sites.
-  const svgIconSite = ReactDOMServer.renderToStaticMarkup(<MdLocationPin size={32} color="red" />);
-  const gpsPinIconSite = new L.Icon({
-      iconUrl: 'data:image/svg+xml;base64,' + btoa(svgIconSite),
-      iconSize: [32, 32],
-      iconAnchor: [16, 32],
-      popupAnchor: [0, -32],
-  });
     
   // Custom GPS pin icon for the marker of the stations.
   const svgIconStation = ReactDOMServer.renderToStaticMarkup(<IoPin size={32} color="red" />);
@@ -104,22 +95,6 @@ const MapComponent: React.FC<MapComponentProps> = ({ selectedStation, latitude, 
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         attribution="&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors <br> <a href='https://www.flaticon.com/free-icons/gps' title='gps icons'>Gps icons created by Freepik - Flaticon</a>"
       />
-
-      {/* Only render markers if 'sites' is defined, has items, and lat_pla and long_pla are not null */}
-      {sites && sites.length > 0 && sites.map((site) => (
-        // Check that lat_pla and long_pla are valid (not null or undefined)
-        site.lat_pla != null && site.long_pla != null && (
-          <Marker key={site.code_lac} position={[site.lat_pla, site.long_pla]} icon={gpsPinIconSite}>
-            <Popup closeButton={false}>
-              <div>
-                <strong>{site.nom_lac}</strong>
-                <br />
-                <span>Code Lac: {site.code_lac}</span>
-              </div>
-            </Popup>
-          </Marker>
-        )
-      ))}
 
       {/* Marker with popup */}
       {(selectedStation && latitude && longitude) && (

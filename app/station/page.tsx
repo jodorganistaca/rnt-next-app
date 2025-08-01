@@ -577,25 +577,6 @@ export default function StationPage() {
               </div>
             </div>}
 
-            {/* Functionality of the system */}
-            <div className="mb-6">
-              <label htmlFor="select_functionality" className="block font-medium text-gray-700">Le matériel était-il fonctionnel au moment de la relève ?</label>
-              <Select
-                id="select_functionality"
-                className="mt-1 block w-full"
-                defaultValue={{ value: "yes", label: "Oui" }}
-                styles={customSelectStyles}
-                options={[
-                  { value: "yes", label: "Oui" },
-                  { value: "no", label: "Non" }
-                ]}
-                onChange={(e: unknown) => {
-                  const selected = e as SelectOption;
-                  sessionStorage.setItem("is_sensor_functional", selected.label);
-                }}
-              />
-            </div>
-
             {/* Depth of the measures */}
             <div className="mb-6">
               <div>
@@ -658,7 +639,6 @@ export default function StationPage() {
                   mapLatitude={Array.isArray(position) ? position[0] : 46.227638}
                   mapLongitude={Array.isArray(position) ? position[1] : 2.213749}
                   popupContent={popupContent}
-                  sites={sites}
                 />
               }
             </div>
