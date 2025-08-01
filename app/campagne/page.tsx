@@ -9,6 +9,8 @@ import { customSelectStyles } from "../ui/customStyles";
 import { useLayout } from '../layout';
 import { useRouter, usePathname } from 'next/navigation';
 import { AddDeviceModal } from '../ui/campagne/addDeviceModal';
+import { showToast } from '../lib/campagne/utilsClient';
+import { Bounce, ToastContainer, toast } from 'react-toastify';
 import { redirectUser } from "../lib/redirect";
 import { MultiValue } from 'react-select';
 import { loadFromFile, removeFile } from "../lib/import/saveImportsLocally";
@@ -79,6 +81,7 @@ export default function CampagnePage() {
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [selectedAccess, setSelectedAccess] = useState<SelectOption>({ value: "yes", label: "Oui, elles sont disponibles pour tous" });
   const [loadPage, setLoadPage] = useState(true);
+  const [validMessage, setValidMessage] = useState<string | null>(null);
   
   // Initialize the page
   useEffect(() => {
@@ -181,11 +184,31 @@ export default function CampagnePage() {
     selectedStartDate, selectedEndDate, selectedStartHour, selectedEndHour, selectedParameters, selectedInterlocutor, selectedProducer, setPageValid,
   ]);
 
+  // Show toast when validMessage changes
+  useEffect(() => {
+    if (validMessage) {
+      showToast(validMessage, setValidMessage, 'success');
+    }
+  }, [validMessage]);
+
   return (
     <div>
       {loadPage ?
         <div className="flex justify-center mt-6"><CircularProgress color="inherit" /></div> :
         <div className="flex items-center justify-center">
+          {/* Toast message for the new sensor added */}
+          <ToastContainer
+            containerId={"campagne_toast"}
+            position="top-right"
+            autoClose={false}
+            newestOnTop={false}
+            closeOnClick
+            rtl={false}
+            pauseOnFocusLoss={false}
+            draggable
+            theme="colored"
+            transition={Bounce}
+          />
           <div className="flex w-full">
 
             {/* First Column - Measurement Info */}
@@ -333,7 +356,7 @@ export default function CampagnePage() {
 
             {/* Device Used Coordinates */}
             {(newDevice.value === "yes" && newDeviceCoordinates.value === "no") &&
-              <AddDeviceModal setNewDeviceCoordinates={setNewDeviceCoordinates} />
+              <AddDeviceModal setNewDeviceCoordinates={setNewDeviceCoordinates} setValidMessage={setValidMessage}/>
             }
 
             {/* Second Column - Data production */}

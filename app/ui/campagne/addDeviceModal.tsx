@@ -16,7 +16,7 @@ const MapComponentModal = dynamic(() => import('@/app/ui/mapComponentModal'), { 
  * 
  * @returns JSX.Element - The rendered modal component for adding a new device.
  */
-export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setNewDeviceCoordinates }) => {
+export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setNewDeviceCoordinates, setValidMessage }) => {
 
   // State hooks for storing the input values
   const [showError, setShowError] = useState<boolean>(false);
@@ -171,6 +171,8 @@ export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setNewDeviceCoor
                     text: emailTemplate(newDeviceLatitude, newDeviceLongitude, newDeviceDepth)
                   });
                 }
+                setValidMessage("Nouveau dispositif ajouté avec succès !");
+                setNewDeviceCoordinates({ value: "yes", label: "Oui" });
               } else {
                 setShowError(true);
               }

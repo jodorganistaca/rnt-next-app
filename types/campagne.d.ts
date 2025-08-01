@@ -16,7 +16,9 @@ export interface Interlocutor {
  * @interface AddDeviceModalProps
  * It takes a boolean value indicating whether the modal should be open (true) or closed (false).
  * @property {Function} setNewDeviceCoordinates - A function that updates the value of the associated dropdown.
+ * @property {(message: string | null) => void} setValidMessage - Function to set the toast message for validation feedback. 
  */
 export interface AddDeviceModalProps {
     setNewDeviceCoordinates: (value: any) => void;
+    setValidMessage: (message: string | null) => void;
 }
