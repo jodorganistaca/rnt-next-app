@@ -21,7 +21,7 @@ import { SelectOption } from '@/types/globals';
  * 
  * @returns JSX.Element - The rendered component that displays the modal form for adding a new station.
  */
-export const AddStationModal: React.FC<AddStationModalProps> = ({ sitePosition, setIsModalStationOpen }) => {
+export const AddStationModal: React.FC<AddStationModalProps> = ({ siteCode, sitePosition, setIsModalStationOpen }) => {
 
   // State hooks for storing the input values
   const [showError, setShowError] = useState<boolean>(false);
@@ -60,6 +60,7 @@ export const AddStationModal: React.FC<AddStationModalProps> = ({ sitePosition, 
             </p>
 
             <ul>
+                <li><b>Code site</b> : ${siteCode.length == 0 ? siteCode : 'Non renseigné'}</li>
                 <li><b>Latitude de la station en degré décimal</b> : ${newStationLatitude ?? 'Non renseigné'}</li>
                 <li><b>Longitude de la station en degré décimal</b> : ${newStationLongitude ?? 'Non renseigné'}</li>
                 <li><b>Date de la première mesure sur le station</b> : ${newStationDate ?? 'Non renseigné'}</li>

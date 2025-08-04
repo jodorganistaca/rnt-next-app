@@ -103,11 +103,13 @@ export interface AddSiteModalProps {
  * Props for the AddStationModal.
  * 
  * @interface AddStationModalProps
- * @property {LatLngExpression} sitePosition - The latitude and longitude values of the selected site.
+ * @property {string} siteCode - The unique identifier or code of the selected site.
+ * @property {LatLngExpression} sitePosition - The latitude and longitude values of the selected site. * 
  * @property {Function} setIsModalStationOpen - A function that sets the visibility of the modal. 
  * It takes a boolean value indicating whether the modal should be open (true) or closed (false).
  */
 export interface AddStationModalProps {
+  siteCode: string;
   sitePosition: LatLngExpression;
   setIsModalStationOpen: (value: boolean) => void;
 }

@@ -447,7 +447,7 @@ export default function StationPage() {
             </div>
 
             {/* Station addition modal */}
-            {isModalStationOpen && <AddStationModal sitePosition={position} setIsModalStationOpen={setIsModalStationOpen} />}
+            {isModalStationOpen && <AddStationModal siteCode={selectedSite?.value ? selectedSite?.value : ""} sitePosition={position} setIsModalStationOpen={setIsModalStationOpen} />}
 
             {/* Geographical coordinates of the station */}
             <div className="grid grid-cols-2 gap-4 mb-2">
