@@ -2,7 +2,7 @@
 
 // Imports
 import Image from 'next/image';
-import { EnvelopeIcon, PhoneIcon } from '@heroicons/react/24/solid';
+import { EnvelopeIcon } from '@heroicons/react/24/solid';
 import { oswald } from '@/app/ui/fonts';
 import WelcomePage1 from '@/content/welcomePage1.mdx'
 import WelcomePage2 from '@/content/welcomePage2.mdx'
