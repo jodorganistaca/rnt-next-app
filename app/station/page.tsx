@@ -462,7 +462,7 @@ export default function StationPage() {
                   type="number"
                   id="latitude_station"
                   className={`mt-1 block w-full p-2 border-gray-300 border-2 rounded-md ${inputLatitude ? `border-gray-300` : `border-red-500`}`}
-                  value={inputLatitude !== null ? inputLatitude : ''}
+                  value={inputLatitude !== null && selectedStation ? inputLatitude : ''}
                   step={0.00001}
                   min={-90}
                   max={90}
@@ -493,7 +493,7 @@ export default function StationPage() {
                   type="number"
                   id="longitude_station"
                   className={`mt-1 block w-full p-2 border-gray-300 border-2 rounded-md ${inputLongitude ? `border-gray-300` : `border-red-500`}`}
-                  value={inputLongitude !== null ? inputLongitude : ''}
+                  value={inputLongitude !== null && selectedStation ? inputLongitude : ''}
                   step={0.00001}
                   min={-180}
                   max={180}
@@ -523,6 +523,7 @@ export default function StationPage() {
                 id="checkbox_coordinates"
                 className="mt-1"
                 checked={checkboxChecked}
+                disabled={selectedStation ? false : true}
                 onChange={(e) => {
                   setCheckboxChecked(e.target.checked);
                   sessionStorage.setItem("is_point_changed", String(e.target.checked));

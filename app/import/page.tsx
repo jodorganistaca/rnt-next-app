@@ -360,7 +360,6 @@ export default function ImportPage() {
                 <thead className="sticky top-0 bg-white shadow">
                   <tr>
                     <th className="border-b p-4 text-left">Nom de fichier</th>
-                    <th className="border-b p-4 text-left">Entité hydrographique</th>
                     <th className="border-b p-4 text-left">Station</th>
                     <th 
                       className="border-b p-4 text-left cursor-pointer"
@@ -391,13 +390,13 @@ export default function ImportPage() {
                 {loading ?
                   <tbody>
                     <tr>
-                      <td colSpan={15} className="p-10 text-center italic"><CircularProgressWithLabel value={progress} /></td>
+                      <td colSpan={14} className="p-10 text-center italic"><CircularProgressWithLabel value={progress} /></td>
                     </tr>
                   </tbody> :
                   <tbody>
                     {importedItems.length === 0 ? (
                       <tr>
-                        <td colSpan={15} className="p-4 text-center italic">Aucun fichier importé</td>
+                        <td colSpan={14} className="p-4 text-center italic">Aucun fichier importé</td>
                       </tr>
                     ) : (
                       importedItems.map((item, index) => (
@@ -415,9 +414,6 @@ export default function ImportPage() {
                           >
                             {item.fileName}
                           </td>
-
-                          {/* Site name */}
-                          <td className="border-b p-4">{item.fileName.split(/[_-]/)[0]}</td>
 
                           {/* Station name */}
                           <td className="border-b p-4">{item.fileName.split(/_/)[0]}</td>

@@ -145,7 +145,7 @@ export default function CampagnePage() {
   useEffect(() => {
     // Filter producers by the search term entered by the user
     const filteredProducers = producers.filter((producer) =>
-      producer.nom_inc.toLowerCase().includes(searchTerm.toLowerCase())
+      `${producer.nom_inc} (${producer.cd_inc})`.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
     // Map filtered producers to options suitable for the Select component
@@ -158,8 +158,8 @@ export default function CampagnePage() {
   // Update available interlocutors based on the user's search input
   useEffect(() => {
     // Filter interlocutors by the search term entered by the user
-    const filteredInterlocutors = interlocutors.filter((producer) =>
-      producer.nom_inc.toLowerCase().includes(searchTerm.toLowerCase())
+    const filteredInterlocutors = interlocutors.filter((interlocutor) =>
+      `${interlocutor.nom_inc} (${interlocutor.cd_inc})`.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
     // Map filtered interlocutors to options suitable for the Select component
