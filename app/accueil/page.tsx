@@ -80,7 +80,7 @@ export default function AccueilPage() {
             className="mb-4 sm:mb-0"
           />
           <Image
-            src={`${basePath}/logo_LAQ_texte.png`}
+            src={`${basePath}/ecla.png`}
             alt="ECLA"
             height={60}
             width={Math.round((985 / 1024) * 60)} // Auto width based on aspect ratio
