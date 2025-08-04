@@ -244,7 +244,7 @@ const qualifyAPI = async (
 
   // Send a POST request to the server to process the file and get the parsed data
   const response = await fetch(
-    `${process.env.RAPI_HOST}/qualify_temperature_data/?` +
+    `${process.env.RAPI_HOST}/qualify_partial_temperature/?` +
     `site_name=${site}&` +
     `${siteMaxDepth ? `site_max_depth=${siteMaxDepth}&` : ""}` +
     `${depth ? `depth_m=${depth}&` : ""}` +
