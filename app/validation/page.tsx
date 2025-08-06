@@ -375,17 +375,21 @@ export default function ValidationPage() {
                                                             <button
                                                                 className="text-black hover:text-gray-700"
                                                                 onClick={() => {
-                                                                    handleZoomClick(
-                                                                        fileIndex,
-                                                                        key,
-                                                                        minDate,
-                                                                        maxDate,
-                                                                        zoomIn,
-                                                                        setMinZoom,
-                                                                        setMaxZoom,
-                                                                        setZoomIn,
-                                                                        setAnomalyChecked
-                                                                    )
+
+                                                                    // Wait until the zoom computation is done
+                                                                    startTransition(() => {
+                                                                        handleZoomClick(
+                                                                            fileIndex,
+                                                                            key,
+                                                                            minDate,
+                                                                            maxDate,
+                                                                            zoomIn,
+                                                                            setMinZoom,
+                                                                            setMaxZoom,
+                                                                            setZoomIn,
+                                                                            setAnomalyChecked
+                                                                        )
+                                                                    });
                                                                 }}
                                                             >
                                                                 {

@@ -20,6 +20,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import { SelectOption } from '@/types/globals';
 import { UserModal } from '../ui/header/userModal';
 import { Station } from '@/types/station';
+import { showToast } from '../lib/campagne/utilsClient';
 
 /**
  * Page component that renders a user interface for selecting a site and station,
@@ -78,6 +79,8 @@ export default function StationPage() {
   const [loadPage, setLoadPage] = useState(true);
   const [userMail, setUserMail] = useState<string | null>(null);
   const [isUserInfoCompleted, setIsUserInfoCompleted] = useState<boolean>(false);
+  const [validMessage, setValidMessage] = useState<string | null>(null);
+  const [invalidMessage, setInvalidMessage] = useState<string | null>(null);
 
   // Initialize the page
   useEffect(() => {
@@ -352,6 +355,20 @@ export default function StationPage() {
     }
   }, [userMail]);
 
+  // Show toast when validMessage changes
+  useEffect(() => {
+    if (validMessage) {
+      showToast(validMessage, setValidMessage, 'success');
+    }
+  }, [validMessage]);
+
+  // Show toast when invalidMessage changes
+  useEffect(() => {
+    if (invalidMessage) {
+      showToast(invalidMessage, setInvalidMessage, 'error');
+    }
+  }, [invalidMessage]);
+
   return (
     <div>
       {loadPage ?
@@ -404,7 +421,7 @@ export default function StationPage() {
               </div>
 
               {/* Site addition modal */}
-              {isModalSiteOpen && <AddSiteModal setIsModalSiteOpen={setIsModalSiteOpen} />}
+              {isModalSiteOpen && <AddSiteModal setIsModalSiteOpen={setIsModalSiteOpen} setValidMessage={setValidMessage} setInvalidMessage={setInvalidMessage} />}
 
               {/* Station Selection */}
               <div>
@@ -447,7 +464,14 @@ export default function StationPage() {
             </div>
 
             {/* Station addition modal */}
-            {isModalStationOpen && <AddStationModal siteCode={selectedSite?.value ? selectedSite?.value : ""} sitePosition={position} setIsModalStationOpen={setIsModalStationOpen} />}
+            {isModalStationOpen && selectedSite && 
+            <AddStationModal 
+              siteCode={selectedSite.value} 
+              sitePosition={position} 
+              setIsModalStationOpen={setIsModalStationOpen} 
+              setValidMessage={setValidMessage} 
+              setInvalidMessage={setInvalidMessage}
+            />}
 
             {/* Geographical coordinates of the station */}
             <div className="grid grid-cols-2 gap-4 mb-2">

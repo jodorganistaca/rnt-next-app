@@ -427,7 +427,6 @@ export const formatLegendLabel = (name: string): string => {
  * - Formats the x value as a date/time string.
  * - Formats the y value as a number with two decimals or 'N/A' if undefined.
  * - Uses the series name to display depth or special labels.
- * - Returns a custom label "Ligne de liaison" if the series name contains "inter".
  * 
  * @param {number} x - The x value (timestamp) of the data point.
  * @param {number | undefined} y - The y value (temperature) of the data point, or undefined.
@@ -435,14 +434,13 @@ export const formatLegendLabel = (name: string): string => {
  * 
  * @returns {string} The formatted HTML string for the tooltip content.
  */
-export const formatTooltip = (x: number, y: number | undefined, series: Highcharts.Series): string => {
+export const formatTooltip = (x: number, y: number | undefined, series: Highcharts.Series): string | false => {
     // Format the date and the value
     const formattedDate = Highcharts.dateFormat('%d/%m/%Y %H:%M:%S', x);
     const value = typeof y === 'number' ? y.toFixed(2) : 'N/A';
-    const name = series.name;
+    const name = series.name.split('-')[0];
 
     // Format the tooltip text
-    if (name.includes("inter")) return "Ligne de liaison"
     return `<b>Profondeur:</b> ${name}<br><b>Date et heure:</b> ${formattedDate}<br><b>Température:</b> ${value}°C`;
 }
 

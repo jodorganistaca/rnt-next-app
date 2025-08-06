@@ -94,9 +94,13 @@ export interface MapComponentModalProps {
  * @interface AddSiteModalProps
  * @property {Function} setIsModalSiteOpen - A function that sets the visibility of the modal. 
  * It takes a boolean value indicating whether the modal should be open (true) or closed (false).
+ * @property {(message: string | null) => void} setValidMessage - Function to set the toast message for validation feedback. 
+ * @property {(message: string | null) => void} setInvalidMessage - Function to set the toast message for invalidation feedback. 
  */
 export interface AddSiteModalProps {
   setIsModalSiteOpen: (value: boolean) => void;
+  setValidMessage: (message: string | null) => void;
+  setInvalidMessage: (message: string | null) => void;
 }
 
 /**
@@ -107,9 +111,13 @@ export interface AddSiteModalProps {
  * @property {LatLngExpression} sitePosition - The latitude and longitude values of the selected site. * 
  * @property {Function} setIsModalStationOpen - A function that sets the visibility of the modal. 
  * It takes a boolean value indicating whether the modal should be open (true) or closed (false).
+ * @property {(message: string | null) => void} setValidMessage - Function to set the toast message for validation feedback. 
+ * @property {(message: string | null) => void} setInvalidMessage - Function to set the toast message for invalidation feedback. 
  */
 export interface AddStationModalProps {
   siteCode: string;
   sitePosition: LatLngExpression;
   setIsModalStationOpen: (value: boolean) => void;
+  setValidMessage: (message: string | null) => void;
+  setInvalidMessage: (message: string | null) => void;
 }

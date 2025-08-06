@@ -11,12 +11,10 @@ const MapComponentModal = dynamic(() => import('@/app/ui/mapComponentModal'), { 
  * and the depth of the device. When the form is completed, an email is sent with the provided details.
  * 
  * @param {object} props - Component properties
- * This function is called with a boolean value indicating whether the modal should be open or closed.
- * @param {function} props.setNewDeviceCoordinates - A function to control the value of the coordinates choice in the Campagne page.
  * 
  * @returns JSX.Element - The rendered modal component for adding a new device.
  */
-export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setNewDeviceCoordinates, setValidMessage }) => {
+export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setNewDeviceCoordinates, setValidMessage, setInvalidMessage }) => {
 
   // State hooks for storing the input values
   const [showError, setShowError] = useState<boolean>(false);
@@ -27,6 +25,8 @@ export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setNewDeviceCoor
   /**
    * Email template function to create the content of the email to be sent when the form is submitted.
    * 
+   * @param {string} [site] - The site of the device
+   * @param {string} [station] - The station of the device
    * @param {number} [newDeviceLatitude] - The latitude of the device (optional)
    * @param {number} [newDeviceLongitude] - The longitude of the device (optional)
    * @param {number} [newDeviceDepth] - The date of the first measurement (optional)
@@ -34,25 +34,26 @@ export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setNewDeviceCoor
    * @returns {string} The formatted email content
    */
   const emailTemplate = (
-    newDeviceLatitude?: number,
-    newDeviceLongitude?: number,
-    newDeviceDepth?: number
+    site: string,
+    station: string,
+    newDeviceLatitude: number,
+    newDeviceLongitude: number,
+    newDeviceDepth: number
   ): string => {
     return `
             Bonjour,
 
-            <p>Voici les informations concernant le dispositif que vous avez ajouté :</p>
+            <p>Un dispositif souhaite être ajouté à la base de données, voici les informations le concernant :</p>
 
             <ul>
-                <li><b>Latitude du point de repose</b> : ${newDeviceLatitude ?? 'Non renseigné'}</li>
-                <li><b>Longitude du point de repose</b> : ${newDeviceLongitude ?? 'Non renseigné'}</li>
-                <li><b>Profondeur du point de repose</b> : ${newDeviceDepth ?? 'Non renseigné'}</li>
+                <li><b>Site du point de repose</b> : ${site}</li>
+                <li><b>Station du point de repose</b> : ${station}</li>
+                <li><b>Latitude du point de repose</b> : ${newDeviceLatitude}</li>
+                <li><b>Longitude du point de repose</b> : ${newDeviceLongitude}</li>
+                <li><b>Profondeur du point de repose</b> : ${newDeviceDepth}</li>
             </ul>
 
-            <p>N'hésitez pas à nous contacter si vous avez besoin de plus d'informations.</p>
-
-            <p>Cordialement,</p>
-            <p>INRAE</p>
+            <p>Cordialement.</p>
         `;
   };
 
@@ -139,7 +140,7 @@ export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setNewDeviceCoor
                 type="number"
                 id="new_device_depth"
                 step={0.1}
-                className="mt-1 block w-full p-2 border-gray-300 border-2 rounded-md"
+                className={`mt-1 block w-full p-2 border-2 rounded-md  ${newDeviceDepth ? `border-gray-300` : `border-red-500`}`}
                 value={newDeviceDepth !== null ? newDeviceDepth : ''}
                 onChange={(e) => {
                   setNewDeviceDepth(e.target.value ? Number(e.target.value) : null);
@@ -161,19 +162,31 @@ export const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ setNewDeviceCoor
           <button
             onClick={() => {
               if (newDeviceLatitude && newDeviceLongitude && newDeviceDepth) {
+
+                // Hide the error message
                 setShowError(false);
+
+                // Retrieve the session values
                 const userMail = sessionStorage.getItem("user_mail");
-                if (userMail) {
+                const site = sessionStorage.getItem("site");
+                const station = sessionStorage.getItem("station");
+
+                // Send the email
+                if (userMail && site && station) {
                   sendEmail({
                     email: userMail,
                     sendTo: "thermie-pe-aix@inrae.fr",
                     subject: "Demande d'ajout d'un dispositif",
-                    text: emailTemplate(newDeviceLatitude, newDeviceLongitude, newDeviceDepth)
+                    text: emailTemplate(JSON.parse(site).value, JSON.parse(station).value, newDeviceLatitude, newDeviceLongitude, newDeviceDepth)
                   });
+                  setValidMessage("Nouveau dispositif ajouté avec succès !");
+                } else {
+                  setInvalidMessage("Un problème est survenu lors de l'ajout du nouveau dispositif. Veuillez vérifier les informations du site, de la station et de votre email de contact.")
                 }
-                setValidMessage("Nouveau dispositif ajouté avec succès !");
                 setNewDeviceCoordinates({ value: "yes", label: "Oui" });
-              } else {
+              
+              // Display the error message
+              } else { 
                 setShowError(true);
               }
             }}

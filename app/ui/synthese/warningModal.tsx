@@ -1,5 +1,6 @@
 // Imports
 import { IoIosWarning } from "react-icons/io";
+import { IoInformationCircleSharp } from "react-icons/io5";
 import { WarningModalProps } from "@/types/synthese";
 import { handleGeneratePdf, resetUserSession } from "@/app/lib/synthese/utils";
 import { useEffect, useState } from "react";
@@ -22,6 +23,8 @@ export const WarningModal: React.FC<WarningModalProps> = ({ setIsModalWarningOpe
 
   // Initialize the variables
   const [sessionData, setSessionData] = useState<{ [key: string]: string } | null>(null);
+  const [buttonClicked, setButtonClicked] = useState<boolean>(false);
+  const [pdfGenerated, setPdfGenerated] = useState<boolean>(false);
 
   // Get the session variables and format them for the report
   useEffect(() => {
@@ -89,13 +92,18 @@ export const WarningModal: React.FC<WarningModalProps> = ({ setIsModalWarningOpe
         {/* Modal Header */}
         <div className="flex flex-col border-b pb-3">
           <div className="flex justify-between items-center pb-3">
-            <IoIosWarning className="h-8 w-8 mr-2" />
+            {pdfGenerated ? <IoInformationCircleSharp  className="h-8 w-8 mr-2"/> : <IoIosWarning className="h-8 w-8 mr-2"/>}
             <h3 className="text-xl font-semibold">
-              Message d&apos;avertissement
+              {
+                pdfGenerated 
+                ? "Information"
+                : "Message d&apos;avertissement"
+              }
             </h3>
             <button
               className="text-gray-400 text-xl hover:text-gray-600"
               onClick={() => { if (setIsModalWarningOpen) { setIsModalWarningOpen(false) } }}
+              disabled={buttonClicked}
             >
               ✖
             </button>
@@ -103,7 +111,11 @@ export const WarningModal: React.FC<WarningModalProps> = ({ setIsModalWarningOpe
 
           {/* Warning message */}
           <p className="text-gray-700">
-            Êtes-vous sûr de vouloir continuer ? Cette action est définitive.
+            {
+              pdfGenerated 
+              ? "🎉 Félicitations ! Vos données ont été envoyées pour bancarisation." 
+              : "Êtes-vous sûr de vouloir continuer ? Cette action est définitive."
+            }
           </p>
         </div>
 
@@ -111,16 +123,30 @@ export const WarningModal: React.FC<WarningModalProps> = ({ setIsModalWarningOpe
         <div className="flex justify-center items-center border-t pt-5">
           <button
             className="bg-gray-300 text-black text-xl hover:text-white py-3 px-5 rounded-md font-semibold"
-            onClick={async () => {
-              if (sessionData) {
+            onClick={async (event) => {
+              if (sessionData && event.currentTarget.innerText === "Valider") {
+
+                // Set the button state 
+                setButtonClicked(true);
+
+                // Generate the PDF
                 await handleGeneratePdf(sessionData);
+
+                // Set the PDF generation state
+                setPdfGenerated(true);
+
+              } else if (sessionData && event.currentTarget.innerText === "Retour à l'accueil") {
+
+                // Reset the user session
                 await resetUserSession(sessionData);
+
+                // Close the modal and return to the welcome window
+                setIsModalWarningOpen(false);
               };
-              setIsModalWarningOpen(false);
             }}
             disabled={sessionData ? false : true}
           >
-            Valider
+            {pdfGenerated ? "Retour à l'accueil" : "Valider"}
           </button>
         </div>
       </div>

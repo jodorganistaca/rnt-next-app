@@ -79,6 +79,7 @@ export default function ImportPage() {
   const [errorExistMessage, setErrorExistMessage] = useState<string | null>(null);
   const [errorAPIMessage, setErrorAPIMessage] = useState<string | null>(null);
   const [validMessage, setValidMessage] = useState<string | null>(null);
+  const [invalidMessage, setInvalidMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
   const [loadPage, setLoadPage] = useState(true);
@@ -218,6 +219,13 @@ export default function ImportPage() {
   useEffect(() => {
     showToast(validMessage, setValidMessage, 'success');
   }, [validMessage]);
+
+  // Show toast when invalidMessage changes
+  useEffect(() => {
+    if (invalidMessage) {
+      showToast(invalidMessage, setInvalidMessage, 'error');
+    }
+  }, [invalidMessage]);
 
   // Update the validation boolean
   useEffect(() => {
@@ -361,7 +369,7 @@ export default function ImportPage() {
                   <tr>
                     <th className="border-b p-4 text-left">Nom de fichier</th>
                     <th className="border-b p-4 text-left">Station</th>
-                    <th 
+                    <th
                       className="border-b p-4 text-left cursor-pointer"
                       onClick={handleSort}
                     >
@@ -514,7 +522,7 @@ export default function ImportPage() {
                             </td>
                             : <td className="border-b p-4">{item.detectedErrors}</td>
                           }
-                          
+
                           {/* Edition icon */}
                           <td className="border-b p-4 text-center">
                             {editingIndex === index ? (
@@ -533,7 +541,7 @@ export default function ImportPage() {
                               </button>
                             )}
                           </td>
-                          
+
                           {/* Deletion icon */}
                           <td className="border-b p-4 text-center">
                             <button
@@ -579,6 +587,8 @@ export default function ImportPage() {
               setIsModalSensorOpen={setIsModalSensorOpen}
               setSensorModelOptions={setSensorModelOptions}
               setSelectedSensorModel={setSelectedSensorModel}
+              setValidMessage={setValidMessage}
+              setInvalidMessage={setInvalidMessage}
               updateEditedRow={(newVal) => {
                 setEditedRow((prev) => ({ ...prev, sensorModel: newVal }));
               }}
