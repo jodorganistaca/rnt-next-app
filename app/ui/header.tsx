@@ -58,18 +58,20 @@ export default function Header() {
   // Define a type for the valid slugs (pathnames)
   type Slug = 'accueil' | 'station' | 'campagne' | 'import' | 'qualification' | 'validation' | 'synthese';
 
-  // Map of slugs to their corresponding MDX content components
-  const mdxContentMap: Record<Slug, React.ElementType> = {
-    accueil: AccueilInfo,
-    station: StationInfo,
-    campagne: CampagneInfo,
-    import: ImportInfo,
-    qualification: QualificationInfo,
-    validation: ValidationInfo,
-    synthese: SyntheseInfo
-  };
-
+  // Update the information modal
   useEffect(() => {
+
+    // Map of slugs to their corresponding MDX content components
+    const mdxContentMap: Record<Slug, React.ElementType> = {
+      accueil: AccueilInfo,
+      station: StationInfo,
+      campagne: CampagneInfo,
+      import: ImportInfo,
+      qualification: QualificationInfo,
+      validation: ValidationInfo,
+      synthese: SyntheseInfo
+    };
+
     // Get pathname (slug part)
     const slug = pathname.split('/').pop() as Slug;
 
@@ -87,7 +89,7 @@ export default function Header() {
     if (isModalInfoOpen) {
       fetchContent(); // Fetch content only when the modal is open
     }
-  }, [isModalInfoOpen, pathname, mdxContentMap]);
+  }, [isModalInfoOpen, pathname]);
 
   return (
     <>

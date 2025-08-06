@@ -10,7 +10,7 @@ import { useLayout } from '../layout';
 import { useRouter, usePathname } from 'next/navigation';
 import { AddDeviceModal } from '../ui/campagne/addDeviceModal';
 import { showToast } from '../lib/campagne/utilsClient';
-import { Bounce, ToastContainer, toast } from 'react-toastify';
+import { Bounce, ToastContainer } from 'react-toastify';
 import { redirectUser } from "../lib/redirect";
 import { MultiValue } from 'react-select';
 import { loadFromFile, removeFile } from "../lib/import/saveImportsLocally";

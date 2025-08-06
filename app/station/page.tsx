@@ -205,7 +205,7 @@ export default function StationPage() {
       ? stations.filter(station => station.cd_entite_hydro === selectedSite.value)
       : [];
     setFilteredStations(newFilteredStations);
-  }, [selectedSite]);
+  }, [selectedSite, stations]);
 
   // Update latitude and longitude when the selected site changes
   useEffect(() => {
@@ -337,7 +337,7 @@ export default function StationPage() {
       </table>
     );
     setPopupContent(htmlContent);
-  }, [selectedSite, selectedStation]);
+  }, [selectedSite, selectedStation, dates]);
 
   // Update the validation boolean
   useEffect(() => {
