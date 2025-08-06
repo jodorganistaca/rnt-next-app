@@ -77,7 +77,7 @@ const HighchartsTimeline: React.FC<HighchartsTimelineProps> = ({
         .filter(depth => typeof depth === 'number' && !isNaN(depth));
 
     // Set the min and max depth
-    const maxDepth = validDepths.length > 0 ? Math.max(...validDepths) : 0;
+    const maxDepth = validDepths.length > 0 ? Math.max(...validDepths) + 1 : 0;
     const minDepth = 0;
 
     // Set the first and last dates

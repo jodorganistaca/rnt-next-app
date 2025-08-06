@@ -38,6 +38,7 @@ export interface SiteThermie {
  */
 export interface Station {
   cd_station: string;
+  cd_entite_hydro: string;
   lat_station: number;
   long_station: number;
 }
@@ -51,6 +52,7 @@ export interface Station {
  */
 export interface LastStationDate {
   cd_station: string;
+  cd_entite_hydro: string;
   max: string;
 }
 
@@ -64,7 +66,6 @@ export interface LastStationDate {
  * @property {number} mapLatitude - The latitude used to center the map.
  * @property {number} mapLongitude - The longitude used to center the map.
  * @property {string} popupContent - The HTML content to display inside the popup associated with the selected station.
- * @property {Site[]} sites - An array of all available sites to display as markers on the map. Each site includes a unique code, name, and geographic location.
  */
 export interface MapComponentProps {
   selectedStation: SelectOption | null;
@@ -73,7 +74,6 @@ export interface MapComponentProps {
   mapLatitude: number;
   mapLongitude: number;
   popupContent: string;
-  sites: Site[];
 }
 
 /**
@@ -94,20 +94,30 @@ export interface MapComponentModalProps {
  * @interface AddSiteModalProps
  * @property {Function} setIsModalSiteOpen - A function that sets the visibility of the modal. 
  * It takes a boolean value indicating whether the modal should be open (true) or closed (false).
+ * @property {(message: string | null) => void} setValidMessage - Function to set the toast message for validation feedback. 
+ * @property {(message: string | null) => void} setInvalidMessage - Function to set the toast message for invalidation feedback. 
  */
 export interface AddSiteModalProps {
   setIsModalSiteOpen: (value: boolean) => void;
+  setValidMessage: (message: string | null) => void;
+  setInvalidMessage: (message: string | null) => void;
 }
 
 /**
  * Props for the AddStationModal.
  * 
  * @interface AddStationModalProps
- * @property {LatLngExpression} sitePosition - The latitude and longitude values of the selected site.
+ * @property {string} siteCode - The unique identifier or code of the selected site.
+ * @property {LatLngExpression} sitePosition - The latitude and longitude values of the selected site. * 
  * @property {Function} setIsModalStationOpen - A function that sets the visibility of the modal. 
  * It takes a boolean value indicating whether the modal should be open (true) or closed (false).
+ * @property {(message: string | null) => void} setValidMessage - Function to set the toast message for validation feedback. 
+ * @property {(message: string | null) => void} setInvalidMessage - Function to set the toast message for invalidation feedback. 
  */
 export interface AddStationModalProps {
+  siteCode: string;
   sitePosition: LatLngExpression;
   setIsModalStationOpen: (value: boolean) => void;
+  setValidMessage: (message: string | null) => void;
+  setInvalidMessage: (message: string | null) => void;
 }

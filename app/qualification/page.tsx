@@ -130,10 +130,12 @@ export default function QualificationPage() {
 
         // Check if the importedItems are empty
         if (existingData.length !== 0) {
+
           // If siteMaxDepth is not defined
           const resolvedSiteMaxDepth = siteMaxDepth
           ? JSON.parse(siteMaxDepth)
           : getMaxDepth(existingData);
+          
           // Call the qualify function
           await qualify(
             setDailyMeans,

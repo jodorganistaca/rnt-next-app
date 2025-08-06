@@ -4,7 +4,7 @@ import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MapComponentModalProps } from '@/types/station';
-import { MdLocationPin } from "react-icons/md";
+import { IoPin } from "react-icons/io5";
 import ReactDOMServer from 'react-dom/server';
 
 /**
@@ -24,7 +24,7 @@ const MapComponentModal: React.FC<MapComponentModalProps> = ({ mapLatitude, mapL
   const markerRef = useRef<L.Marker | null>(null);
 
   // Custom GPS pin icon for the marker
-  const svgIcon = ReactDOMServer.renderToStaticMarkup(<MdLocationPin size={32} color="red" />);
+  const svgIcon = ReactDOMServer.renderToStaticMarkup(<IoPin size={32} color="red" />);
   const gpsPinIcon = new L.Icon({
     iconUrl: 'data:image/svg+xml;base64,' + btoa(svgIcon),
     iconSize: [32, 32],

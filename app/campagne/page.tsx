@@ -9,6 +9,8 @@ import { customSelectStyles } from "../ui/customStyles";
 import { useLayout } from '../layout';
 import { useRouter, usePathname } from 'next/navigation';
 import { AddDeviceModal } from '../ui/campagne/addDeviceModal';
+import { showToast } from '../lib/campagne/utilsClient';
+import { Bounce, ToastContainer, toast } from 'react-toastify';
 import { redirectUser } from "../lib/redirect";
 import { MultiValue } from 'react-select';
 import { loadFromFile, removeFile } from "../lib/import/saveImportsLocally";
@@ -45,9 +47,9 @@ export default function CampagnePage() {
   const [selectedEndDate, setSelectedEndDate] = useState<string | null>(null);
   const [selectedStartHour, setSelectedStartHour] = useState<string | null>(null);
   const [selectedEndHour, setSelectedEndHour] = useState<string | null>(null);
-  const [selectedInterlocutor, setSelectedInterlocutor] = useState<SelectOption | null>(null);
-  const [selectedProducer, setSelectedProducer] = useState<SelectOption | null>(null);
-  const [selectedParameters, setSelectedParameters] = useState<MultiValue<SelectOption> | null>(null);
+  const [selectedInterlocutor, setSelectedInterlocutor] = useState<string | null>(null);
+  const [selectedProducer, setSelectedProducer] = useState<string | null>(null);
+  const [selectedParameters, setSelectedParameters] = useState<string | null>(null);
   const [inputComments, setInputComments] = useState<string | null>(null);
 
   // Fetch producers data using the custom hook
@@ -77,8 +79,10 @@ export default function CampagnePage() {
   const [availableInterlocutors, setAvailableInterlocutors] = useState<SelectOption[]>([]);
   const [availableProducers, setAvailableProducers] = useState<SelectOption[]>([]);
   const [searchTerm, setSearchTerm] = useState<string>("");
-  const [selectedAccess, setSelectedAccess] = useState<SelectOption>({ value: "yes", label: "Oui, elles sont disponibles pour tous" });
+  const [selectedAccess, setSelectedAccess] = useState<string | null>(null);
   const [loadPage, setLoadPage] = useState(true);
+  const [validMessage, setValidMessage] = useState<string | null>(null);
+  const [invalidMessage, setInvalidMessage] = useState<string | null>(null);
   
   // Initialize the page
   useEffect(() => {
@@ -91,21 +95,39 @@ export default function CampagnePage() {
 
     // Retrieve the session parameters otherwise
     if (typeof window !== "undefined") {
-      setSelectedStartDate(sessionStorage.getItem("start_day_measure"));
-      setSelectedEndDate(sessionStorage.getItem("end_day_measure"));
-      setSelectedStartHour(sessionStorage.getItem("start_hour_measure"));
-      setSelectedEndHour(sessionStorage.getItem("end_hour_measure"));
-      setInputComments(sessionStorage.getItem("comments_station"));
+      const sessionData = {
+        "start_day_measure": setSelectedStartDate,
+        "end_day_measure": setSelectedEndDate,
+        "start_hour_measure": setSelectedStartHour,
+        "end_hour_measure": setSelectedEndHour,
+        "comments_station": setInputComments,
+        "data_interlocutor": setSelectedInterlocutor,
+        "data_producer": setSelectedProducer,
+        "measured_parameters": setSelectedParameters,
+        "data_access": setSelectedAccess
+      };
 
-      const interlocutor = sessionStorage.getItem("data_interlocutor");
-      if (interlocutor) setSelectedInterlocutor(JSON.parse(interlocutor));
-  
-      const producer = sessionStorage.getItem("data_producer");
-      if (producer) setSelectedProducer(JSON.parse(producer));
-  
-      const parameters = sessionStorage.getItem("measured_parameters");
-      if (parameters) setSelectedParameters(JSON.parse(parameters));
-    }
+      Object.entries(sessionData).forEach(([key, setter]) => {
+
+        // Retrieve the value in the session storage
+        const value = sessionStorage.getItem(key);
+
+        // Set the default data access value
+        if (!value && key === "data_access") {
+          sessionStorage.setItem("data_access", JSON.stringify(accessOptions[0]));
+          setSelectedAccess(JSON.stringify(accessOptions[0]));
+
+        // Set the default measured parameters
+        } else if (!value && key === "measured_parameters") {
+          sessionStorage.setItem("measured_parameters", JSON.stringify([parameterOptions[0]]));
+          setSelectedParameters(JSON.stringify([parameterOptions[0]]));
+
+        // Other values
+        } else {
+          setter(value);
+        }
+      });
+    };
 
     // Get the session date and mail
     const userMail = sessionStorage.getItem("user_mail") ?? "";
@@ -132,17 +154,13 @@ export default function CampagnePage() {
       }
     };
     resetImportedItems();
-
-    // Initialize the parameters in the sessionStorage by default
-    sessionStorage.setItem("measured_parameters", JSON.stringify([parameterOptions[0]]));
-    sessionStorage.setItem("data_access", JSON.stringify(accessOptions[0]));
   }, [router, accessOptions, parameterOptions, pathname]);
 
   // Update available producers based on the user's search input
   useEffect(() => {
     // Filter producers by the search term entered by the user
     const filteredProducers = producers.filter((producer) =>
-      producer.nom_inc.toLowerCase().includes(searchTerm.toLowerCase())
+      `${producer.nom_inc} (${producer.cd_inc})`.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
     // Map filtered producers to options suitable for the Select component
@@ -155,8 +173,8 @@ export default function CampagnePage() {
   // Update available interlocutors based on the user's search input
   useEffect(() => {
     // Filter interlocutors by the search term entered by the user
-    const filteredInterlocutors = interlocutors.filter((producer) =>
-      producer.nom_inc.toLowerCase().includes(searchTerm.toLowerCase())
+    const filteredInterlocutors = interlocutors.filter((interlocutor) =>
+      `${interlocutor.nom_inc} (${interlocutor.cd_inc})`.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
     // Map filtered interlocutors to options suitable for the Select component
@@ -172,8 +190,9 @@ export default function CampagnePage() {
       (selectedEndDate && selectedEndDate !== "") &&
       (selectedStartHour && selectedStartHour !== "") &&
       (selectedEndHour && selectedEndHour !== "") &&
-      (selectedParameters && selectedParameters.length !== 0) &&
-      (selectedInterlocutor && selectedProducer);
+      (selectedParameters && JSON.parse(selectedParameters).length !== 0) &&
+      (selectedInterlocutor && JSON.parse(selectedInterlocutor)) &&
+      (selectedProducer && JSON.parse(selectedProducer));
 
     // Transfer the validation to the main layout
     setPageValid(Boolean(isValid));
@@ -181,11 +200,38 @@ export default function CampagnePage() {
     selectedStartDate, selectedEndDate, selectedStartHour, selectedEndHour, selectedParameters, selectedInterlocutor, selectedProducer, setPageValid,
   ]);
 
+  // Show toast when validMessage changes
+  useEffect(() => {
+    if (validMessage) {
+      showToast(validMessage, setValidMessage, 'success');
+    }
+  }, [validMessage]);
+
+  // Show toast when invalidMessage changes
+  useEffect(() => {
+    if (invalidMessage) {
+      showToast(invalidMessage, setInvalidMessage, 'error');
+    }
+  }, [invalidMessage]);
+
   return (
     <div>
       {loadPage ?
         <div className="flex justify-center mt-6"><CircularProgress color="inherit" /></div> :
         <div className="flex items-center justify-center">
+          {/* Toast message for the new sensor added */}
+          <ToastContainer
+            containerId={"campagne_toast"}
+            position="top-right"
+            autoClose={false}
+            newestOnTop={false}
+            closeOnClick
+            rtl={false}
+            pauseOnFocusLoss={false}
+            draggable
+            theme="colored"
+            transition={Bounce}
+          />
           <div className="flex w-full">
 
             {/* First Column - Measurement Info */}
@@ -269,8 +315,8 @@ export default function CampagnePage() {
                     className="mt-1 block w-full"
                     isMulti
                     options={parameterOptions}
-                    value={selectedParameters}
-                    styles={selectedParameters && selectedParameters.length !== 0 ? customSelectStyles : {
+                    value={selectedParameters ? JSON.parse(selectedParameters) : null}
+                    styles={selectedParameters && JSON.parse(selectedParameters) && JSON.parse(selectedParameters).length !== 0 ? customSelectStyles : {
                       ...customSelectStyles,
                       control: (provided) => ({
                         ...provided,
@@ -280,7 +326,7 @@ export default function CampagnePage() {
                     }}
                     onChange={(newValue: unknown) => {
                       const selected = newValue as MultiValue<SelectOption>;
-                      setSelectedParameters(selected);
+                      setSelectedParameters(JSON.stringify(selected));
                       sessionStorage.setItem("measured_parameters", JSON.stringify(selected));
                     }}     
                     placeholder="Sélectionner un ou plusieurs paramètre(s)..."
@@ -333,7 +379,7 @@ export default function CampagnePage() {
 
             {/* Device Used Coordinates */}
             {(newDevice.value === "yes" && newDeviceCoordinates.value === "no") &&
-              <AddDeviceModal setNewDeviceCoordinates={setNewDeviceCoordinates} />
+              <AddDeviceModal setNewDeviceCoordinates={setNewDeviceCoordinates} setValidMessage={setValidMessage} setInvalidMessage={setInvalidMessage}/>
             }
 
             {/* Second Column - Data production */}
@@ -348,15 +394,15 @@ export default function CampagnePage() {
                   <Select
                     id="select_interlocutor"
                     className="mt-1 block w-full"
-                    value={selectedInterlocutor}
+                    value={selectedInterlocutor ? JSON.parse(selectedInterlocutor) : null}
                     onChange={(newValue: unknown) => {
                       const selected = newValue as SelectOption | null;
-                      setSelectedInterlocutor(selected);
+                      setSelectedInterlocutor(JSON.stringify(selected));
                       sessionStorage.setItem("data_interlocutor", JSON.stringify(selected));
                     }}    
                     isLoading={isLoading}
                     placeholder="Rechercher un responsable..."
-                    styles={selectedInterlocutor ? customSelectStyles : {
+                    styles={selectedInterlocutor && JSON.parse(selectedInterlocutor) ? customSelectStyles : {
                       ...customSelectStyles,
                       control: (provided) => ({
                         ...provided,
@@ -383,15 +429,15 @@ export default function CampagnePage() {
                   <Select
                     id="select_producer"
                     className="mt-1 block w-full"
-                    value={selectedProducer}
+                    value={selectedProducer ? JSON.parse(selectedProducer) : null}
                     onChange={(newValue: unknown) => {
                       const selected = newValue as SelectOption;
-                      setSelectedProducer(selected);
+                      setSelectedProducer(JSON.stringify(selected));
                       sessionStorage.setItem("data_producer", JSON.stringify(selected));
                     }}
                     isLoading={isLoading}
                     placeholder="Rechercher un producteur..."
-                    styles={selectedProducer ? customSelectStyles : {
+                    styles={selectedProducer && JSON.parse(selectedProducer) ? customSelectStyles : {
                       ...customSelectStyles,
                       control: (provided) => ({
                         ...provided,
@@ -418,12 +464,13 @@ export default function CampagnePage() {
                   <Select
                     id="select_access"
                     className="mt-1 block w-full"
-                    value={selectedAccess}
+                    value={selectedAccess ? JSON.parse(selectedAccess) : null}
+                    placeholder="Sélectionner un accès aux données..."
                     options={accessOptions}
                     styles={customSelectStyles}
                     onChange={(newValue: unknown) => {
                       const selected = newValue as SelectOption;
-                      setSelectedAccess(selected);
+                      setSelectedAccess(JSON.stringify(selected));
                       sessionStorage.setItem("data_access", JSON.stringify(selected));
                     }}
                   />

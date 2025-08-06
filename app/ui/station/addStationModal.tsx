@@ -21,7 +21,7 @@ import { SelectOption } from '@/types/globals';
  * 
  * @returns JSX.Element - The rendered component that displays the modal form for adding a new station.
  */
-export const AddStationModal: React.FC<AddStationModalProps> = ({ sitePosition, setIsModalStationOpen }) => {
+export const AddStationModal: React.FC<AddStationModalProps> = ({ siteCode, sitePosition, setIsModalStationOpen, setValidMessage, setInvalidMessage }) => {
 
   // State hooks for storing the input values
   const [showError, setShowError] = useState<boolean>(false);
@@ -35,40 +35,36 @@ export const AddStationModal: React.FC<AddStationModalProps> = ({ sitePosition, 
   /**
    * Generates the email template to be sent upon successful form submission.
    * 
-   * @param {number} [newStationLatitude] - The latitude of the station (optional). 
-   * @param {number} [newStationLongitude] - The longitude of the station (optional).
-   * @param {string} [newStationDate] - The date of the first measurement (optional).
+   * @param {number} [newStationLatitude] - The latitude of the station. 
+   * @param {number} [newStationLongitude] - The longitude of the station.
+   * @param {string} [newStationDate] - The date of the first measurement.
+   * @param {string} [oldStationDate] - The date when the station stopped being active (if applicable).
    * @param {string} [newStationActivity] - The activity status of the station (optional).
-   * @param {string} [oldStationDate] - The date when the station stopped being active (if applicable) (optional).
    * @param {string} [newStationComments] - Comments provided by the user (optional).
    * @returns {string} - The email template as a string.
    */
   const emailTemplate = (
-    newStationLatitude?: number,
-    newStationLongitude?: number,
-    newStationDate?: string,
+    newStationLatitude: number,
+    newStationLongitude: number,
+    newStationDate: string,
+    oldStationDate: string,
     newStationActivity?: string,
-    oldStationDate?: string,
     newStationComments?: string
   ): string => {
     return `
             Bonjour,
 
-            <p>
-                Je souhaiterais ajouter une station à la base de données afin de pouvoir déposer mes données.<br>
-                Voici les informations associées : 
-            </p>
+            <p>Une station souhaite être ajoutée à la base de données, voici les informations la concernant :</p>
 
             <ul>
-                <li><b>Latitude de la station en degré décimal</b> : ${newStationLatitude ?? 'Non renseigné'}</li>
-                <li><b>Longitude de la station en degré décimal</b> : ${newStationLongitude ?? 'Non renseigné'}</li>
-                <li><b>Date de la première mesure sur le station</b> : ${newStationDate ?? 'Non renseigné'}</li>
-                <li><b>La station est-elle toujours active ?</b> : ${newStationActivity ?? 'Non renseigné'}</li>
-                <li><b>Date d'arrêt de la station</b> : ${oldStationDate ?? 'Non renseigné'}</li>
-                <li><b>Commentaire (optionnel)</b> : ${newStationComments ?? 'Non renseigné'}</li>
+                <li><b>Code site</b> : ${siteCode}</li>
+                <li><b>Latitude de la station en degré décimal</b> : ${newStationLatitude}</li>
+                <li><b>Longitude de la station en degré décimal</b> : ${newStationLongitude}</li>
+                <li><b>Date de la première mesure sur le station</b> : ${newStationDate}</li>
+                <li><b>La station est-elle toujours active ?</b> : ${newStationActivity}</li>
+                <li><b>Date d'arrêt de la station</b> : ${oldStationDate}</li>
+                <li><b>Commentaire (optionnel)</b> : ${newStationComments}</li>
             </ul>
-
-            <p>N'hésitez pas à me contacter si vous avez besoin de plus d'informations.
 
             <p>Cordialement.
         `;
@@ -225,16 +221,28 @@ export const AddStationModal: React.FC<AddStationModalProps> = ({ sitePosition, 
           <button
             onClick={() => {
               if (newStationLatitude && newStationLongitude && newStationDate && (newStationActivity.value === "yes" || (newStationActivity.value === "no" && oldStationDate))) {
+                
+                // Hide the error message and close the modal
+                setShowError(false);
                 setIsModalStationOpen(false);
+
+                // Retrieve the user mail
                 const userMail = sessionStorage.getItem("user_mail");
+
+                // Send the email
                 if (userMail) {
                   sendEmail({
                     email: userMail,
                     sendTo: "thermie-pe-aix@inrae.fr",
                     subject: "Demande d'ajout d'une station théorique",
-                    text: emailTemplate(newStationLatitude, newStationLongitude, newStationDate, newStationActivity.label, oldStationDate, newStationComments)
+                    text: emailTemplate(newStationLatitude, newStationLongitude, newStationDate, oldStationDate, newStationActivity.label, newStationComments)
                   })
+                  setValidMessage("Nouvelle station ajouté avec succès ! Veuillez attendre que votre station soit en base afin de poursuivre le dépôt des données.");
+                } else {
+                  setInvalidMessage("Un problème est survenu lors de l'ajout de la nouvelle station. Veuillez vérifier votre email de contact.")
                 }
+
+              // Display the error message 
               } else {
                 setShowError(true)
               }

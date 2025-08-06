@@ -42,7 +42,7 @@ export async function GET(req: Request): Promise<NextResponse> {
 
           // Request for the stations
           case 'station':
-            query = `SELECT tss.cd_station, ST_X(ST_Transform(
+            query = `SELECT tss.cd_station, tss.cd_entite_hydro, ST_X(ST_Transform(
                         ST_Point(tss.coord_x::numeric, tss.coord_y::numeric, srid.cd_epsg::int), 4326
                       )) AS long_station, ST_Y(ST_Transform(
                         ST_Point(tss.coord_x::numeric, tss.coord_y::numeric, srid.cd_epsg::int), 4326
@@ -57,7 +57,7 @@ export async function GET(req: Request): Promise<NextResponse> {
                         SELECT DISTINCT cd_point_eaux_surf, cd_station
                         FROM t_analyse_ana
                       )
-                      SELECT s.cd_station, max(e.releve_dt_hr_v_mat_ana)
+                      SELECT s.cd_station, s.cd_entite_hydro, max(e.releve_dt_hr_v_mat_ana)
                       FROM diffusion.vm_evm_pose_releve e
                       INNER JOIN q ON q.cd_point_eaux_surf = e.pose_cd_point_eaux_surf 
                       INNER JOIN thermie.t_station_sta s ON s.cd_station = q.cd_station 

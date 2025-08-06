@@ -23,7 +23,7 @@ const MapComponentModal = dynamic(() => import('@/app/ui/mapComponentModal'), { 
  * 
  * @returns JSX.Element - The rendered modal component for adding a new site.
  */
-export const AddSiteModal: React.FC<AddSiteModalProps> = ({ setIsModalSiteOpen }) => {
+export const AddSiteModal: React.FC<AddSiteModalProps> = ({ setIsModalSiteOpen, setValidMessage, setInvalidMessage }) => {
 
   // State hooks for storing the input values
   const [showError, setShowError] = useState<boolean>(false);
@@ -37,42 +37,37 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({ setIsModalSiteOpen }
   /**
    * Email template function to create the content of the email to be sent when the form is submitted.
    * 
-   * @param {string} [newSiteName] - The name of the site (optional)
-   * @param {string} [newSiteCode] - The code of the site (optional)
-   * @param {string} [newSiteSandre] - The Sandre code of the site (optional)
-   * @param {number} [newSiteLatitude] - The latitude of the site (optional)
-   * @param {number} [newSiteLongitude] - The longitude of the site (optional)
-   * @param {string} [newSiteDate] - The date of the first measurement (optional)
+   * @param {string} [newSiteName] - The name of the site
+   * @param {string} [newSiteCode] - The code of the site
+   * @param {string} [newSiteSandre] - The Sandre code of the site
+   * @param {number} [newSiteLatitude] - The latitude of the site
+   * @param {number} [newSiteLongitude] - The longitude of the site
+   * @param {string} [newSiteDate] - The date of the first measurement
    * 
    * @returns {string} The formatted email content
    */
   const emailTemplate = (
-    newSiteName?: string,
-    newSiteCode?: string,
-    newSiteSandre?: string,
-    newSiteLatitude?: number,
-    newSiteLongitude?: number,
-    newSiteDate?: string
+    newSiteName: string,
+    newSiteCode: string,
+    newSiteSandre: string,
+    newSiteLatitude: number,
+    newSiteLongitude: number,
+    newSiteDate: string
   ): string => {
     return `
             Bonjour,
 
-            <p>
-                Je souhaiterais ajouter un site à la base de données afin de pouvoir déposer mes données.<br>
-                Voici les informations associées : 
-            </p>
+            <p>Un site souhaite être ajouté à la base de données, voici les informations le concernant :</p>
 
             <ul>
-                <li><b>Nom du plan d'eau (selon Carthage 2017)</b> : ${newSiteName ?? 'Non renseigné'}</li>
-                <li><b>Code du site</b> : ${newSiteCode ?? 'Non renseigné'}</li>
-                <li><b>Code Sandre du plan d'eau</b> : ${newSiteSandre ?? 'Non renseigné'}</li>
-                <li><b>Latitude du centroïde du site (en degré décimal)</b> : ${newSiteLatitude ?? 'Non renseigné'}</li>
-                <li><b>Longitude du centroïde du site (en degré décimal)</b> : ${newSiteLongitude ?? 'Non renseigné'}</li>
-                <li><b>Longitude du centroïde du site (en degré décimal)</b> : ${newSiteLongitude ?? 'Non renseigné'}</li>
-                <li><b>Date de la première mesure sur le site</b> : ${newSiteDate ?? 'Non renseigné'}</li>
+                <li><b>Nom du plan d'eau (selon Carthage 2017)</b> : ${newSiteName}</li>
+                <li><b>Code du site</b> : ${newSiteCode}</li>
+                <li><b>Code Sandre du plan d'eau</b> : ${newSiteSandre}</li>
+                <li><b>Latitude du centroïde du site (en degré décimal)</b> : ${newSiteLatitude}</li>
+                <li><b>Longitude du centroïde du site (en degré décimal)</b> : ${newSiteLongitude}</li>
+                <li><b>Longitude du centroïde du site (en degré décimal)</b> : ${newSiteLongitude}</li>
+                <li><b>Date de la première mesure sur le site</b> : ${newSiteDate}</li>
             </ul>
-
-            <p>N'hésitez pas à me contacter si vous avez besoin de plus d'informations.
 
             <p>Cordialement.
         `;
@@ -228,9 +223,15 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({ setIsModalSiteOpen }
           <button
             onClick={() => {
               if (newSiteName && newSiteCode && newSiteSandre && newSiteLatitude && newSiteLongitude && newSiteDate) {
+
+                // Hide the error message and close the modal
                 setShowError(false);
                 setIsModalSiteOpen(false);
+
+                // Retrieve the user mail 
                 const userMail = sessionStorage.getItem("user_mail");
+
+                // Send the mail 
                 if (userMail) {
                   sendEmail({
                     email: userMail,
@@ -238,7 +239,12 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({ setIsModalSiteOpen }
                     subject: "Demande d'ajout d'un site",
                     text: emailTemplate(newSiteName, newSiteCode, newSiteSandre, newSiteLatitude, newSiteLongitude, newSiteDate)
                   })
+                  setValidMessage("Nouveau site ajouté avec succès ! Veuillez attendre que votre site soit en base afin de poursuivre le dépôt des données.");
+                } else {
+                  setInvalidMessage("Un problème est survenu lors de l'ajout du nouveau site. Veuillez vérifier votre email de contact.")
                 }
+                
+              //  Display the error message
               } else {
                 setShowError(true);
               }

@@ -36,14 +36,15 @@ export async function sendEmail({
   email: string;
   sendTo: string;
   subject: string;
-  text: string;
+  text: string
 }) {
   try {
     const info = await transporter.sendMail({
-      from: `"${email}" <${process.env.EMAIL_USER}>`,
+      from: process.env.EMAIL_USER,
       to: sendTo,
       subject: subject,
-      html: text
+      html: text,
+      replyTo: email
     });
 
     console.log('Message sent: %s', info.messageId);

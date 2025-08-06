@@ -151,9 +151,10 @@ function PaginationNumber({
 
     // Show a warning if the user tries to leave "import" and go to a previous step
     const backNavigationPages = ['accueil', 'station', 'campagne'];
+    const warningBackNavigationPages = ['import', 'qualification', 'validation', 'synthese'];
 
     // If navigating from 'import' to an earlier step, show confirmation modal
-    if (current === 'import' && backNavigationPages.includes(target || '')) {
+    if (warningBackNavigationPages.includes(current || "") && backNavigationPages.includes(target || '')) {
       setPendingHref(href);
       setShowModal(true);
       return;
@@ -176,6 +177,7 @@ function PaginationNumber({
   const cancelNavigation = () => {
     setPendingHref(null);
     setShowModal(false);
+    setLoading(false);
   };
 
   // Dynamic styles for pagination number
@@ -281,6 +283,7 @@ function PaginationArrow({
   const cancelNavigation = () => {
     setPendingHref(null);
     setShowModal(false);
+    setLoading(false);
   };
 
   // Conditional styles

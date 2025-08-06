@@ -157,7 +157,7 @@ export const qualify = async (
           highRoc: parseInt(row["highRoc"]),
           quality_auto: row["quality_auto"],
           day_UTC: row["day_UTC"],
-          site_max_depth: parseInt(row["site_max_depth"]),
+          site_max_depth: parseFloat(row["site_max_depth"]),
           comment_ana: row["comment_ana"],
           cd_stat_res_ana: row["cd_stat_res_ana"]
         }));

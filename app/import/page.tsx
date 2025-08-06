@@ -79,6 +79,7 @@ export default function ImportPage() {
   const [errorExistMessage, setErrorExistMessage] = useState<string | null>(null);
   const [errorAPIMessage, setErrorAPIMessage] = useState<string | null>(null);
   const [validMessage, setValidMessage] = useState<string | null>(null);
+  const [invalidMessage, setInvalidMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
   const [loadPage, setLoadPage] = useState(true);
@@ -219,6 +220,13 @@ export default function ImportPage() {
     showToast(validMessage, setValidMessage, 'success');
   }, [validMessage]);
 
+  // Show toast when invalidMessage changes
+  useEffect(() => {
+    if (invalidMessage) {
+      showToast(invalidMessage, setInvalidMessage, 'error');
+    }
+  }, [invalidMessage]);
+
   // Update the validation boolean
   useEffect(() => {
     // Reset the warning toast
@@ -343,7 +351,11 @@ export default function ImportPage() {
 
               {/* Drag-and-Drop Text */}
               <div className='w-full h-40 flex justify-center items-center absolute left-1/2 transform -translate-x-1/2 z-0'>
-                <p className="text-gray-700 italic">Veuillez charger un ou plusieurs fichiers (.txt ou .csv)</p>
+                <p className="text-gray-700 italic">
+                  {importedItems.length === 0
+                    ? "Veuillez charger un ou plusieurs fichiers (.txt ou .csv)"
+                    : `${importedItems.length} fichier${importedItems.length > 1 ? 's' : ''} chargé${importedItems.length > 1 ? 's' : ''}`}
+                </p>
               </div>
 
             </div>
@@ -356,9 +368,8 @@ export default function ImportPage() {
                 <thead className="sticky top-0 bg-white shadow">
                   <tr>
                     <th className="border-b p-4 text-left">Nom de fichier</th>
-                    <th className="border-b p-4 text-left">Entité hydrographique</th>
                     <th className="border-b p-4 text-left">Station</th>
-                    <th 
+                    <th
                       className="border-b p-4 text-left cursor-pointer"
                       onClick={handleSort}
                     >
@@ -387,13 +398,13 @@ export default function ImportPage() {
                 {loading ?
                   <tbody>
                     <tr>
-                      <td colSpan={15} className="p-10 text-center italic"><CircularProgressWithLabel value={progress} /></td>
+                      <td colSpan={14} className="p-10 text-center italic"><CircularProgressWithLabel value={progress} /></td>
                     </tr>
                   </tbody> :
                   <tbody>
                     {importedItems.length === 0 ? (
                       <tr>
-                        <td colSpan={15} className="p-4 text-center italic">Aucun fichier importé</td>
+                        <td colSpan={14} className="p-4 text-center italic">Aucun fichier importé</td>
                       </tr>
                     ) : (
                       importedItems.map((item, index) => (
@@ -411,9 +422,6 @@ export default function ImportPage() {
                           >
                             {item.fileName}
                           </td>
-
-                          {/* Site name */}
-                          <td className="border-b p-4">{item.fileName.split(/[_-]/)[0]}</td>
 
                           {/* Station name */}
                           <td className="border-b p-4">{item.fileName.split(/_/)[0]}</td>
@@ -514,7 +522,7 @@ export default function ImportPage() {
                             </td>
                             : <td className="border-b p-4">{item.detectedErrors}</td>
                           }
-                          
+
                           {/* Edition icon */}
                           <td className="border-b p-4 text-center">
                             {editingIndex === index ? (
@@ -533,7 +541,7 @@ export default function ImportPage() {
                               </button>
                             )}
                           </td>
-                          
+
                           {/* Deletion icon */}
                           <td className="border-b p-4 text-center">
                             <button
@@ -579,6 +587,8 @@ export default function ImportPage() {
               setIsModalSensorOpen={setIsModalSensorOpen}
               setSensorModelOptions={setSensorModelOptions}
               setSelectedSensorModel={setSelectedSensorModel}
+              setValidMessage={setValidMessage}
+              setInvalidMessage={setInvalidMessage}
               updateEditedRow={(newVal) => {
                 setEditedRow((prev) => ({ ...prev, sensorModel: newVal }));
               }}

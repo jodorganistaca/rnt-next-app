@@ -19,6 +19,8 @@ import { removeComputedFiles } from '../lib/putDepositFiles';
 import CircularProgress from '@mui/material/CircularProgress';
 import { SelectOption } from '@/types/globals';
 import { UserModal } from '../ui/header/userModal';
+import { Station } from '@/types/station';
+import { showToast } from '../lib/campagne/utilsClient';
 
 /**
  * Page component that renders a user interface for selecting a site and station,
@@ -58,6 +60,7 @@ export default function StationPage() {
   const [oldPointDate, setOldPointDate] = useState<string | null>(null);
 
   // Initialize the variables
+  const [filteredStations, setFilteredStations] = useState<Station[]>([]);
   const [inputLatitude, setInputLatitude] = useState<number | null>(latitudeStation ? Number(latitudeStation) : null);
   const [inputLongitude, setInputLongitude] = useState<number | null>(longitudeStation ? Number(longitudeStation) : null);
   const [checkboxChecked, setCheckboxChecked] = useState<boolean>(false);
@@ -76,17 +79,8 @@ export default function StationPage() {
   const [loadPage, setLoadPage] = useState(true);
   const [userMail, setUserMail] = useState<string | null>(null);
   const [isUserInfoCompleted, setIsUserInfoCompleted] = useState<boolean>(false);
-
-  // Filter stations based on selected site
-  const filteredStations = selectedSite
-    ? stations.filter(station => station.cd_station === selectedSite.value)
-    : [];
-  const filteredDates = selectedSite
-    ? dates.filter(date => date.cd_station === selectedSite.value)
-    : dates;
-  const lastDate = filteredDates.length > 0
-    ? new Date(filteredDates[0].max).toLocaleDateString("fr-FR")
-    : "Aucune donnée";
+  const [validMessage, setValidMessage] = useState<string | null>(null);
+  const [invalidMessage, setInvalidMessage] = useState<string | null>(null);
 
   // Initialize the page
   useEffect(() => {
@@ -205,6 +199,14 @@ export default function StationPage() {
     }
   }
 
+  // Filter stations based on selected site
+  useEffect(() => {
+    const newFilteredStations = selectedSite
+      ? stations.filter(station => station.cd_entite_hydro === selectedSite.value)
+      : [];
+    setFilteredStations(newFilteredStations);
+  }, [selectedSite]);
+
   // Update latitude and longitude when the selected site changes
   useEffect(() => {
     if (selectedSite && selectedSite.value !== "") {
@@ -306,6 +308,16 @@ export default function StationPage() {
 
   // Update the popup content whenever any value changes
   useEffect(() => {
+
+    // Retrieve the most recent bancarized data date
+    const filteredDates = (selectedSite && selectedStation)
+      ? dates.filter(date => (date.cd_entite_hydro === selectedSite.value && date.cd_station == selectedStation.value))
+      : dates;
+    const lastDate = filteredDates.length > 0
+      ? new Date(filteredDates[0].max).toLocaleDateString("fr-FR")
+      : "Aucune donnée";
+
+    // Create the popup content
     const htmlContent = ReactDOMServer.renderToString(
       <table className="table-auto w-full border-collapse">
         <tbody>
@@ -325,7 +337,7 @@ export default function StationPage() {
       </table>
     );
     setPopupContent(htmlContent);
-  }, [selectedSite, selectedStation, lastDate]);
+  }, [selectedSite, selectedStation]);
 
   // Update the validation boolean
   useEffect(() => {
@@ -342,6 +354,20 @@ export default function StationPage() {
       setIsUserInfoCompleted(true);
     }
   }, [userMail]);
+
+  // Show toast when validMessage changes
+  useEffect(() => {
+    if (validMessage) {
+      showToast(validMessage, setValidMessage, 'success');
+    }
+  }, [validMessage]);
+
+  // Show toast when invalidMessage changes
+  useEffect(() => {
+    if (invalidMessage) {
+      showToast(invalidMessage, setInvalidMessage, 'error');
+    }
+  }, [invalidMessage]);
 
   return (
     <div>
@@ -395,7 +421,7 @@ export default function StationPage() {
               </div>
 
               {/* Site addition modal */}
-              {isModalSiteOpen && <AddSiteModal setIsModalSiteOpen={setIsModalSiteOpen} />}
+              {isModalSiteOpen && <AddSiteModal setIsModalSiteOpen={setIsModalSiteOpen} setValidMessage={setValidMessage} setInvalidMessage={setInvalidMessage} />}
 
               {/* Station Selection */}
               <div>
@@ -438,7 +464,14 @@ export default function StationPage() {
             </div>
 
             {/* Station addition modal */}
-            {isModalStationOpen && <AddStationModal sitePosition={position} setIsModalStationOpen={setIsModalStationOpen} />}
+            {isModalStationOpen && selectedSite && 
+            <AddStationModal 
+              siteCode={selectedSite.value} 
+              sitePosition={position} 
+              setIsModalStationOpen={setIsModalStationOpen} 
+              setValidMessage={setValidMessage} 
+              setInvalidMessage={setInvalidMessage}
+            />}
 
             {/* Geographical coordinates of the station */}
             <div className="grid grid-cols-2 gap-4 mb-2">
@@ -453,7 +486,7 @@ export default function StationPage() {
                   type="number"
                   id="latitude_station"
                   className={`mt-1 block w-full p-2 border-gray-300 border-2 rounded-md ${inputLatitude ? `border-gray-300` : `border-red-500`}`}
-                  value={inputLatitude !== null ? inputLatitude : ''}
+                  value={inputLatitude !== null && selectedStation ? inputLatitude : ''}
                   step={0.00001}
                   min={-90}
                   max={90}
@@ -484,7 +517,7 @@ export default function StationPage() {
                   type="number"
                   id="longitude_station"
                   className={`mt-1 block w-full p-2 border-gray-300 border-2 rounded-md ${inputLongitude ? `border-gray-300` : `border-red-500`}`}
-                  value={inputLongitude !== null ? inputLongitude : ''}
+                  value={inputLongitude !== null && selectedStation ? inputLongitude : ''}
                   step={0.00001}
                   min={-180}
                   max={180}
@@ -514,6 +547,7 @@ export default function StationPage() {
                 id="checkbox_coordinates"
                 className="mt-1"
                 checked={checkboxChecked}
+                disabled={selectedStation ? false : true}
                 onChange={(e) => {
                   setCheckboxChecked(e.target.checked);
                   sessionStorage.setItem("is_point_changed", String(e.target.checked));
@@ -567,25 +601,6 @@ export default function StationPage() {
                 />
               </div>
             </div>}
-
-            {/* Functionality of the system */}
-            <div className="mb-6">
-              <label htmlFor="select_functionality" className="block font-medium text-gray-700">Le matériel était-il fonctionnel au moment de la relève ?</label>
-              <Select
-                id="select_functionality"
-                className="mt-1 block w-full"
-                defaultValue={{ value: "yes", label: "Oui" }}
-                styles={customSelectStyles}
-                options={[
-                  { value: "yes", label: "Oui" },
-                  { value: "no", label: "Non" }
-                ]}
-                onChange={(e: unknown) => {
-                  const selected = e as SelectOption;
-                  sessionStorage.setItem("is_sensor_functional", selected.label);
-                }}
-              />
-            </div>
 
             {/* Depth of the measures */}
             <div className="mb-6">
@@ -649,7 +664,6 @@ export default function StationPage() {
                   mapLatitude={Array.isArray(position) ? position[0] : 46.227638}
                   mapLongitude={Array.isArray(position) ? position[1] : 2.213749}
                   popupContent={popupContent}
-                  sites={sites}
                 />
               }
             </div>

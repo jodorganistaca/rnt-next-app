@@ -375,17 +375,21 @@ export default function ValidationPage() {
                                                             <button
                                                                 className="text-black hover:text-gray-700"
                                                                 onClick={() => {
-                                                                    handleZoomClick(
-                                                                        fileIndex,
-                                                                        key,
-                                                                        minDate,
-                                                                        maxDate,
-                                                                        zoomIn,
-                                                                        setMinZoom,
-                                                                        setMaxZoom,
-                                                                        setZoomIn,
-                                                                        setAnomalyChecked
-                                                                    )
+
+                                                                    // Wait until the zoom computation is done
+                                                                    startTransition(() => {
+                                                                        handleZoomClick(
+                                                                            fileIndex,
+                                                                            key,
+                                                                            minDate,
+                                                                            maxDate,
+                                                                            zoomIn,
+                                                                            setMinZoom,
+                                                                            setMaxZoom,
+                                                                            setZoomIn,
+                                                                            setAnomalyChecked
+                                                                        )
+                                                                    });
                                                                 }}
                                                             >
                                                                 {
@@ -409,7 +413,11 @@ export default function ValidationPage() {
                             <div className="flex justify-center mt-6"><CircularProgress color="inherit" /></div> :
                             <div className="flex justify-center items-center mt-6">
                                 <button
-                                    className="inline-flex items-center bg-black font-bold text-white py-3 px-6 rounded-md text-lg cursor-pointer hover:bg-gray-300 hover:text-black"
+                                    className={validate
+                                        ? "inline-flex items-center bg-gray-300 font-bold text-black py-3 px-6 rounded-md text-lg"
+                                        : "inline-flex items-center bg-black font-bold text-white py-3 px-6 rounded-md text-lg cursor-pointer hover:bg-gray-300 hover:text-black"
+                                    }
+                                    disabled={validate}
                                     onClick={() => {
 
                                         // Save the files into the validated folder
@@ -445,7 +453,7 @@ export default function ValidationPage() {
                                         setValidate(true);
                                     }}
                                 >
-                                    Finaliser la validation
+                                    {validate ? "Validation terminée ✅" : "Finaliser la validation 💾"}
                                 </button>
                             </div>
                         }

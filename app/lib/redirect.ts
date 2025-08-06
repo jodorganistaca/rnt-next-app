@@ -15,6 +15,8 @@ export async function redirectUser(router: AppRouterInstance, pathname: string) 
   // Check if we are running on the client-side
   if (typeof window !== 'undefined') {
 
+    if (pathname === "/accueil") return;
+
     // Test the required parameters of the campagne page
     const authCampagne = (
       (
