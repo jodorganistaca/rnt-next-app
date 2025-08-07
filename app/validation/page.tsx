@@ -285,9 +285,9 @@ export default function ValidationPage() {
                                                         <td className="border-b p-4">
                                                             {["1", "-1"].includes(value.outlier[0]) ?
                                                                 "Hors bornes" : ["1", "-1"].includes(value.negative[0]) ?
-                                                                "Négative" : ["1", "-1"].includes(value.repetition[0]) ?
-                                                                "Répétition" : ["1", "-1"].includes(value.highRoc[0]) ?
-                                                                "Variation brutale" : ""
+                                                                    "Négative" : ["1", "-1"].includes(value.repetition[0]) ?
+                                                                        "Répétition" : ["1", "-1"].includes(value.highRoc[0]) ?
+                                                                            "Variation brutale" : ""
                                                             }
                                                         </td>
 
@@ -375,21 +375,17 @@ export default function ValidationPage() {
                                                             <button
                                                                 className="text-black hover:text-gray-700"
                                                                 onClick={() => {
-
-                                                                    // Wait until the zoom computation is done
-                                                                    startTransition(() => {
-                                                                        handleZoomClick(
-                                                                            fileIndex,
-                                                                            key,
-                                                                            minDate,
-                                                                            maxDate,
-                                                                            zoomIn,
-                                                                            setMinZoom,
-                                                                            setMaxZoom,
-                                                                            setZoomIn,
-                                                                            setAnomalyChecked
-                                                                        )
-                                                                    });
+                                                                    handleZoomClick(
+                                                                        fileIndex,
+                                                                        key,
+                                                                        minDate,
+                                                                        maxDate,
+                                                                        zoomIn,
+                                                                        setMinZoom,
+                                                                        setMaxZoom,
+                                                                        setZoomIn,
+                                                                        setAnomalyChecked
+                                                                    )
                                                                 }}
                                                             >
                                                                 {
@@ -425,7 +421,7 @@ export default function ValidationPage() {
 
                                             // Transform the files dictionary into CSV string
                                             const csvStrings = await dictToCSV(files, filesOtherParam);
-    
+
                                             // Save the validated files into the right folder
                                             for (const [key, value] of Object.entries(csvStrings)) {
 
@@ -439,9 +435,9 @@ export default function ValidationPage() {
 
                                                 // Save the validated file
                                                 await saveComputedFile(
-                                                    `${fileParam}_${fileName}`, 
-                                                    value, 
-                                                    site, 
+                                                    `${fileParam}_${fileName}`,
+                                                    value,
+                                                    site,
                                                     sessionStorage.getItem("user_date") ?? "",
                                                     "validated",
                                                     false
