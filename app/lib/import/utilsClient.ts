@@ -289,7 +289,7 @@ export const importAPI = async (
 
     // Fetch the sensor model if available
     const sensorSerialNumber = result.SN[0];
-    const sensorModel = await fetchSensorModelFromSerial(sensorSerialNumber);
+    const sensorModel = sensorSerialNumber ? await fetchSensorModelFromSerial(sensorSerialNumber) : "";
 
     // Iterate over each parameter
     result.param.forEach((p) => {
