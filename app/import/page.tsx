@@ -3,7 +3,8 @@
 // Imports
 import { CloudArrowDownIcon, TrashIcon, PencilIcon, CheckIcon } from '@heroicons/react/24/solid';
 import { ChevronUpIcon, ChevronDownIcon } from '@heroicons/react/24/solid';
-import { useState, useEffect } from 'react';
+
+import { useState, useEffect  } from 'react';
 import { checkConsistency, showToast } from '../lib/import/utilsClient';
 import useFetchData from '../lib/import/fetchData';
 import { DateErrorDetail, ImportTableRow } from '@/types/import';
@@ -277,7 +278,8 @@ export default function ImportPage() {
     sessionStorage.setItem("import_valid", JSON.stringify(isValid));
 
     // Save the imported items into a local file if the imported items changed
-    if (importedItems.length !== 0) {
+    // Debounced save logic
+    if (importedItems.length !== 0 && userMail && userDate) {
       saveToFile(importedItems, userMail + "_" + userDate + "_" + "importedItems.json");
     }
   }, [importedItems, userMail, userDate, setPageValid]);

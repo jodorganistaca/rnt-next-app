@@ -35,7 +35,6 @@ export const saveToFile = async (data: ImportTableRow[], filename: string): Prom
     try {
         // Construct the file path
         const filePath = path.resolve(process.env.DEPOSIT_DIR ?? "", filename);
-
         // Attempt to write the file
         await fs.writeFile(filePath, JSON.stringify(data, null, 2), 'utf-8');
 
