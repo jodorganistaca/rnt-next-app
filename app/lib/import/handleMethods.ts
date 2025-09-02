@@ -244,8 +244,8 @@ export const handleDeleteRow = async (
     const date = sessionStorage.getItem("user_date") ?? "";
 
     // Remove the related files
-    await removeComputedFiles(importedItems[index].fileName, date, 'qualified');
-    await removeComputedFiles(importedItems[index].fileName, date, 'validated');
+    await removeComputedFiles(importedItems[index].fileName, date, 'qualified', importedItems[index].parametre);
+    await removeComputedFiles(importedItems[index].fileName, date, 'validated', importedItems[index].parametre);
 
     // Update the imported items
     const newItems = [...importedItems];

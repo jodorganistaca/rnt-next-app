@@ -169,7 +169,7 @@ export const qualify = async (
         }
 
         // Get the name of the parameter
-        const paramLabel = parameterDict[param] ?? `param${param}`;
+        const paramLabel = parameterDict[param];
 
         // Call the server-side function to save the file
         await saveComputedFile(

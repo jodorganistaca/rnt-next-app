@@ -143,10 +143,10 @@ export default function CampagnePage() {
         // Iterate over each file
         existingData.forEach(item => {
           // Remove the qualified computed files
-          removeComputedFiles(item.fileName, userDate, "qualified");
+          removeComputedFiles(item.fileName, userDate, "qualified", item.parametre);
 
           // Remove the validated computed files
-          removeComputedFiles(item.fileName, userDate, "validated");
+          removeComputedFiles(item.fileName, userDate, "validated", item.parametre);
         })
 
         // Remove the local file afterwards

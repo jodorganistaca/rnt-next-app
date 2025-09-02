@@ -5,6 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { loadFromFile, removeFile } from './import/saveImportsLocally';
 import { ImportTableRow } from '@/types/import';
+import { parameterDict } from './constants';
 
 /**
  * Retrieves the paths of `.txt` files from a specified directory based on the given site, date, and file type.
@@ -186,34 +187,38 @@ export const saveComputedFile = async (
 };
 
 /**
- * Removes the computed files (qualified) associated with a given item and date.
+ * Removes the computed files associated with a given item and date.
  * 
  * This function performs the following tasks:
  * - Extracts the item file name and site name from the provided `item` object.
- * - Constructs the paths for the qualified files based on the extracted information and the given date.
- * - Deletes the corresponding qualified file if it exists by loading it and checking if it contains data.
+ * - Constructs the paths for the files based on the extracted information and the given date.
+ * - Deletes the corresponding file if it exists by loading it and checking if it contains data.
  * 
  * @param {string} fileName - The file name to be removed.
  * @param {string} date - The date string used to locate the associated files and directories.
  * @param {string} type - The type of file (qualified or validated).
+ * @param {string} param - The type of parameter in the computed file.
  * 
  * @returns {Promise<void>} A promise that resolves when the files are successfully removed.
  */
-export const removeComputedFiles = async (fileName: string, date: string, type: string) => {
+export const removeComputedFiles = async (fileName: string, date: string, type: string, param: string) => {
   // Get the deleted item file and site name
   const deletedItemSite = fileName.split(/[_-]/)[0];
 
-  // Get the qualified path
-  const qualifiedDirectoryPath = path.resolve(process.env.DEPOSIT_DIR ?? "", deletedItemSite, date, type);
-  const qualifiedFilePath = path.join(qualifiedDirectoryPath, `${date}_${type}_${fileName}`);
+  // Get the parameter label 
+  const paramLabel = parameterDict[param]
 
-  // Delete the linked qualified file
+  // Get the path
+  const computedDirectoryPath = path.resolve(process.env.DEPOSIT_DIR ?? "", deletedItemSite, date, type);
+  const computedFilePath = path.join(computedDirectoryPath, `${date}_${type}_${paramLabel}_${fileName}`);
+
+  // Delete the linked file
   const deleteItemFiles = async () => {
-    const existingData = await loadFromFile(qualifiedFilePath);
+    const existingData = await loadFromFile(computedFilePath);
 
-    // Delete the qualified file if existing
+    // Delete the file if existing
     if (existingData.length !== 0) {
-      await removeFile(qualifiedFilePath);
+      await removeFile(computedFilePath);
     }
   };
   deleteItemFiles();
