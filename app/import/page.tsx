@@ -3,7 +3,8 @@
 // Imports
 import { CloudArrowDownIcon, TrashIcon, PencilIcon, CheckIcon } from '@heroicons/react/24/solid';
 import { ChevronUpIcon, ChevronDownIcon } from '@heroicons/react/24/solid';
-import { useState, useEffect, useRef  } from 'react';
+
+import { useState, useEffect  } from 'react';
 import { checkConsistency, showToast } from '../lib/import/utilsClient';
 import useFetchData from '../lib/import/fetchData';
 import { DateErrorDetail, ImportTableRow } from '@/types/import';
@@ -25,7 +26,7 @@ import {
   openFileContentModal, openFileErrorModal
 } from '../lib/import/handleMethods';
 import { redirectUser } from '../lib/redirect';
-import { loadFromFile } from '../lib/import/saveImportsLocally';
+import { loadFromFile, saveToFile } from '../lib/import/saveImportsLocally';
 import { SelectOption } from '@/types/globals';
 
 /**
@@ -98,10 +99,6 @@ export default function ImportPage() {
   const [timeZone, setTimeZone] = useState<string>("");
   const [fileContent, setFileContent] = useState<string>("");
   const [fileErrors, setFileErrors] = useState<DateErrorDetail[]>([]);
-
-  // Base URL for API calls, from env or defaults to empty string.
-  const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
-  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Options for the sensor model select
   const [sensorModelOptions, setSensorModelOptions] = useState<SelectOption[]>([
@@ -275,7 +272,7 @@ export default function ImportPage() {
         transition: Bounce,
       });
     }
-    console.log('[useEffect] Imported items changed:', importedItems.length);
+
     // Transfer the validation to the main layout and save the status of the page to the session storage
     setPageValid(isValid);
     sessionStorage.setItem("import_valid", JSON.stringify(isValid));
@@ -283,40 +280,8 @@ export default function ImportPage() {
     // Save the imported items into a local file if the imported items changed
     // Debounced save logic
     if (importedItems.length !== 0 && userMail && userDate) {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current); // cancel previous timer
-      }
-
-      saveTimeoutRef.current = setTimeout(() => {
-        console.log("[Debounced Save] Saving imported items...");
-        const filename = `${userMail}_${userDate}_importedItems.json`;
-
-        fetch(`${basePath}/api/saveImportData`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ data: importedItems, filename }),
-        })
-          .then(async res => {
-            if (!res.ok) {
-              const errorText = await res.text();
-              console.error("Error saving imported items:", errorText);
-            } else {
-              const result = await res.json();
-              console.log("Imported items saved to:", result.path);
-            }
-          })
-          .catch(err => {
-            console.error("Fetch error while saving imported items:", err);
-          });
-      }, 1000); // delay (ms) after last change
+      saveToFile(importedItems, userMail + "_" + userDate + "_" + "importedItems.json");
     }
-
-    // Optional: cleanup on unmount
-    return () => {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current);
-      }
-    };
   }, [importedItems, userMail, userDate, setPageValid]);
 
   return (

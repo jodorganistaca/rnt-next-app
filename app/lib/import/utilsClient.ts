@@ -12,15 +12,18 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
  * 
  * @param name - The name of the file to be validated.
  * @param site - The site name that the file should start with.
+ * @param size - The size of the file in bytes.
  * @param importedItems - The list of already imported items to check for duplicates.
  * 
  * @returns A Promise that resolves if the file is valid and rejects with an error type if invalid.
  *          Possible error types are: "type" (wrong file extension), "site" (incorrect site name in the file),
- *          "format" (file name does not match the required format), and "exist" (file already exists in the table).
+ *          "format" (file name does not match the required format), "exist" (file already exists in the table)
+ *          and "size" (file is too large for upload).
  */
 export const validateFile = (
   name: string,
   site: string,
+  size: number,
   importedItems: ImportTableRow[]
 ) => {
   return new Promise<void>((resolve, reject) => {
@@ -47,6 +50,12 @@ export const validateFile = (
     const existingFile = importedItems.some(item => item.fileName === name);
     if (existingFile) {
       reject("exist")
+      return;
+    }
+    // Check file size (max 200MB = 200 * 1024 * 1024 bytes)
+    const maxSizeInBytes = 200 * 1024 * 1024;
+    if (size > maxSizeInBytes) {
+      reject("size");
       return;
     }
 
@@ -136,10 +145,11 @@ export const displayErrorMessages = (
     const message = `Une erreur est survenue dans le${errorFiles.length > 1 ? "s fichiers suivants" : " fichier suivant"} : ${errorFiles.join(", ")}. \n` +
       (
         errorName === "type" ? `Seuls les fichiers .txt ou .csv sont autorisés` :
-          errorName === "site" ? `Seuls les fichiers liés à la station sélectionnée précédemment sont autorisés (commençant par ${siteSelected})` :
-            errorName === "format" ? `Le nom du fichier doit être sous la forme 'codelac_profondeur.txt/csv' ou 'codelac_profondeur_(texte).txt/csv'` :
-              errorName === "api" ? `L'exécution du script de l'API a échoué. Veuillez vous adresser aux développeurs.` :
-                `Seuls les fichiers ayant un nom différent de ceux déjà importés sont acceptés.`
+        errorName === "site" ? `Seuls les fichiers liés à la station sélectionnée précédemment sont autorisés (commençant par ${siteSelected})` :
+        errorName === "format" ? `Le nom du fichier doit être sous la forme 'codelac_profondeur.txt/csv' ou 'codelac_profondeur_(texte).txt/csv'` :
+        errorName === "api" ? `L'exécution du script de l'API a échoué. Veuillez vous adresser aux développeurs.` :
+        errorName === "size" ? `Certains fichiers dépassent la taille maximale autorisée de 200 Mo.` :
+        `Seuls les fichiers ayant un nom différent de ceux déjà importés sont acceptés.`
       );
     setErrorMessage(message);
   }
@@ -396,6 +406,7 @@ export const computeFiles = async (
   const errorFormat: string[] = [];
   const errorExist: string[] = [];
   const errorAPI: string[] = [];
+  const errorSize: string[] = [];
 
   // Map the error arrays
   const errorMap: ErrorTypeMap = {
@@ -403,7 +414,8 @@ export const computeFiles = async (
     site: errorSite,
     format: errorFormat,
     exist: errorExist,
-    api: errorAPI
+    api: errorAPI,
+    size: errorSize
   };
 
   // We need to track progress dynamically
@@ -417,7 +429,7 @@ export const computeFiles = async (
   const promises = files.map((file) =>
     new Promise<void>(async (resolve, reject) => {
       // Validate the file
-      const validationError = await validateFile(file.name, siteSelected, importedItems).catch((error) => error);
+      const validationError = await validateFile(file.name, siteSelected, file.size, importedItems).catch((error) => error);
 
       // Reject the import if an error has been detected
       if (validationError && Object.keys(errorMap).includes(validationError)) {
@@ -465,6 +477,7 @@ export const computeFiles = async (
     displayErrorMessages(errorFormat, "format", setErrorFormatMessage);
     displayErrorMessages(errorExist, "exist", setErrorExistMessage);
     displayErrorMessages(errorAPI, "api", setErrorAPIMessage);
+    displayErrorMessages(errorSize, "size", setErrorAPIMessage);
 
     // Display the validation message if any import was successful
     if (countValid.length > 0) {

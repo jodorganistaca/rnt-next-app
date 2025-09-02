@@ -34,9 +34,7 @@ class FileError extends Error {
 export const saveToFile = async (data: ImportTableRow[], filename: string): Promise<void> => {
     try {
         const filePath = path.resolve(process.env.DEPOSIT_DIR ?? "", filename);
-
-        console.log(`[saveToFile] Writing to: ${filePath}`);
-        console.log(`[saveToFile] Data length: ${Array.isArray(data) ? data.length : 'Not array'}`);
+        
         // Attempt to write the file
         await fs.writeFile(filePath, JSON.stringify(data, null, 2), 'utf-8');
     } catch (err: unknown) {
