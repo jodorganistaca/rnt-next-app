@@ -214,14 +214,38 @@ export const removeComputedFiles = async (fileName: string, date: string, type: 
 
   // Delete the linked file
   const deleteItemFiles = async () => {
-    const existingData = await fs.promises.readFile(computedFilePath, 'utf-8');
 
-    // Delete the file if existing
-    if (existingData.length !== 0) {
-      await removeFile(computedFilePath);
+    // Test the file path
+    const validPath = await testPath(computedFilePath);
+
+    if (validPath) {
+      const existingData = await fs.promises.readFile(computedFilePath, 'utf-8');
+  
+      // Delete the file if existing
+      if (existingData.length !== 0) {
+        await removeFile(computedFilePath);
+      }
     }
   };
   deleteItemFiles();
+}
+
+/**
+ * Asynchronously checks if a given path exists.
+ *
+ * This function uses `fs.promises.access()` to test if the path is accessible.
+ * It returns `true` if the path (file or directory) exists, and `false` otherwise.
+ *
+ * @param {string} path - The path to check (file or directory).
+ * @returns {Promise<boolean>} `true` if the path exists, `false` otherwise.
+ */
+export const testPath = async (path: string) => {
+  try {
+    await fs.promises.access(path);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**

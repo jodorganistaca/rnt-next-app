@@ -277,7 +277,7 @@ export default function ImportPage() {
     sessionStorage.setItem("import_valid", JSON.stringify(isValid));
 
     // Save the imported items into a local file if the imported items changed
-    if (importedItems.length !== 0) {
+    if (userMail && userDate) {
       saveToFile(importedItems, userMail + "_" + userDate + "_" + "importedItems.json");
     }
   }, [importedItems, userMail, userDate, setPageValid]);
