@@ -206,7 +206,7 @@ export const removeComputedFiles = async (fileName: string, date: string, type: 
   const deletedItemSite = fileName.split(/[_-]/)[0];
 
   // Get the parameter label 
-  const paramLabel = parameterDict[param]
+  const paramLabel = parameterDict[param];
 
   // Get the path
   const computedDirectoryPath = path.resolve(process.env.DEPOSIT_DIR ?? "", deletedItemSite, date, type);
@@ -214,7 +214,7 @@ export const removeComputedFiles = async (fileName: string, date: string, type: 
 
   // Delete the linked file
   const deleteItemFiles = async () => {
-    const existingData = await loadFromFile(computedFilePath);
+    const existingData = await fs.promises.readFile(computedFilePath, 'utf-8');
 
     // Delete the file if existing
     if (existingData.length !== 0) {

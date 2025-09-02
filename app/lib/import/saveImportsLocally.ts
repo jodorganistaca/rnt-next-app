@@ -33,9 +33,12 @@ class FileError extends Error {
  */
 export const saveToFile = async (data: ImportTableRow[], filename: string): Promise<void> => {
     try {
+        // Construct the file path
         const filePath = path.resolve(process.env.DEPOSIT_DIR ?? "", filename);
+
         // Attempt to write the file
         await fs.writeFile(filePath, JSON.stringify(data, null, 2), 'utf-8');
+
     } catch (err: unknown) {
         // Type narrowing to check if it's a Node.js FileError
         if (err instanceof FileError) {
@@ -76,9 +79,12 @@ function hasErrorCode(error: unknown): error is { code: string; message: string 
  */
 export const loadFromFile = async (filename: string): Promise<ImportTableRow[]> => {
     try {
+        // Create the file path
         const filePath = path.resolve(process.env.DEPOSIT_DIR ?? "", filename);
+
         // Attempt to read the file
         const fileData = await fs.readFile(filePath, 'utf-8');
+
         return JSON.parse(fileData) as ImportTableRow[];
     } catch (err: unknown) {
         // Type narrowing to check if it's a Node.js FileError
@@ -102,7 +108,9 @@ export const loadFromFile = async (filename: string): Promise<ImportTableRow[]> 
  */
 export const removeFile = async (filename: string): Promise<void | null> => {
     try {
+        // Construct the file path
         const filePath = path.resolve(process.env.DEPOSIT_DIR ?? "", filename);
+        
         // Attempt to delete the file
         await fs.unlink(filePath);
     } catch (err: unknown) {
