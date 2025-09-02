@@ -177,13 +177,15 @@ export interface AddSensorModalProps {
  * @property {string[]} format - A list of error messages related to the format of the file.
  * @property {string[]} exist - A list of error messages related to the existence of the file.
  * @property {string[]} api - A list of error messages related to the R api script.
+ * @property {string[]} size - A list of error messages related to files exceeding the size limit.
  */
 export interface ErrorTypeMap {
   type: string[];
   site: string[];
   format: string[];
   exist: string[];
-  api: string[]
+  api: string[];
+  size: string[];
 };
 
 /**

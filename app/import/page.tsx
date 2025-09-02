@@ -3,7 +3,8 @@
 // Imports
 import { CloudArrowDownIcon, TrashIcon, PencilIcon, CheckIcon } from '@heroicons/react/24/solid';
 import { ChevronUpIcon, ChevronDownIcon } from '@heroicons/react/24/solid';
-import { useState, useEffect } from 'react';
+
+import { useState, useEffect  } from 'react';
 import { checkConsistency, showToast } from '../lib/import/utilsClient';
 import useFetchData from '../lib/import/fetchData';
 import { DateErrorDetail, ImportTableRow } from '@/types/import';
@@ -277,7 +278,12 @@ export default function ImportPage() {
     sessionStorage.setItem("import_valid", JSON.stringify(isValid));
 
     // Save the imported items into a local file if the imported items changed
+<<<<<<< HEAD
     if (userMail && userDate) {
+=======
+    // Debounced save logic
+    if (importedItems.length !== 0 && userMail && userDate) {
+>>>>>>> 028d6dc80b6e61510e55e7cadd9072e55b159986
       saveToFile(importedItems, userMail + "_" + userDate + "_" + "importedItems.json");
     }
   }, [importedItems, userMail, userDate, setPageValid]);
@@ -353,7 +359,7 @@ export default function ImportPage() {
               <div className='w-full h-40 flex justify-center items-center absolute left-1/2 transform -translate-x-1/2 z-0'>
                 <p className="text-gray-700 italic">
                   {importedItems.length === 0
-                    ? "Veuillez charger un ou plusieurs fichiers (.txt ou .csv)"
+                    ? "Veuillez charger un ou plusieurs fichiers (.txt ou .csv), chacun ne devant pas dépasser 200 Mo."
                     : `${importedItems.length} fichier${importedItems.length > 1 ? 's' : ''} chargé${importedItems.length > 1 ? 's' : ''}`}
                 </p>
               </div>
