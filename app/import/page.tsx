@@ -355,7 +355,7 @@ export default function ImportPage() {
               <div className='w-full h-40 flex justify-center items-center absolute left-1/2 transform -translate-x-1/2 z-0'>
                 <p className="text-gray-700 italic">
                   {importedItems.length === 0
-                    ? "Veuillez charger un ou plusieurs fichiers (.txt ou .csv)"
+                    ? "Veuillez charger un ou plusieurs fichiers (.txt ou .csv), chacun ne devant pas dépasser 200 Mo."
                     : `${importedItems.length} fichier${importedItems.length > 1 ? 's' : ''} chargé${importedItems.length > 1 ? 's' : ''}`}
                 </p>
               </div>
