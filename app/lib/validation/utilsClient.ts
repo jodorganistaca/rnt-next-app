@@ -316,26 +316,26 @@ export const createPlotSeries = (
                 lineWidth: 1
             };
 
+            // Add the name of the serie
+            serie.name = name;
+
             // Add the curves configurations
             if (!/Incorrecte|Incertaine|inter/.test(name)) {
 
-                // Valid data : name and marker
+                // Valid data : marker
                 counter++;
-                serie.name = name;
                 serie.marker = { enabled: false };
 
             } else if (name.includes("inter")) {
 
-                // Inter segments data : name, marker and legend
-                serie.name = name;
+                // Inter segments data : marker and legend
                 serie.marker = { enabled: false };
                 serie.showInLegend = false;
                 serie.dashStyle = 'Dot';
 
             } else {
 
-                // Non valid data : name, marker and legend
-                serie.name = name.slice(-14);
+                // Non valid data : marker and legend
                 serie.marker = {
                     enabled: true,
                     radius: 5,
