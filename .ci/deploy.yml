@@ -1,0 +1,38 @@
+# .ci/deploy.yml
+
+deploy_app:
+  stage: deploy
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "hotfix/deploy"'
+  tags:
+    - laq-rnt-deploy
+  before_script:
+    - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_RNT_KEY_TEST" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+  script:
+    - >
+      ssh $SSH_RNT_USER_TEST@$SSH_HOST << 'EOF'
+        set -e
+
+        echo "Loading Docker image from tar..."
+        docker load -i /opt/LAQ/RNT/images/laq-rnt-nextjs-test.tar
+
+        echo "Stopping and removing old container (if exists)..."
+        docker stop laq-rnt-nextjs-test || true
+        docker rm laq-rnt-nextjs-test || true
+
+        echo "Starting new container..."
+        docker run -d \
+          --name laq-rnt-nextjs-test \
+          -p 3000:3000 \
+          -e NODE_ENV=production \
+          --restart unless-stopped \
+          laq-rnt-nextjs-test:latest
+
+        echo "Deployment completed!"
+      EOF

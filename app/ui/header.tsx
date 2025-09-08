@@ -87,7 +87,7 @@ export default function Header() {
     if (isModalInfoOpen) {
       fetchContent(); // Fetch content only when the modal is open
     }
-  }, [isModalInfoOpen, pathname]);
+  }, [isModalInfoOpen, pathname, mdxContentMap]);
 
   return (
     <>
