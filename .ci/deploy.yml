@@ -29,7 +29,7 @@ deploy_app:
         echo "Starting new container..."
         docker run -d \
           --name laq-rnt-nextjs-test \
-          -p 3000:3000 \
+          -p 3001:3001 \
           -e NODE_ENV=production \
           --restart unless-stopped \
           laq-rnt-nextjs-test:latest
