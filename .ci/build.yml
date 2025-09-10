@@ -1,0 +1,29 @@
+# .ci/build.yml
+
+stages:
+  - build
+
+build_image:
+  stage: build
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v|^test-v/'
+      when: always
+    - when: never
+  tags:
+    - laq-rnt-deploy
+  before_script:
+    - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_RNT_KEY_TEST" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+  script:
+    # Build Docker image
+    - docker build --no-cache -t laq-rnt-nextjs-test:$CI_COMMIT_TAG .
+    
+    # Save it as tar
+    - docker save laq-rnt-nextjs-test:$CI_COMMIT_TAG -o laq-rnt-nextjs-test.tar
+    
+    # Transfer to server
+    - scp laq-rnt-nextjs-test.tar $SSH_RNT_USER_TEST@$SSH_HOST:/opt/LAQ/RNT/images/

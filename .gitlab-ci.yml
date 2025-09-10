@@ -1,47 +1,7 @@
 stages:
-  - test
+  - build
   - deploy
 
-test_runner:
-  stage: test
-  script:
-    - echo " GitLab Runner is working!"
-    - hostname
-    - whoami
-    - date
-
-deploy_to_server:
-  stage: deploy
-  only:
-    - main
-  variables:
-    DEPLOY_PATH: "/opt/LAQ/RNT"
-    project_name: "next-app"
-    container_name: "laq-nextjs-container"
-    image_name: "laq-rnt-nextjs"
-    run_args: "-p 3000:3000 -v /opt/LAQ/RNT/next-app/temp:/app/temp -e DEPOSIT_DIR=/app/temp"
-  before_script:
-    - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
-    - eval $(ssh-agent -s)
-    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
-    - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
-    - ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
-  script:
-    - ssh $SSH_USER@$SSH_HOST << EOF
-        set -e
-        cd $DEPLOY_PATH/$project_name
-        git fetch
-        git checkout main
-        git pull
-
-        docker stop $container_name || true
-        docker rm $container_name || true
-        docker rmi $image_name || true
-
-        docker build --no-cache -t $image_name .
-        docker run -d \
-          --name $container_name \
-          $run_args \
-          $image_name
-      EOF
+include:
+  - local: '.ci/build.yml'
+  - local: '.ci/deploy.yml'

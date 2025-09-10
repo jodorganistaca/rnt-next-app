@@ -42,3 +42,6 @@ next-env.d.ts
 
 # temp files and folders
 temp/*
+
+# Ignore GitLab Runner build directories
+builds/*
